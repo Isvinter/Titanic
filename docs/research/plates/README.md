@@ -1,0 +1,1 @@
+The Shipbuilder, Juni 1911, Plates III-VIII (Olympic 1911), Public Domain Mark 1.0, archive.org/details/the_shipbuilder_special_numbers_images_201909. d_*.png: Decks mit Fußlineal (Achterabstand vom vorderen Lot).
