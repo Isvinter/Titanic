@@ -58,10 +58,13 @@ def column(r):                                                         # -> [(re
             if r['type'] not in OUT and IDX[e]-IDX[r['deck']] >= 1 and any(True for _ in out): out += [(p, e) for p in pend if p[2]-p[0] < 3 or p[3]-p[1] < 3]; pend = [p for p in pend if not (p[2]-p[0] < 3 or p[3]-p[1] < 3)]
         if not pend: break
     return out, pend, first
+def front(s):                                                          # straight flights need the opening to begin before the first step, for the head
+    if s['kind'] not in ('stair', 'stair_out') or (s['kind'] == 'stair' and s['y1']-s['y0'] > 1.7): return 0.
+    return .12 if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else max(0, min(.6, s['x0']-R[s['b']]['x0']-.1))
 CUT = collections.defaultdict(list)                                     # deck -> stair openings in its floor
 for s in D['stairs']:
     if s['kind'] == 'lift': continue
-    g = .0; CUT[s['hi']].append((s['x0']-g, s['y0']-g, s['x1']+g, s['y1']+g))
+    for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]+1]: CUT[d].append((s['x0']-front(s), s['y0'], s['x1'], s['y1']))
 CH = {}
 def ch(r_or_x, deck, extra=''):
     x = r_or_x; k = f"{deck}_{int((x+140)//24):02d}{extra}"; return CH.setdefault(k, Mesh())
@@ -73,7 +76,7 @@ def slab(m, rc, zfun, mat, up, d, inset=.0):                           # horizon
 # ---- wall runs -------------------------------------------------------------------------------------------------------
 DOORS = collections.defaultdict(list)
 for i, e in enumerate(D['doors']): e['id'] = i; DOORS[e['a']].append(e); DOORS[e['b']].append(e)
-def dh(e): return 1.75 if e['kind'] == 'wtd' else 2.05
+def dh(e): return 1.9 if e['kind'] == 'wtd' else 2.05
 def side_line(r, side):                                                # axis, coordinate, span, inward normal
     y0, y1 = r['y0'], r['y1']; return dict(x0=('x', r['x0'], y0, y1, 1), x1=('x', r['x1'], y0, y1, -1), y0=('y', r['y0'], r['x0'], r['x1'], 1), y1=('y', r['y1'], r['x0'], r['x1'], -1))[side]
 def neigh(r, side):
@@ -316,10 +319,22 @@ def shell():
     return m
 def tread(m, x0, x1, y0, y1, z, rise, mt, ms):                         # one step: tread board, riser down
     m.box((min(x0, x1)-.02, y0, z-.035), (max(x0, x1)+.02, y1, z), mt); m.box((min(x0, x1), y0, z-rise-.02), (max(x0, x1), y1, z-.03), ms)
+def prism(m, top, bot):                                                 # convex slab between two quads, faces turned outwards
+    t, b = A(top, float), A(bot, float); c = (t.mean(0)+b.mean(0))/2
+    for q in [t, b]+[A([t[i], t[(i+1) % 4], b[(i+1) % 4], b[i]]) for i in range(4)]:
+        m.quad(*(q if np.dot(np.cross(q[2]-q[0], q[3]-q[1]), q.mean(0)-c) > 0 else q[::-1]), 'steel_grey')
+def ramp(x, deck, xa, xb, ya, yb, za, zb, n, th=.2):                    # invisible walking surface along the nosings; the steps themselves carry no collision
+    st = (xb-xa)/n; m = ch(x, deck, '_ramp'); P = lambda dz: [(xa-st, ya, za+dz), (xb-st, ya, zb+dz), (xb-st, yb, zb+dz), (xa-st, yb, za+dz)]; prism(m, P(0), P(-th))
+    P = lambda dz: [(xb-st, ya, zb+dz), (xb, ya, zb+dz), (xb, yb, zb+dz), (xb-st, yb, zb+dz)]; prism(m, P(0), P(-th))
+def trunk(s):                                                          # plated shaft where stairs or ladders only pass a deck
+    for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]]:
+        x0, x1, y0, y1 = s['x0'], s['x1'], s['y0'], s['y1']; cx = (x0+x1)/2; z0 = float(zf(d, cx))-.05; z1 = float(zf(ORDER[IDX[d]+1], cx))+.02; m = ch(cx, d, '_stair'); t = .04
+        for lo, hi in (((x0-t, y0-t), (x1+t, y0)), ((x0-t, y1), (x1+t, y1+t)), ((x0-t, y0), (x0, y1)), ((x1, y0), (x1+t, y1))): m.box((*lo, z0), (*hi, z1), 'steel_white')
 def stairs():
     clim = []
     for s in D['stairs']:
         x0, x1, y0, y1, k = s['x0'], s['x1'], s['y0'], s['y1'], s['kind']; cx = (x0+x1)/2; zl, zh = float(zf(s['lo'], cx)), float(zf(s['hi'], cx)); m = ch(cx, s['lo'], '_stair'); W = y1-y0; H = zh-zl
+        if k != 'lift': trunk(s)
         cls = R[s['a']]['s']; wood = 'oak' if cls['k'] in 'pn' else 'steel_grey'; tr = 'lino_red' if cls['k'] in 'pn' else 'floor_steel'
         if k == 'lift':
             for i in range(3):
@@ -332,12 +347,16 @@ def stairs():
             continue
         if k in ('ladder', 'ladder_out', 'spiral'):
             if k == 'spiral':
-                n = int(np.ceil(H/.21)); rad = min(W, x1-x0)/2-.02; yc = (y0+y1)/2; m.cyl((cx, yc, zl), (cx, yc, zh+1), .06, 'steel_grey', 12); zz = lambda t: zl+H*t; turns = 1.0
+                n = int(np.ceil(H/.21)); rad = min(W, x1-x0)/2-.02; yc = (y0+y1)/2; m.cyl((cx, yc, zl), (cx, yc, zh+1), .06, 'steel_grey', 12); tm = ch(cx, s['lo'], '_tread'); turns = max(1, round(H/2.6))
+                gap = lambda t: .17/turns < t < 1-.17/turns                # open at the foot and the head
                 for i in range(n):
                     a0, a1 = np.pi*2*turns*i/n+np.pi, np.pi*2*turns*(i+1.15)/n+np.pi; z = zl+H*(i+1)/n; p = lambda a, r, dz: (cx+r*np.cos(a), yc+r*np.sin(a), z+dz)
-                    for dz, f in ((0, 1), (-.04, -1)): m.quads([[p(a0, .06, dz), p(a0, rad, dz), p(a1, rad, dz), p(a1, .06, dz)][::f]], 'floor_steel')
-                    m.quads([[p(a0, .06, -.04), p(a0, rad, -.04), p(a0, rad, 0), p(a0, .06, 0)][::1], [p(a0, rad, -.04), p(a1, rad, -.04), p(a1, rad, 0), p(a0, rad, 0)]], 'floor_steel'); m.cyl(p(a0, rad-.03, 0), p(a0, rad-.03, .95), .012, 'steel_grey', 6, caps=False)
-                a = np.linspace(0, 1, 40); m.tube(np.stack([cx+(rad-.03)*np.cos(np.pi*2*turns*a+np.pi), yc+(rad-.03)*np.sin(np.pi*2*turns*a+np.pi), zl+H*a+1.05], 1), .02, 'steel_grey', 8); continue
+                    for dz, f in ((0, 1), (-.04, -1)): tm.quads([[p(a0, .06, dz), p(a0, rad, dz), p(a1, rad, dz), p(a1, .06, dz)][::f]], 'floor_steel')
+                    tm.quads([[p(a0, .06, -.04), p(a0, rad, -.04), p(a0, rad, 0), p(a0, .06, 0)][::1], [p(a0, rad, -.04), p(a1, rad, -.04), p(a1, rad, 0), p(a0, rad, 0)]], 'floor_steel')
+                    if gap(i/n): m.cyl(p(a0, rad-.03, 0), p(a0, rad-.03, .95), .012, 'steel_grey', 6, caps=False)
+                rm = ch(cx, s['lo'], '_ramp'); u = np.linspace(0, turns, 20*turns+1); f = lambda v, r, dz: (cx+r*np.cos(np.pi*(1+2*v)), yc+r*np.sin(np.pi*(1+2*v)), zl+H*min(1, v/turns+1/n)+dz-(H/n if v == 0 else 0))
+                for v0, v1 in zip(u, u[1:]): prism(rm, *[[f(v0, .06, dz), f(v0, rad, dz), f(v1, rad, dz), f(v1, .06, dz)] for dz in (0, -.1)])
+                a = np.linspace(.17/turns, 1-.17/turns, 34*turns); m.tube(np.stack([cx+(rad-.03)*np.cos(np.pi*2*turns*a+np.pi), yc+(rad-.03)*np.sin(np.pi*2*turns*a+np.pi), zl+H*a+1.05], 1), .02, 'steel_grey', 8); continue
             xm = x1-.25; w = min(.55, W-.2); yc = (y0+y1)/2
             for y in (yc-w/2, yc+w/2): m.cyl((xm, y, zl), (xm, y, zh+1.0), .022, 'steel_grey', 8)
             for z in np.arange(zl+.3, zh+.05, .3): m.cyl((xm, yc-w/2, z), (xm, yc+w/2, z), .013, 'steel_grey', 8, caps=False)
@@ -346,7 +365,8 @@ def stairs():
         dog = W > 1.7 and k != 'stair_out'; rise = .19 if not dog else .18
         def flight(xa, xb, ya, yb, za, zb):                            # rises from xa to xb
             n = max(2, int(np.ceil((zb-za)/.2))); rr = (zb-za)/n; st = (xb-xa)/n
-            for i in range(n): tread(m, xa+st*i, xa+st*(i+1), ya, yb, za+rr*(i+1), rr, tr, wood)
+            tm = ch(cx, s['lo'], '_tread'); ramp(cx, s['lo'], xa, xb, ya, yb, za, zb, n)
+            for i in range(n): tread(tm, xa+st*i, xa+st*(i+1), ya, yb, za+rr*(i+1), rr, tr, wood)
             for y in (ya+.03, yb-.03):
                 P = A([(xa, y, za), (xb, y, zb)]); up = A([0, 0, .95]); m.tube(P+up, .028, 'oak' if wood == 'oak' else 'steel_grey', 8)
                 for i in range(0, n+1, 2 if wood != 'oak' else 1): p = P[0]+(P[1]-P[0])*i/n; m.cyl(p, p+up, .012, 'brass' if wood == 'oak' else 'steel_grey', 6, caps=False)
@@ -358,22 +378,26 @@ def stairs():
         else: flight(x0+.02, x1-.02, y0, y1, zb0, float(zf(s['hi'], x1)))
         if k != 'stair_out' or 1:                                      # guard rail round the opening, entry side(s) free
             z = lambda x: float(zf(s['hi'], x)); mm = ch(cx, s['hi'], '_stair'); o = .05
-            for y in (y0-o, y1+o): rail(mm, [(x0, y, z(x0)), (x1, y, z(x1))], .95, teak=wood == 'oak')
+            xf = x0-front(s)
+            for y in (y0-o, y1+o): rail(mm, [(xf, y, z(xf)), (x1, y, z(x1))], .95, teak=wood == 'oak')
+            if front(s) > .2: rail(mm, [(xf-o, y0-o, z(xf)), (xf-o, y1+o, z(xf))], .95, teak=wood == 'oak')
             if dog: rail(mm, [(x1+o, y0-o, z(x1)), (x1+o, y1+o, z(x1))], .95, teak=wood == 'oak')
     return clim
 def grand(m, s, zl, zh):                                               # central flight up to the clock landing, two flights back up along the sides
     x0, x1, y0, y1 = s['x0'], s['x1'], s['y0'], s['y1']; H = zh-zl; zm = zl+H*.5; ld = 1.5; xm = x1-ld; cw = 1.35; sw = (y1-y0)/2-cw-.12
-    n = int(round((zm-zl)/.17)); rr = (zm-zl)/n; st_ = (xm-x0)/n
+    n = int(round((zm-zl)/.17)); rr = (zm-zl)/n; st_ = (xm-x0)/n; md = (x0+x1)/2; ramp(md, s['lo'], x0, xm, -cw, cw, zl, zm, n); full = m; m = ch(md, s['lo'], '_tread'); low = not any(t['name'] == s['name'] and t['hi'] == s['lo'] for t in D['stairs'])
     for i in range(n):
-        x = x0+st_*i; fl = max(0, .5-i*.17); m.box((x, -cw-fl, zl), (x+st_+.02, cw+fl, zl+rr*(i+1)-.02), 'oak'); m.box((x-.025, -cw-fl, zl+rr*(i+1)-.03), (x+st_, cw+fl, zl+rr*(i+1)), 'lino_tile')
-    m.box((xm, y0, zm-.2), (x1, y1, zm), 'oak'); m.box((xm+.01, y0+.02, zm), (x1-.02, y1-.02, zm+.01), 'lino_tile')
+        x = x0+st_*i; fl = max(0, .5-i*.17); m.box((x, -cw-fl, zl if low else max(zl-.02, zl+rr*i-.18)), (x+st_+.02, cw+fl, zl+rr*(i+1)-.02), 'oak'); m.box((x-.025, -cw-fl, zl+rr*(i+1)-.03), (x+st_, cw+fl, zl+rr*(i+1)), 'lino_tile')
+    m = full; m.box((xm, y0, zm-.2), (x1, y1, zm), 'oak'); m.box((xm+.01, y0+.02, zm), (x1-.02, y1-.02, zm+.01), 'lino_tile')
     n2 = int(round((zh-zm)/.17)); r2 = (zh-zm)/n2; s2 = (xm-x0)/n2
     for sg in (-1, 1):
         a, b = sorted((sg*(cw+.12), sg*(y1-.0)))
+        ramp(md, s['lo'], xm, x0, a, b, zm, zh, n2); m = ch(md, s['lo'], '_tread')
         for i in range(n2): x = xm-s2*(i+1); m.box((x, a, zm+r2*i-.18), (x+s2+.02, b, zm+r2*(i+1)-.02), 'oak'); m.box((x-.0, a, zm+r2*(i+1)-.03), (x+s2+.025, b, zm+r2*(i+1)), 'lino_tile')
+        m = full
         for y, za, zb, xa, xb in ((sg*(cw+.06), zl, zm, x0, xm), (sg*(cw+.12), zm, zh, xm, x0), (sg*(y1-.05), zm, zh, xm, x0)): balustrade(m, (xa, y, za), (xb, y, zb))
         yo = sg*(y1+.06); z = zh; balustrade(ch((x0+x1)/2, s['hi'], '_stair'), (x0, yo, z), (x1, yo, z), 1.0)
-    mm = ch((x0+x1)/2, s['hi'], '_stair'); balustrade(mm, (x1+.06, y0-.06, zh), (x1+.06, y1+.06, zh), 1.0); balustrade(mm, (x0-.02, -cw-.05, zh), (x0-.02, cw+.05, zh), 1.0); newel(m, (x0-.05, -cw-.55, zl)); newel(m, (x0-.05, cw+.55, zl))
+    mm = ch((x0+x1)/2, s['hi'], '_stair'); balustrade(mm, (x1+.06, y0-.06, zh), (x1+.06, y1+.06, zh), 1.0); (None if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else balustrade(mm, (x0-.02, -cw-.05, zh), (x0-.02, cw+.05, zh), 1.0)); newel(m, (x0+.2, -cw-.4, zl)); newel(m, (x0+.2, cw+.4, zl))
 def newel(m, p, h=1.25): x, y, z = p; m.box((x-.09, y-.09, z), (x+.09, y+.09, z+h), 'oak'); m.box((x-.12, y-.12, z), (x+.12, y+.12, z+.16), 'oak'); m.box((x-.12, y-.12, z+h-.1), (x+.12, y+.12, z+h), 'oak'); m.lathe([(0, 0), (.06, .02), (.03, .06), (.085, .16), (.06, .25), (.02, .3), (0, .31)], 'oak', (x, y, z+h), 14)
 def balustrade(m, a, b, h=.98):                                        # oak rail, wrought-iron scrolls with gilt centres
     a, b = A(a, float), A(b, float); L = np.linalg.norm((b-a)[:2]); up = A([0, 0, 1.]); d = (b-a)/L; n = max(1, round(L/.42)); m.tube([a+up*h, b+up*h], .045, 'oak', 10); m.tube([a+up*.1, b+up*.1], .025, 'oak', 6); m.tube([a+up*(h-.14), b+up*(h-.14)], .012, 'iron', 6)
@@ -393,7 +417,7 @@ if __name__ == '__main__':
         for part, sgn in (('bow', 1), ('stern', -1)):
             if (sgn > 0 and X.max() < XB-2) or (sgn < 0 and X.min() > XB+2): continue
             c = m if (X.min() > XB+2 or X.max() < XB-2) else m.clip(lambda P: sgn*jag(P))
-            if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh'); names.append(n)
+            if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh', nanite=not k.endswith('_ramp'), nocoll=k.endswith('_tread')); names.append(n)
     rooms = [dict(id=r['id'], h=round(r.get('ht', 0), 3), out=r['type'] in OUT or r['type'] == 'promenade2', open=bool(r.get('open')), sty=r['s']['k'], wall=r['s']['w']) for r in R]
     (ROOT/'build/struct.json').write_text(json.dumps(dict(meshes=names, doors=DR, ladders=CL, rooms=rooms, xb=XB)))
     print(len(names), 'meshes', tot, 'triangles', len(PORTS), 'ports', len(DR), 'doors', len(CL), 'ladders', sorted({x for m in CH.values() for x in m.mats}))

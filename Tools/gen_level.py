@@ -19,5 +19,26 @@ def lamps():
                 x = r['x0']+(i+.5)*(r['x1']-r['x0'])/nx; y = r['y0']+(j+.5)*(r['y1']-r['y0'])/ny; z = Z[r['deck']]+float(G.sheer(x))+h-(.13 if r['sty'] in 'pn' else .3); L.append([r3(x), r3(y), r3(z-.05), lum, 14 if big else 9 if r['sty'] == 'p' else 7])
     return L
 if __name__ == '__main__':
-    L = lamps(); import furnish; P, X, B = furnish.build(R, S, L); L += X
-    (ROOT/'Data/level.json').write_text(json.dumps(dict(rooms=R, doors=S['doors'], ladders=S['ladders'], meshes=S['meshes'], lamps=L, props=P, boats=B), separators=(',', ':'))); print(len(R), 'rooms', len(L), 'lamps', sum(len(p['at']) for p in P.values()), 'fittings of', len(P), 'kinds')
+    NOFLOOR = SOLID | {'machinery_void'}; ends = {}
+    def spot(deck, cands, what, pad=.3):                               # first candidate with a floor under it, clear of walls; reserved against furniture
+        for m in (pad, .2):
+            for x, y in cands:
+                for r in R:
+                    w = float(half(x, r['z']+.3))-.35 if deck not in ('A', 'BOAT') else 13.8
+                    if r['deck'] == deck and r['type'] not in NOFLOOR and r['x0']+m <= x <= r['x1']-m and r['y0']+m <= y <= r['y1']-m and abs(y) < w and not any(x > t['x0']-.15 and x < t['x1']+.15 and y > t['y0']-.15 and y < t['y1']+.15 for t in D['stairs'] if Z[t['lo']] < Z[deck] <= Z[t['hi']]): ends.setdefault(r['id'], []).append((x, y)); return x, y
+        print('no standing room:', what, deck, [(r3(x), r3(y)) for x, y in cands[:2]]); return cands[0]
+    from gen_mesh import half
+    ST = []; lad = iter(S['ladders'])
+    for t in D['stairs']:
+        x0, x1, y0, y1 = t['x0'], t['x1'], t['y0'], t['y1']; W, yc, cx = y1-y0, (y0+y1)/2, (x0+x1)/2; n = t['name']; lo, hi = t['lo'], t['hi']
+        if t['kind'] == 'lift': continue
+        if t['kind'] in ('ladder', 'ladder_out'):
+            q = next(lad); g = .42; ring = [(x0-g, yc), (cx, y0-g), (cx, y1+g), (x1+g, yc), (x0-g, y0), (x0-g, y1)]; e = spot(hi, ring, n); f = spot(lo, [(q['x']-.5, q['y'])]+ring, n); q.update(fx=r3(f[0]), fy=r3(f[1]), ex=r3(e[0]), ey=r3(e[1])); continue
+        near = lambda y: [(x0-d, y) for d in (.6, .5, .42, .35)]
+        if t['kind'] == 'grand': a, b = spot(lo, near(.8), n), spot(hi, near(2.1), n); w = [a, (x1-.7, .8), (x1-.7, 2.1), b]
+        elif t['kind'] == 'spiral': rad = min(W, x1-x0)/2-.02; k = max(1, round((Z[hi]-Z[lo])/2.6)); w = [spot(lo, near(yc), n)]+[(cx+.42*np.cos(u), yc+.42*np.sin(u)) for u in np.linspace(np.pi, np.pi*(1+2*k), 16*k+1)]+[spot(hi, near(yc), n)]
+        elif W > 1.7 and t['kind'] != 'stair_out': a, b = spot(lo, near((y0+yc)/2), n), spot(hi, near((yc+y1)/2), n); w = [a, (x1-.5, a[1]), (x1-.5, b[1]), b]
+        else: w = [spot(lo, near(yc), n), spot(hi, [(x1+d, yc) for d in (.6, .5, .42, .35)], n)]
+        ST.append(dict(name=n, lo=lo, hi=hi, a=t['a'], b=t['b'], z0=r3(Z[lo]+G.sheer(w[0][0])), z1=r3(Z[hi]+G.sheer(w[-1][0])), way=[[r3(x), r3(y)] for x, y in w]))
+    L = lamps(); import furnish; P, X, B = furnish.build(R, S, L, ends); L += X
+    (ROOT/'Data/level.json').write_text(json.dumps(dict(rooms=R, doors=S['doors'], ladders=S['ladders'], meshes=S['meshes'], lamps=L, props=P, boats=B, stairs=ST), separators=(',', ':'))); print(len(R), 'rooms', len(L), 'lamps', sum(len(p['at']) for p in P.values()), 'fittings of', len(P), 'kinds')

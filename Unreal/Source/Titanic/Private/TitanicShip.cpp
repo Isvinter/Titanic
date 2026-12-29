@@ -47,7 +47,11 @@ void ATitanicShip::BeginPlay()
 void ATitanicShip::BuildStructure()
 {
 	for (const TSharedPtr<FJsonValue>& J : Sim->Level->GetArrayField(TEXT("meshes")))
-		if (UStaticMesh* M = Mesh(J->AsString())) AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity);
+		if (UStaticMesh* M = Mesh(J->AsString()))
+		{
+			UStaticMeshComponent* C = AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity, !J->AsString().EndsWith(TEXT("_tread")));
+			if (J->AsString().EndsWith(TEXT("_ramp"))) { C->SetVisibility(false); C->SetVisibleInRayTracing(false); }   // walking surfaces over the steps
+		}
 }
 void ATitanicShip::BuildDoors()
 {
@@ -56,10 +60,15 @@ void ATitanicShip::BuildDoors()
 		FShipDoor& D = Sim->Doors[i]; const bool bDouble = D.W > 1.3 && D.Class != TEXT("wtd"); const int32 N = bDouble ? 2 : 1; const double LW = D.W / N;
 		UStaticMesh* M = Mesh(FString::Printf(TEXT("door_%s_%d"), *D.Class.ToString(), FMath::RoundToInt32(LW * 1000))); if (!M) continue;
 		const int32 P = D.Pos.X / 100 >= XBreak ? 0 : 1;
+		// Leaves swing away from corridors and staircases; sliding doors run to the side without a neighbour.
+		auto Rank = [&](int32 R) { const FString T = Sim->Rooms[R].Type.ToString(); return T.Contains(TEXT("spiral")) ? 4 : T.Contains(TEXT("stair")) || T.StartsWith(TEXT("hall")) ? 2 : T == TEXT("corr") || T == TEXT("scotland_road") ? 3 : 1; };
+		const FShipRoom& RA = Sim->Rooms[D.A]; const double Mid = D.bAxisX ? (RA.X0 + RA.X1) / 2 : (RA.Y0 + RA.Y1) / 2, At = (D.bAxisX ? D.Pos.X : D.Pos.Y) / 100;
+		const bool bALow = Mid < At, bToLow = Rank(D.A) == Rank(D.B) ? D.bAxisX : (Rank(D.A) < Rank(D.B)) == bALow; const float Flip = bToLow == D.bAxisX ? 1 : -1; float Slide = 1;
+		if (D.Class == TEXT("wtd")) for (const FShipDoor& O : Sim->Doors) if (&O != &D && O.Deck == D.Deck && FVector::Dist2D(O.Pos, D.Pos + (D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0)) * D.W * 100) < 50 + O.W * 50) Slide = -1;
 		for (int32 k = 0; k < N; ++k)
 		{
 			const float Sg = k ? -1 : 1; const FVector Along = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0);
-			FDoorLeaf L; L.Door = i; L.Base = D.Pos - Along * Sg * D.W * 50; L.Closed = (D.bAxisX ? 90 : 0) + (k ? 180 : 0); L.Swing = (D.Class == TEXT("wtd") ? 0 : 95.f) * (k ? -1 : 1); L.Cur = 0;
+			FDoorLeaf L; L.Door = i; L.Base = D.Pos - Along * Sg * D.W * 50; L.Closed = (D.bAxisX ? 90 : 0) + (k ? 180 : 0); L.Swing = (D.Class == TEXT("wtd") ? Slide : 95.f * Flip) * (k ? -1 : 1); L.Cur = 0;
 			L.C = AddMesh(M, P, FTransform(FRotator(0, L.Closed, 0), L.Base)); L.C->ComponentTags.Add(TEXT("Door")); Leaves.Add(L);
 		}
 		// Public rooms stood open that night; cabins, stores and the bulkhead doors on the tank top were shut.
@@ -76,7 +85,7 @@ void ATitanicShip::TickDoors(float Dt)
 	{
 		const FShipDoor& D = Sim->Doors[L.Door]; const float To = D.bOpen ? 1 : 0; if (L.Cur == To) continue;
 		L.Cur = FMath::FInterpConstantTo(L.Cur, To, Dt, 1.4f); const float S = FMath::SmoothStep(0.f, 1.f, L.Cur);
-		if (D.Class == TEXT("wtd")) { const FVector Along = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0); L.C->SetRelativeLocation(L.Base + (D.Deck == TEXT("TT") ? FVector(0, 0, S * 172) : Along * S * D.W * 98)); }
+		if (D.Class == TEXT("wtd")) { const FVector Along = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0); L.C->SetRelativeLocation(L.Base + (D.Deck == TEXT("TT") ? FVector(0, 0, S * (D.H * 100 - 3)) : Along * S * L.Swing * D.W * 98)); }
 		else L.C->SetRelativeRotation(FRotator(0, L.Closed + S * L.Swing, 0));
 	}
 }

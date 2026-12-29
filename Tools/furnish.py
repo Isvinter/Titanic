@@ -10,15 +10,16 @@ def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
     AT[n].append(t)
 class Room:
-    def __init__(s, r, doors, stairs, ladders):
-        s.r = r; s.z0 = Z[r['deck']]; s.q = np.random.default_rng(r['id']+7); T = .06; s.x0, s.x1 = r['x0']+T, r['x1']-T; s.occ = []; top = min(r['h'], 1.9)
+    def __init__(s, r, doors, stairs, ladders, ends=()):
+        s.r = r; s.z0 = Z[r['deck']]; s.q = np.random.default_rng(r['id']+7); T = .06; s.x0, s.x1 = r['x0']+T, r['x1']-T; s.occ = []; s.log = []; s.solid = []; s.tg = []; top = min(r['h'], 1.9)
         def edge(sg):                                                  # usable half breadth: narrowest point of the lining over furniture height
             xs = np.linspace(s.x0, s.x1, 5); z = s.z0+G_sheer(xs); return min(float((bw(r['deck'], xs)-.1 if r['deck'] in ('A', 'BOAT') else np.minimum(half(xs, z), half(xs, z+top))-.42).min()), 99)
         s.y0 = -edge(-1) if r['hullP'] else r['y0']+T; s.y1 = edge(1) if r['hullS'] else r['y1']-T
         for d in doors:
-            w = d['w']/2+.12; big = .75 if d['kind'] == 'open' else 1.0; s.occ.append((d['x']-big, d['y']-w, d['x']+big, d['y']+w) if d['axis'] == 'x' else (d['x']-w, d['y']-big, d['x']+w, d['y']+big))
-        for t in stairs: s.occ.append((t['x0']-1.1, t['y0']-.25, t['x1']+(.25 if t['kind'] != 'stair_out' else 1.0), t['y1']+.25))
+            w = d['w']/2+.12; big = .75 if d['kind'] == 'open' else 1.0; s.occ.append((d['x']-big, d['y']-w, d['x']+big, d['y']+w) if d['axis'] == 'x' else (d['x']-w, d['y']-big, d['x']+w, d['y']+big)); s.tg.append((d['x'], d['y']))
+        for t in stairs: s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-1.1, t['y0']-.25, t['x1']+(.25 if t['kind'] != 'stair_out' else 1.0), t['y1']+.25))
         for l in ladders: s.occ.append((l['x']-1.1, l['y']-.6, l['x']+.4, l['y']+.6))
+        for x, y in ends: s.occ.append((x-.4, y-.4, x+.4, y+.4)); s.tg.append((x, y))
     L = property(lambda s: s.x1-s.x0); W = property(lambda s: s.y1-s.y0); cx = property(lambda s: (s.x0+s.x1)/2); cy = property(lambda s: (s.y0+s.y1)/2)
     def z(s, x): return s.z0+float(G_sheer(x))
     def free(s, b): return b[0] >= s.x0-.01 and b[1] >= s.y0-.01 and b[2] <= s.x1+.01 and b[3] <= s.y1+.01 and all(b[2] <= o[0]+.005 or b[0] >= o[2]-.005 or b[3] <= o[1]+.005 or b[1] >= o[3]-.005 for o in s.occ)
@@ -26,7 +27,18 @@ class Room:
         d, w = fp or LIB[n][3]; k = int(round(yaw/90)) % 2; a, b = (w, d) if k else (d, w); bx = (x-a/2-pad, y-b/2-pad, x+a/2+pad, y+b/2+pad)
         if pad: bx = (max(bx[0], min(s.x0, x-a/2)), max(bx[1], min(s.y0, y-b/2)), min(bx[2], max(s.x1, x+a/2)), min(bx[3], max(s.y1, y+b/2)))
         if not force and not s.free(bx): return False
-        s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); return True
+        s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), LIB[n][1] == 0 and dz < 1 and LIB[n][4])); return True
+    def ensure_paths(s, targets, R=.30, c=.1):                         # every door, stair foot and ladder stays connected; blocking pieces go
+        from scipy.ndimage import label
+        nx, ny = max(1, int(s.L/c)+1), max(1, int(s.W/c)+1); X, Y = np.meshgrid(s.x0+np.arange(nx)*c, s.y0+np.arange(ny)*c, indexing='ij'); gone = 0
+        idx = [(min(nx-1, max(0, int(round((x-s.x0)/c)))), min(ny-1, max(0, int(round((y-s.y0)/c))))) for x, y in targets]
+        while True:
+            f = (X >= s.x0+R-.12) & (X <= s.x1-R+.12) & (Y >= s.y0+R-.12) & (Y <= s.y1-R+.12); B = [e for e in s.log if e[3]]
+            for b in [e[2] for e in B]+s.solid: f &= ~((X > b[0]-R) & (X < b[2]+R) & (Y > b[1]-R) & (Y < b[3]+R))
+            lab, n = label(f); hit = []
+            for i, j in idx: w = lab[max(0, i-6):i+7, max(0, j-6):j+7]; hit.append(set(np.unique(w[w > 0])))
+            if not hit or set.intersection(*hit) or not B: return gone
+            n, t, b, _ = B[-1]; AT[n].remove(t); s.log.remove(B[-1]); s.occ.remove(b); gone += 1
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall
         d, w = LIB[n][3]
         for k in walls:
@@ -157,7 +169,7 @@ def furnish(s):
     elif t == 'promenade2' and s.W > 3: [w('bench', k, 'mid') for k in 'PSPS']
     elif t == 'deck' and s.r['deck'] == 'A' and s.L > 8: [s.at('deckchair', x, y, 270 if s.cy > 0 else 90, jitter=3) for x in np.arange(s.x0+.6, s.x1-.5, .85) for y in ((s.y0+1.1) if s.cy > 0 else (s.y1-1.1),) if abs(s.cy) > 5 and int(x*1.2) % 5]
     elif t == 'deck' and s.r['deck'] == 'BOAT' and s.L > 6: [w('bench', 'P' if s.cy > 0 else 'S', 'mid') for _ in range(2) if abs(s.cy) > 5]
-PI2 = np.pi/2
+PI2 = np.pi/2; GONE = collections.Counter()
 BOATS = [(1, 212, 1, 'cutter'), (3, 243, 1, 'boat'), (5, 278, 1, 'boat'), (7, 313, 1, 'boat'), (9, 512, 1, 'boat'), (11, 547, 1, 'boat'), (13, 582, 1, 'boat'), (15, 617, 1, 'boat'), (2, 212, -1, 'cutter'), (4, 243, -1, 'boat'), (6, 278, -1, 'boat'), (8, 313, -1, 'boat'), (10, 512, -1, 'boat'), (12, 547, -1, 'boat'), (14, 582, -1, 'boat'), (16, 617, -1, 'boat')]
 LAUNCH = {7: 60, 5: 63, 3: 75, 8: 80, 1: 85, 6: 90, 16: 100, 14: 105, 12: 110, 9: 110, 11: 115, 13: 120, 15: 121, 2: 125, 10: 130, 4: 130}   # minutes after the impact (Wormstedt, Fitch, Behe: approx. local time 0:40-1:50)
 def outside(lamps):
@@ -172,7 +184,7 @@ def outside(lamps):
     for f, y in ((372, 4), (350, -4), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
     put('dome', ft(318), 0, zb(ft(318))+rf+.02); put('dome_aft', ft(556.5), 0, zb(ft(556.5))+1.02); put('bridge', ft(185), 0, zb(ft(185)))
     # clock and cherub of the forward grand staircase, on the landing between A and boat deck
-    x = ft(308); za, zq = Z['A']+float(G_sheer(x)), zb(x); zm = (za+zq)/2; put('clock', x-.12, 0, zm+.02, 180); put('cherub', ft(328)-.35, 0, za)
+    x = ft(308); za, zq = Z['A']+float(G_sheer(x)), zb(x); zm = (za+zq)/2; put('clock', x-.12, 0, zm+.02, 180); put('cherub', 29.70-.1, 0, za)
     cz = lambda d, x: Z[d]+float(G_sheer(x)); fx = ft(120); put('foremast', fx, 0, cz('B', fx)); mx = ft(690); put('mainmast', mx, 0, zb(mx)-3)
     zf_, zm_ = cz('B', fx)+41, zb(mx)-3+38; mid = (fx-6+mx-6)/2; put('aerial', mid, 0, (zf_+zm_)/2, 0, float(np.degrees(np.arctan2(zf_-zm_, fx-mx))))
     for x, y in ((ft(16), 0),): put('anchor', x, y, cz('B', x)); put('crane', x-6, 0, cz('B', x-6), 0)
@@ -190,15 +202,18 @@ def outside(lamps):
     put('prop_center', -123.2, 0, 3.6); put('rudder', -126.2, 0, .5)
     X += [[r3(fx-24*.155+.9), 0, r3(cz('B', fx)+24.2), 900, 60]]
     return boats, X
-def build(R, S, L):
+def build(R, S, L, ends={}):
     AT.clear(); dd = collections.defaultdict(list); sd = collections.defaultdict(list)
     for e in D['doors']: dd[e['a']].append(e); dd[e['b']].append(e)
-    for t in D['stairs']: sd[t['a']].append(t); sd[t['b']].append(t)
+    od = list(Z); od.sort(key=lambda d: Z[d])
+    for t in D['stairs']:
+        for r in R:                                                    # shafts also take room on the decks they only pass
+            if od.index(t['lo']) <= od.index(r['deck']) <= od.index(t['hi']) and r['x0'] < t['x1'] and r['x1'] > t['x0'] and r['y0'] < t['y1'] and r['y1'] > t['y0']: sd[r['id']].append(t)
     for r in R:
         if r['type'] in ('casing', 'roof', 'hatch', 'machinery_void', 'firemens_tunnel', 'well_deck'): continue
-        lad = [l for l in S['ladders'] if r['x0']-.3 <= l['x'] <= r['x1']+.3 and r['y0']-.3 <= l['y'] <= r['y1']+.3 and l['z0']-.8 <= r['z'] <= l['z1']+.8]; s = Room(r, dd[r['id']], [t for t in sd[r['id']]], lad)
-        if s.L > .8 and s.W > .8: furnish(s)
-    boats, extra = outside(L); byid = R
+        lad = [l for l in S['ladders'] if r['x0']-.3 <= l['x'] <= r['x1']+.3 and r['y0']-.3 <= l['y'] <= r['y1']+.3 and l['z0']-.8 <= r['z'] <= l['z1']+.8]; s = Room(r, dd[r['id']], [t for t in sd[r['id']]], lad, ends.get(r['id'], ()))
+        if s.L > .8 and s.W > .8: furnish(s); GONE[r['type']] += (s.ensure_paths(s.tg) if len(s.tg) > 0 and not r['type'].startswith(('boiler', 'recip', 'turb')) else 0)
+    print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
     from bisect import bisect
     for l in L:                                                        # visible fitting for every lamp
         x, y, z, lum, rad = l[:5]; kind = 'lamp_bulkhead'; best = None

@@ -1,5 +1,8 @@
 #include "TitanicGameMode.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
@@ -35,7 +38,7 @@ void ATitanicGameMode::RestartPlayer(AController* C)
 }
 void ATitanicGameMode::StartPlay()
 {
-	Super::StartPlay(); FString F; if (!FParse::Value(FCommandLine::Get(), TEXT("shots="), F)) return;
+	Super::StartPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; } FString F; if (!FParse::Value(FCommandLine::Get(), TEXT("shots="), F)) return;
 	TArray<FString> L; FFileHelper::LoadFileToStringArray(L, *F); OutDir = FPaths::GetPath(F);
 	for (const FString& Line : L)                                                                // name minutes x y z yaw pitch fov
 	{
@@ -57,8 +60,55 @@ void ATitanicGameMode::NextShot()
 }
 void ATitanicGameMode::Tick(float Dt)
 {
-	Super::Tick(Dt); if (!Shots.Num()) return;
+	Super::Tick(Dt); if (WalkClock >= 0) { TickWalkTest(Dt); return; } if (!Shots.Num()) return;
 	if (Cur < 0) { NextShot(); return; } FrameMs = FMath::Lerp(FrameMs, FApp::GetDeltaTime() * 1000, .1);
 	if (--Wait == 8) { FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), false, false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), FrameMs); }
 	else if (Wait <= 0) NextShot();
+}
+
+void ATitanicGameMode::StartWalkTest()
+{
+	UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); S->bPaused = true; int32 Bad = 0, Num = 0; for (int32 i = 0; i < S->Doors.Num(); ++i) Ship->SetDoor(i, true, i + 1 == S->Doors.Num());
+	// 1. every door: a person-sized capsule must fit through the open doorway
+	for (int32 i = 0; i < S->Doors.Num(); ++i)
+	{
+		const FShipDoor& D = S->Doors[i]; const FVector N = D.bAxisX ? FVector(1, 0, 0) : FVector(0, 1, 0), P = D.Pos + FVector(0, 0, 97); FHitResult H; ++Num; const FVector Al = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0); bool bHit = true;
+		FCollisionQueryParams Q; Q.bTraceComplex = true; FCollisionObjectQueryParams O(ECC_WorldStatic); O.AddObjectTypesToQuery(ECC_WorldDynamic);
+		for (int32 k = 0; k < 5 && bHit; ++k) { const FVector Of = Al * (k == 0 ? 0 : (k - 3 + (k > 2 ? 1 : 0)) * .5) * FMath::Max(0., D.W * 50 - 30); bHit = GetWorld()->SweepSingleByObjectType(H, P + Of - N * 55, P + Of + N * 55, FQuat::Identity, O, FCollisionShape::MakeCapsule(24, 82), Q); }
+		if (bHit)
+		{
+			const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(H.GetComponent()); ++Bad; UE_LOG(LogTitanic, Display, TEXT("TITANIC door %d %s %s/%s at %s blocked by %s at %s"), i, *D.Deck.ToString(), *S->Rooms[D.A].Type.ToString(), *S->Rooms[D.B].Type.ToString(), *(D.Pos / 100).ToString(), C && C->GetStaticMesh() ? *C->GetStaticMesh()->GetName() : TEXT("?"), C ? *(C->GetComponentLocation() / 100).ToString() : TEXT(""));
+		}
+	}
+	UE_LOG(LogTitanic, Display, TEXT("TITANIC doors: %d of %d passable"), Num - Bad, Num);
+	// 2. every flight of stairs and ladder gets its own walker
+	FActorSpawnParameters SP; SP.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	auto Spawn = [&](const FVector& P) { ATitanicCharacter* C = GetWorld()->SpawnActor<ATitanicCharacter>(P, FRotator::ZeroRotator, SP); C->GetCharacterMovement()->bRunPhysicsWithNoController = true; C->GetCharacterMovement()->SetMovementMode(MOVE_Falling); C->GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore); return C; };
+	for (const TSharedPtr<FJsonValue>& J : S->Level->GetArrayField(TEXT("stairs")))
+	{
+		const TSharedPtr<FJsonObject> O = J->AsObject(); FWalker W; W.Name = O->GetStringField(TEXT("name")) + TEXT(" ") + O->GetStringField(TEXT("lo")) + TEXT("-") + O->GetStringField(TEXT("hi")); W.Z1 = O->GetNumberField(TEXT("z1")) * 100;
+		for (const TSharedPtr<FJsonValue>& V : O->GetArrayField(TEXT("way"))) W.Way.Add(FVector2D(V->AsArray()[0]->AsNumber(), V->AsArray()[1]->AsNumber()) * 100);
+		W.C = Spawn(FVector(W.Way[0], O->GetNumberField(TEXT("z0")) * 100 + 92)); Walkers.Add(W);
+	}
+	for (const FShipLadder& L : S->Ladders) { FWalker W; W.bLadder = true; W.Name = FString::Printf(TEXT("ladder %s"), *(L.Pos / 100).ToString()); W.Z1 = L.Z1; W.C = Spawn(FVector(L.Foot, L.Z0 + 92)); Walkers.Add(W); }
+	WalkClock = .001;
+}
+void ATitanicGameMode::TickWalkTest(float Dt)
+{
+	static int32 Warm = 0; if (++Warm < 30) return; if (WalkClock == 0) { StartWalkTest(); return; } WalkClock += Dt; int32 Open = 0;
+	for (FWalker& W : Walkers) if (!W.bDone)
+	{
+		const FVector P = W.C->GetActorLocation(); ++Open;
+		if (W.bLadder) { if (WalkClock > .6 && !W.C->bClimbing && W.At == 0) { W.C->TryUse(); W.At = 1; } W.C->AutoMove = FVector(0, 0, 1); if (!W.C->bClimbing && W.At == 1 && WalkClock > 1.2 && P.Z > W.Z1 + 60 && W.C->GetCharacterMovement()->IsMovingOnGround()) W.bDone = true; continue; }
+		if (W.At >= W.Way.Num()) { W.C->AutoMove = FVector::ZeroVector; if (FMath::Abs(P.Z - 88 - W.Z1) < 35) W.bDone = true; continue; }
+		const FVector2D D = W.Way[W.At] - FVector2D(P); if (D.Size() < 16) { ++W.At; continue; } W.C->AutoMove = FVector(D.GetSafeNormal(), 0);
+	}
+	if (Open && WalkClock < 32) return;
+	for (const FWalker& W : Walkers) if (!W.bDone)
+	{
+		const FVector P = W.C->GetActorLocation(); const FVector D = W.bLadder || W.At >= W.Way.Num() ? FVector(0, 0, 1) : FVector((W.Way[W.At] - FVector2D(P)).GetSafeNormal(), 0); FHitResult H; FCollisionQueryParams Q; Q.AddIgnoredActor(W.C); FString By;
+		if (GetWorld()->SweepSingleByChannel(H, P + FVector(0, 0, 22), P + FVector(0, 0, 22) + D * 40, FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(25, 66), Q)) { const UStaticMeshComponent* C = Cast<UStaticMeshComponent>(H.GetComponent()); By = (C && C->GetStaticMesh() ? C->GetStaticMesh()->GetName() : GetNameSafe(H.GetComponent())) + TEXT(" ") + (H.ImpactPoint / 100).ToString(); }
+		UE_LOG(LogTitanic, Display, TEXT("TITANIC stuck: %s at %s, waypoint %d of %d, feet %.2f target %.2f, against %s"), *W.Name, *(W.C->GetActorLocation() / 100).ToString(), W.At, W.Way.Num(), W.C->GetActorLocation().Z / 100 - .88, W.Z1 / 100, *By);
+	}
+	UE_LOG(LogTitanic, Display, TEXT("TITANIC walk test: %d of %d flights and ladders climbed in %.0f s"), Walkers.Num() - Open, Walkers.Num(), WalkClock); WalkClock = -1; Shots.Reset(); FPlatformMisc::RequestExit(false);
 }

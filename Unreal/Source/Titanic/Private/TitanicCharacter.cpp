@@ -18,7 +18,7 @@ ATitanicCharacter::ATitanicCharacter(const FObjectInitializer& OI) : Super(OI)
 	GetCapsuleComponent()->InitCapsuleSize(26, 88);
 	Cam = CreateDefaultSubobject<UCameraComponent>(TEXT("Cam")); Cam->SetupAttachment(GetCapsuleComponent()); Cam->SetRelativeLocation(FVector(0, 0, 76)); Cam->SetUsingAbsoluteRotation(true); Cam->FieldOfView = 82; Cam->bUsePawnControlRotation = false;
 	Torch = CreateDefaultSubobject<USpotLightComponent>(TEXT("Torch")); Torch->SetupAttachment(Cam); Torch->SetRelativeLocation(FVector(10, 14, -18)); Torch->SetIntensityUnits(ELightUnits::Lumens); Torch->SetIntensity(320); Torch->SetLightColor(FLinearColor(1, .78f, .52f)); Torch->SetOuterConeAngle(30); Torch->SetInnerConeAngle(8); Torch->SetAttenuationRadius(3000); Torch->SetVisibility(false);
-	UCharacterMovementComponent* M = GetCharacterMovement(); M->MaxWalkSpeed = 190; M->MaxStepHeight = 42; M->SetWalkableFloorAngle(50); M->MaxSwimSpeed = 110; M->MaxFlySpeed = 120; M->BrakingDecelerationFlying = 900; M->BrakingDecelerationSwimming = 260; M->AirControl = .12f; M->JumpZVelocity = 330; M->bPushForceScaledToMass = true; M->PushForceFactor = 90000; M->InitialPushForceFactor = 200; M->NavAgentProps.bCanSwim = true; M->bUseControllerDesiredRotation = false; M->bOrientRotationToMovement = false; M->PerchRadiusThreshold = 10;
+	UCharacterMovementComponent* M = GetCharacterMovement(); M->MaxWalkSpeed = 190; M->MaxStepHeight = 42; M->SetWalkableFloorAngle(54); M->MaxSwimSpeed = 110; M->MaxFlySpeed = 120; M->BrakingDecelerationFlying = 900; M->BrakingDecelerationSwimming = 260; M->AirControl = .12f; M->JumpZVelocity = 330; M->bPushForceScaledToMass = true; M->PushForceFactor = 90000; M->InitialPushForceFactor = 200; M->NavAgentProps.bCanSwim = true; M->bUseControllerDesiredRotation = false; M->bOrientRotationToMovement = false; M->PerchRadiusThreshold = 10;
 }
 UInputAction* ATitanicCharacter::Action(const TCHAR* N, int32 Axis) { UInputAction* A = NewObject<UInputAction>(this, *(FString(TEXT("IA_")) + N)); A->ValueType = Axis == 2 ? EInputActionValueType::Axis2D : EInputActionValueType::Boolean; Actions.Add(A); return A; }
 void ATitanicCharacter::BeginPlay()
@@ -51,15 +51,15 @@ bool ATitanicCharacter::TryUse()
 {
 	if (bClimbing) { bClimbing = false; Ladder = -1; GetCharacterMovement()->SetMovementMode(MOVE_Falling); return true; }
 	const FVector P = GetActorLocation(); if (!Sim) return false;
+	// Two ladders of a shaft meet at a landing: the upper one is taken unless the player looks down.
+	int32 Best = -1; double Score = 1e9;
 	for (int32 i = 0; i < Sim->Ladders.Num(); ++i)
 	{
-		const FShipLadder& L = Sim->Ladders[i]; if (FVector::Dist2D(P, L.Pos) < 130 && P.Z > L.Z0 - 30 && P.Z < L.Z1 + 190)
-		{
-			// Two ladders of a shaft meet at a landing: looking up takes the upper one, looking down the lower.
-			if (Pitch > 0 && P.Z > L.Z1 + 40) continue; if (Pitch < -20 && P.Z < L.Z0 + 120) continue;
-			Ladder = i; bClimbing = true; GetCharacterMovement()->SetMovementMode(MOVE_Flying); GetCharacterMovement()->Velocity = FVector::ZeroVector; return true;
-		}
+		const FShipLadder& L = Sim->Ladders[i]; const double Feet = P.Z - 88; if (Feet < L.Z0 - 40 || Feet > L.Z1 + 60) continue;
+		const bool bTop = Feet > L.Z1 - 60; const double Ds = FMath::Min(FVector::Dist2D(P, L.Pos), FVector2D::Distance(FVector2D(P), bTop ? L.Exit : L.Foot) + 40); if (Ds > 150) continue;
+		const double Sc = Ds + ((Pitch < -20) == bTop ? 0 : 500); if (Sc < Score) { Score = Sc; Best = i; }
 	}
+	if (Best >= 0) { Ladder = Best; bClimbing = true; GetCharacterMovement()->SetMovementMode(MOVE_Flying); GetCharacterMovement()->Velocity = FVector::ZeroVector; return true; }
 	return Ship && Ship->UseDoor(Cam->GetComponentLocation(), Cam->GetForwardVector());
 }
 void ATitanicCharacter::Tick(float Dt)
@@ -74,8 +74,8 @@ void ATitanicCharacter::Tick(float Dt)
 	if (bClimbing && Sim->Ladders.IsValidIndex(Ladder))
 	{
 		const FShipLadder& L = Sim->Ladders[Ladder]; const FVector P = GetActorLocation(); FVector T(L.Pos.X - 42, L.Pos.Y, P.Z + Wish.Y * 95 * Dt * (Pitch < -35 ? -1 : 1) + AutoMove.Z * 95 * Dt); T.Z = FMath::Clamp(T.Z, L.Z0 + 90, L.Z1 + 100);
-		SetActorLocation(FMath::VInterpTo(P, T, Dt, 14)); M->Velocity = FVector::ZeroVector;
-		if (T.Z >= L.Z1 + 98) { bClimbing = false; Ladder = -1; SetActorLocation(FVector(L.Pos.X - 78, L.Pos.Y, L.Z1 + 96)); M->SetMovementMode(MOVE_Falling); }
+		const FVector2D XY = FMath::Vector2DInterpTo(FVector2D(P), FVector2D(T), Dt, 14); SetActorLocation(FVector(XY, T.Z)); M->Velocity = FVector::ZeroVector;
+		if (T.Z >= L.Z1 + 98) { bClimbing = false; Ladder = -1; SetActorLocation(FVector(L.Exit, L.Z1 + 96)); M->SetMovementMode(MOVE_Falling); }
 	}
 	else if (bGhost) { if (bIn) AddMovementInput(View.GetForwardVector() * Wish.Y + View.GetRightVector() * Wish.X); }
 	else

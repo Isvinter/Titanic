@@ -13,4 +13,5 @@ public:
 	UPROPERTY() TObjectPtr<class ATitanicShip> Ship; UPROPERTY() TObjectPtr<class ATitanicSea> Sea;
 private:
 	struct FShot { FString Name; double T; FVector P; float Yaw, Pitch, Fov; TArray<int32> Open; }; TArray<FShot> Shots; int32 Cur = -1; int32 Wait = 0; double FrameMs = 0; FString OutDir; void NextShot();
+	struct FWalker { class ATitanicCharacter* C; FString Name; TArray<FVector2D> Way; int32 At = 0; double Z1 = 0, Best = 1e9; bool bLadder = false, bDone = false; }; TArray<FWalker> Walkers; double WalkClock = -1; void StartWalkTest(); void TickWalkTest(float Dt);
 };

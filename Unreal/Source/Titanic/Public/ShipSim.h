@@ -17,7 +17,7 @@ struct FShipRoom
 	TArray<int32> Doors;
 };
 struct FShipDoor { int32 Id = 0, A = 0, B = 0; FVector Pos; bool bAxisX = true; double W = 1, H = 2; FName Class, Deck, Bulkhead; bool bOpen = false; };
-struct FShipLadder { FVector Pos; double Z0 = 0, Z1 = 0; };
+struct FShipLadder { FVector Pos; double Z0 = 0, Z1 = 0; FVector2D Foot, Exit; };   // Foot/Exit: free standing places at the lower and upper end
 
 /** Owns the flooding simulation and the ship-frame/sea-frame conversions. Unreal space = ship space x 100; the part the player is on rests. */
 UCLASS()

@@ -44,7 +44,7 @@ void UShipSim::Initialize(FSubsystemCollectionBase& C)
 	}
 	for (const TSharedPtr<FJsonValue>& J : Level->GetArrayField(TEXT("ladders")))
 	{
-		const TSharedPtr<FJsonObject> O = J->AsObject(); Ladders.Add({ FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z0"))) * 100, O->GetNumberField(TEXT("z0")) * 100, O->GetNumberField(TEXT("z1")) * 100 });
+		const TSharedPtr<FJsonObject> O = J->AsObject(); Ladders.Add({ FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z0"))) * 100, O->GetNumberField(TEXT("z0")) * 100, O->GetNumberField(TEXT("z1")) * 100, FVector2D(O->GetNumberField(TEXT("fx")), O->GetNumberField(TEXT("fy"))) * 100, FVector2D(O->GetNumberField(TEXT("ex")), O->GetNumberField(TEXT("ey"))) * 100 });
 	}
 	bReady = true; UpdateFrame(); UpdateRooms();
 	UE_LOG(LogTitanic, Display, TEXT("TITANIC sim ready: %d rooms, %d doors, %d nodes"), Rooms.Num(), Doors.Num(), int32(Sim.nodes.size()));
