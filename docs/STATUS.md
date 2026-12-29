@@ -19,7 +19,7 @@
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
 
-**Nicht geprüft:** Kein Mensch hat bisher einen Durchgang gespielt. Steuerungsgefühl, Schwierigkeit, Lesbarkeit der Anzeige und Klangmischung sind ungetestet; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
+**Nicht geprüft:** Kein Mensch hat bisher einen Durchgang gespielt. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige ist nur auf Testbildern (`-hudtest`) geprüft; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
 
 ## Bekannte Schwächen
 - Trimm zwischen Minute 100 und 145 um 0,5 bis 2,5 Grad unter den Zeugenwerten; beim Bruch 9 statt etwa 14 bis 17 Grad.

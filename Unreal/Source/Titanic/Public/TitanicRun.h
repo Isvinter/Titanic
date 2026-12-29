@@ -28,4 +28,4 @@ private:
 	TArray<TSharedPtr<class FJsonValue>> Roles; FRandomStream Rnd; UPROPERTY() TObjectPtr<UTitanicSave> Save; FString RoleId; bool bTest = false; int32 TestRole = 0, TestFirst = 0, TestWins = 0; double TestClock = 0;
 };
 UCLASS()
-class TITANIC_API ATitanicHUD : public AHUD { GENERATED_BODY() public: virtual void DrawHUD() override; private: void Text(const FString& S, float X, float Y, float Size, const FLinearColor& C, bool bCentre = false, bool bBold = false); UPROPERTY() TObjectPtr<ATitanicRun> Run; };
+class TITANIC_API ATitanicHUD : public AHUD { GENERATED_BODY() public: virtual void DrawHUD() override; private: void Text(const FString& S, float X, float Y, float Size, const FLinearColor& C, bool bCentre = false, bool bBold = false); UPROPERTY() TObjectPtr<ATitanicRun> Run; UPROPERTY() TObjectPtr<class UFont> Face; };

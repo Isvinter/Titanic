@@ -8,7 +8,7 @@
    "intro": "Ein Ruck, dann Stille. Die Maschinen stehen. Auf dem Gang ist Wasser.",
    "steps": [{"do": "take", "item": "suitcase", "room": "cab3", "text": "Deine Papiere sind im Koffer in einer anderen Kabine der dritten Klasse. Hol ihn"},
              {"do": "reach", "room": "deck", "deck": "BOAT", "by": 130, "text": "Niemand zeigt dir den Weg. Finde aufs Bootsdeck"}, {"do": "leave", "text": "Verlass das Schiff"}]},
-  {"id": "steward", "name": "Steward auf dem C-Deck", "unlock": 0, "t": [25, 32], "start": ["C:corr", "B:corr"], "man": true,
+  {"id": "steward", "name": "Steward der ersten Klasse", "unlock": 0, "t": [25, 32], "start": ["C:corr", "B:corr"], "man": true,
    "intro": "Befehl des Kapitäns: alle Passagiere wecken, Rettungswesten an.",
    "steps": [{"do": "wake", "room": "cab1", "count": 6, "by": 75, "text": "Wecke die Gäste in den markierten Kabinen"}, {"do": "reach", "room": "purser", "deck": "C", "by": 90, "text": "Melde dich beim Zahlmeister (C-Deck)"}, {"do": "leave", "text": "Verlass das Schiff"}]},
   {"id": "post", "name": "Postbeamter", "unlock": 0, "t": [6, 9], "start": ["G:post_office"], "man": true,

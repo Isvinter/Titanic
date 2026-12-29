@@ -3,6 +3,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/Canvas.h"
+#include "Engine/Font.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -16,6 +17,7 @@
 #include "TitanicCharacter.h"
 #include "TitanicEvents.h"
 #include "TitanicShip.h"
+#include "UnrealClient.h"
 static const TCHAR* Slot = TEXT("Titanic");
 FString ATitanicRun::Clock() const { const int32 S = FMath::FloorToInt32(23 * 3600 + 40 * 60 + Sim->Time); const int32 D = ((S % 86400) + 86400) % 86400; return FString::Printf(TEXT("%02d:%02d"), D / 3600, D / 60 % 60); }   // ship's time, impact 23:40
 FString ATitanicRun::Place() const
@@ -56,7 +58,10 @@ void ATitanicRun::Load(const TSharedPtr<FJsonObject>& R, int32 Seed)
 	}
 	const TArray<TSharedPtr<FJsonValue>>& T = R->GetArrayField(TEXT("t")); Sim->AdvanceTo(Rnd.FRandRange(T[0]->AsNumber(), T[1]->AsNumber()) * 60); const TArray<TSharedPtr<FJsonValue>>& St = R->GetArrayField(TEXT("start")); FString Dk, Ty; St[Rnd.RandHelper(St.Num())]->AsString().Split(TEXT(":"), &Dk, &Ty);
 	TArray<int32> C = Find(Ty, Dk).FilterByPredicate([this](int32 I) { return Sim->Rooms[I].Level < Sim->Height(FVector((Sim->Rooms[I].X0 + Sim->Rooms[I].X1) * 50, 0, Sim->Rooms[I].Z0 * 100)) + .5; });
-	const int32 Room = C.Num() ? C[Rnd.RandHelper(C.Num())] : Find(Ty, Dk)[0]; const FVector V = Spot(Room); Place(V); P->SetView(Rnd.FRandRange(-180, 180), 0); P->Breath = P->Warmth = 1; P->bFell = false;
+	const int32 Room = C.Num() ? C[Rnd.RandHelper(C.Num())] : Find(Ty, Dk)[0]; const FVector V = Spot(Room); Place(V); {
+		// Look where the view is longest, not at a wall.
+		double Best = -1, Yaw = 0; const double Off = Rnd.FRandRange(0., 30.); FCollisionQueryParams Q; Q.AddIgnoredActor(P); for (int32 k = 0; k < 12; ++k) { const FVector A = V + FVector(0, 0, 70), D = FRotator(0, Off + k * 30, 0).Vector(); FHitResult H; const double L = GetWorld()->LineTraceSingleByChannel(H, A, A + D * 3000, ECC_Visibility, Q) ? H.Distance : 3000.; if (L > Best) { Best = L; Yaw = Off + k * 30; } } P->SetView(Yaw, 0);
+	} P->Breath = P->Warmth = 1; P->bFell = false;
 	Title = RoleName; Phase = EPhase::Intro; P->bLocked = true; Sim->bPaused = true; Prepare(); UE_LOG(LogTitanic, Display, TEXT("TITANIC run %s seed %d t=%.1f min start %s:%s %s"), *RoleId, Seed, Sim->Time / 60, *Dk, *Ty, *(V / 100).ToString());
 }
 void ATitanicRun::Prepare()
@@ -79,7 +84,7 @@ bool ATitanicRun::Standing(const FString& Room, const FString& Deck, double XMax
 void ATitanicRun::Next() { ++At; Events->Play(TEXT("bell_small"), .35f); Prepare(); if (At >= Steps.Num()) End(true, TEXT("Aufgabe erfüllt"), TEXT("Mehr konnte in dieser Nacht niemand von dir verlangen.")); }
 void ATitanicRun::End(bool bWin, const FString& T, const FString& B)
 {
-	Phase = EPhase::Over; bWon = bWin; Title = T; Body = B; P->bLocked = true; Sim->bPaused = true; Sim->TimeScale = 1; ++Save->Runs; if (bWin) { ++Save->Wins; ++Save->WinsByRole.FindOrAdd(RoleId); } if (!bTest) UGameplayStatics::SaveGameToSlot(Save, Slot, 0);
+	Phase = EPhase::Over; bWon = bWin; Title = T; Body = B; P->bLocked = true; Sim->bPaused = true; Sim->TimeScale = 1; ++Save->Runs; if (bWin) { ++Save->Wins; ++Save->WinsByRole.FindOrAdd(RoleId); } if (!bTest && !FParse::Param(FCommandLine::Get(), TEXT("hudtest"))) UGameplayStatics::SaveGameToSlot(Save, Slot, 0);
 	UE_LOG(LogTitanic, Display, TEXT("TITANIC run %s %s: %s (step %d of %d, t=%.1f min)"), *RoleId, bWin ? TEXT("won") : TEXT("lost"), *T, FMath::Min(At + 1, Steps.Num()), Steps.Num(), Sim->Time / 60);
 }
 bool ATitanicRun::OnConfirm()
@@ -113,7 +118,12 @@ bool ATitanicRun::OnUse()
 }
 void ATitanicRun::Tick(float Dt)
 {
-	Super::Tick(Dt); NoteTime -= Dt; if (bTest) TestTick(Dt); if (Phase != EPhase::Live || !P) return; const double M = Sim->Time / 60; const FStep S = Steps.IsValidIndex(At) ? Steps[At] : FStep();
+	Super::Tick(Dt); NoteTime -= Dt; if (bTest) TestTick(Dt);
+	if (static const bool bHud = FParse::Param(FCommandLine::Get(), TEXT("hudtest")); bHud)   // pictures of the cards and the display
+	{
+		const double Old = TestClock; TestClock += Dt; auto Is = [&](double T) { return Old < T && TestClock >= T; }; auto Shot = [](const TCHAR* N) { FScreenshotRequest::RequestScreenshot(FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("../build") / N), true, false); };
+		if (Is(8)) Shot(TEXT("hud1.png")); if (Is(9)) OnConfirm(); if (Is(10)) { P->Breath = .55f; P->Warmth = .25f; Carry = TEXT("suitcase"); Say(TEXT("Boot 7, Steuerbord. »Erst die Damen. Kommen Sie in 12 Minuten wieder, wenn noch Platz ist.«")); } if (Is(10.5)) Shot(TEXT("hud2.png")); if (Is(12)) End(false, TEXT("Ertrunken"), Clock() + TEXT(" Uhr, ") + Place() + TEXT(".")); if (Is(13)) Shot(TEXT("hud3.png")); if (Is(14)) { static int32 Nights = 0; if (++Nights < 2) OnConfirm(); else FPlatformMisc::RequestExit(false); }
+	} if (Phase != EPhase::Live || !P) return; const double M = Sim->Time / 60; const FStep S = Steps.IsValidIndex(At) ? Steps[At] : FStep();
 	if (S.Do == TEXT("reach") && (Standing(S.Room, S.Deck, S.XMax) || (!S.Alt.IsEmpty() && Standing(S.Alt, S.Deck, S.XMax)))) Next();
 	else if (S.Do == TEXT("stay") && Standing(S.Room, FString())) { Stay += Dt * Sim->TimeScale / 60; if (Stay >= S.Minutes) Next(); }
 	else if (S.Do == TEXT("stern")) { if (Sim->Sim.gone()) Next(); }
@@ -143,7 +153,8 @@ void ATitanicRun::TestTick(float Dt)
 }
 void ATitanicHUD::Text(const FString& S, float X, float Y, float Size, const FLinearColor& C, bool bCentre, bool bBold)
 {
-	FCanvasTextItem I(FVector2D(X, Y), FText::FromString(S), FCoreStyle::GetDefaultFontStyle(bBold ? "Bold" : "Regular", FMath::RoundToInt32(Size * Canvas->SizeY / 1080)), C); I.bCentreX = bCentre; I.EnableShadow(FLinearColor(0, 0, 0, C.A * .8f)); Canvas->DrawItem(I);
+	if (!Face) Face = LoadObject<UFont>(nullptr, TEXT("/Engine/EngineFonts/Roboto.Roboto")); if (!Face) return;
+	FCanvasTextItem I(FVector2D(X, Y), FText::FromString(S), Face, C); I.SlateFontInfo = FSlateFontInfo(Face, FMath::RoundToInt32((Size < 25 ? Size * 1.15f + 1 : Size) * Canvas->SizeY / 1080), bBold ? FName("Bold") : FName("Regular")); I.bCentreX = bCentre; I.EnableShadow(FLinearColor(0, 0, 0, C.A * .8f)); Canvas->DrawItem(I);
 }
 void ATitanicHUD::DrawHUD()
 {
@@ -161,7 +172,7 @@ void ATitanicHUD::DrawHUD()
 	{
 		const auto& S = Run->Steps[Run->At]; FString T = S.Text; if (S.Do == TEXT("wake")) { int32 N = 0; for (const auto& M : Run->Marks) N += M.bDone; T += FString::Printf(TEXT("  (%d/%d)"), N, Run->Marks.Num()); } if (S.Do == TEXT("stay")) T += FString::Printf(TEXT("  (%d/%d min)"), int32(Run->Stay), int32(S.Minutes)); float Y = 32 * U; for (const FString& L : Wrap(T, 62)) { Text(L, W / 2, Y, 19, Ivory, true); Y += 30 * U; }
 		if (S.By > 0) { const double Left = S.By - Run->Sim->Time / 60; Text(FString::Printf(TEXT("noch %d min"), FMath::Max(0, int32(Left))), W / 2, Y, 15, Left < 5 ? Red : Dim, true); }
-		for (const auto& M : Run->Marks) if (!M.bDone) { const FVector Q = Project(M.P + FVector(0, 0, 110)); if (Q.Z > 0 && Q.X > 0 && Q.X < W && Q.Y > 0 && Q.Y < H) { const double D = FVector::Dist(M.P, P->GetActorLocation()) / 100; Text(TEXT("◆"), Q.X, Q.Y, 14, FLinearColor(.95f, .8f, .45f, .8f), true); Text(FString::Printf(TEXT("%d m"), int32(D)), Q.X, Q.Y + 20 * U, 12, Dim, true); } }
+		for (const auto& M : Run->Marks) if (!M.bDone) { const FVector Q = Project(M.P + FVector(0, 0, 110)); if (Q.Z > 0 && Q.X > 0 && Q.X < W && Q.Y > 0 && Q.Y < H) { const double D = FVector::Dist(M.P, P->GetActorLocation()) / 100; DrawRect(FLinearColor(0, 0, 0, .5f), Q.X - 7 * U, Q.Y - 7 * U, 14 * U, 14 * U); DrawRect(FLinearColor(1, .62f, .16f, 1), Q.X - 5 * U, Q.Y - 5 * U, 10 * U, 10 * U); Text(FString::Printf(TEXT("%d m"), int32(D)), Q.X, Q.Y + 10 * U, 14, Ivory, true); } }
 	}
 	auto Bar = [&](const TCHAR* N, float V, float Y, const FLinearColor& C) { if (V > .985f) return; Text(N, 40 * U, H - Y * U - 8 * U, 14, Dim); DrawRect(FLinearColor(0, 0, 0, .5f), 130 * U, H - Y * U, 220 * U, 8 * U); DrawRect(V < .3f ? Red : C, 130 * U, H - Y * U, 220 * U * V, 8 * U); };
 	Bar(TEXT("Atem"), P->Breath, 60, FLinearColor(.55f, .75f, .85f, .9f)); Bar(TEXT("Wärme"), P->Warmth, 90, FLinearColor(.9f, .62f, .3f, .9f)); if (!Run->Carry.IsEmpty()) Text(TEXT("trägst: ") + (Run->Carry == TEXT("vest") ? FString(TEXT("Rettungsweste")) : Run->Carry == TEXT("sack") ? FString(TEXT("Postsack")) : FString(TEXT("Koffer"))), 40 * U, 104 * U, 15, Dim);
