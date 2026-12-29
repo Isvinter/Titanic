@@ -1,0 +1,94 @@
+"""Everything above the decks and below the counter: funnels, masts, boats, davits, cowls, cranes, bridge, dome, propellers. LIB as in props.py."""
+import numpy as np
+from meshlib import *
+from props import rb, cushion, legs, PI
+ell = lambda a, b, z, n=64, rake=0.: [(a*np.cos(t)-rake*z, b*np.sin(t), z) for t in np.linspace(0, 2*PI, n+1)]
+def funnel(h=19.2, k=.155):                                            # 24'6" x 19', raked aft, black top, steam pipes, rungs
+    m = Mesh(); a, b = 3.73, 2.9; top = .78*h
+    m.grid([ell(a, b, z, rake=k) for z in np.linspace(0, top, 9)], 'funnel', flip=False, closed=True); m.grid([ell(a, b, z, rake=k) for z in np.linspace(top, h, 4)], 'hull_black', closed=True); m.grid([ell(a-.05, b-.05, z, rake=k) for z in (h, h*.6)], 'hull_black', closed=True); m.tube(A(ell(a+.03, b+.03, h, rake=k)), .07, 'hull_black', 8, closed=True)
+    m.grid([ell(a-.05, b-.05, h*.8, rake=k), ell(.01, .01, h*.8, rake=k)], 'black', closed=True)
+    for z in np.arange(1.9, h, 1.9): m.tube(A(ell(a+.01, b+.01, z, rake=k)), .035, 'funnel' if z < top else 'hull_black', 6, closed=True)
+    for s in (-1, 1):
+        for x in ((a+.28,) if s > 0 else (-a-.28,)): m.tube([(x, 0, 0), (x-k*h, 0, h+.3)], .16, 'funnel', 12); m.lathe([(.16, 0), (.27, .1), (.27, .8), (.2, .9)], 'brass', (x-k*h*.62, 0, h*.62), 14)
+        m.tube([(0, s*(b+.12), 0), (-k*h, s*(b+.12), h)], .09, 'funnel', 10); [m.cyl((-k*z-.18, s*(b+.09), z), (-k*z+.18, s*(b+.09), z), .013, 'hull_black', 5, caps=False) for z in np.arange(.6, h, .4)]
+        for x, y in ((9, 8.5), (-9, 8.5), (2, 9.5)): m.tube([(x*.3-k*h*.86, s*b*.95, h*.86), (x, s*y, .1)], .014, 'iron', 5, caps=False)
+    m.grid([ell(a+1.0, b+.9, 0), ell(a+.9, b+.8, 1.1), ell(a+.05, b+.05, 1.25, rake=k)], 'hull_white', closed=True); return m
+def lifeboat(l=9.14, w=2.77, d=1.22, cover=True):
+    m = Mesh(); n, k = 41, 15; u = np.linspace(-1, 1, n); v = np.linspace(-1, 1, 2*k+1)
+    def sec(o): hw = (w/2-o)*(1-abs(u)**3.2)**.75+.02; sh = d+.38*abs(u)**2.6; return A([[(x*(l/2-o)*(1+.02*(1-abs(q))), y*abs(q)**.62*np.sign(q), o+(s-o)*abs(q)**2.3*(1-.0)+.12*abs(x)**4*(1-abs(q))) for x, y, s in zip(u, hw, sh)] for q in v])
+    G = sec(0); m.grid(G, 'hull_white', flip=True); I = sec(.035); m.grid(I, 'teak' if not cover else 'hull_white')
+    for s in (0, -1): m.tube(G[s], .035, 'teak', 8); [m.tube(G[j if s else -1-j]+[0, (-.012 if s else .012)*0, 0], .008, 'hull_white', 5) for j in range(2, 12, 2)]
+    m.tube([(-l/2, 0, d+.38), (-l/2+.02, 0, .15), (-l/2+.6, 0, -.05), (l/2-.6, 0, -.05), (l/2-.02, 0, .15), (l/2, 0, d+.38)], .04, 'teak', 8)
+    if cover:
+        P, S = A(G[0]), A(G[-1]); c = (P+S)/2+[0, 0, .42]*np.ones((n, 1)); m.grid([P+[0, -.03, .02], (P+c)/2+[0, 0, .06], c, (S+c)/2+[0, 0, .06], S+[0, .03, .02]], 'canvas')
+    else:
+        for x in np.linspace(-l/2+1.4, l/2-1.4, 6): y = w/2*(1-abs(x/(l/2))**3.2)**.75-.03; rb(m, (x-.13, -y, .78), (x+.13, y, .82), 'pine', .008)
+        for s in (-1, 1): m.tube([(-2.6, s*.5, .92), (2.6, s*.55, .92)], .03, 'pine', 8); rb(m, (2.2, s*.55-.09, .91), (3.1, s*.55+.09, .94), 'pine', .008)
+    a = np.linspace(-l/2+.3, l/2-.3, 13); [m.tube([(x0, s*(w/2*(1-abs(x0/(l/2))**3.2)**.75+.03), .85), ((x0+x1)/2, s*(w/2*(1-abs((x0+x1)/l)**3.2)**.75+.06), .62), (x1, s*(w/2*(1-abs(x1/(l/2))**3.2)**.75+.03), .85)], .009, 'rope', 5, caps=False) for x0, x1 in zip(a, a[1:]) for s in (-1, 1)]; return m
+def davit():                                                           # Welin quadrant davit, arm towards +y (outboard)
+    m = Mesh(); rb(m, (-.35, -.7, 0), (.35, 1.0, .22), 'paint_white', .03); a = np.linspace(-.2, PI*.62, 14); [m.tube([(s*.16, -.1+.62*np.cos(t), .55+.62*np.sin(t)) for t in a]+[(s*.16, -.1, .55)], .05, 'paint_white', 8) for s in (-1, 1)]; m.tube([(0, .1, .5), (0, -.25, 1.6), (0, -.2, 2.6), (0, .25, 3.35), (0, .95, 3.6), (0, 1.35, 3.5)], [.12, .11, .10, .09, .075, .06], 'paint_white', 12); m.tube([(-.55, -.35, .75), (.55, -.35, .75)], .035, 'steel', 8); m.lathe([(0, -.09), (.08, -.05), (.08, .05), (0, .09)], 'teak', (0, 1.35, 3.3), 12); [m.cyl((x, 1.35, 1.5), (x, 1.35, 3.3), .012, 'rope', 6, caps=False) for x in (-.05, .05)]; return m
+def cowl(r=.45, h=2.2):
+    m = Mesh(); m.tube([(0, 0, 0), (0, 0, h*.7)], r*.62, 'paint_white', 20, caps=False); t = np.linspace(0, PI/2, 8); P = [(r*1.1*(1-np.cos(a)), 0, h*.7+r*1.1*np.sin(a)) for a in t]; m.tube(P, np.linspace(r*.62, r*1.25, 8), 'paint_white', 20, caps=False); g = Mesh().tube(P, np.linspace(r*.6, r*1.22, 8), 'blanket_red', 20, caps=False); [m.quads(q[None][:, ::-1], 'blanket_red') if 0 else None for q in ()]
+    p, n, u, k = g.arrays(); m.tris(p[:, ::-1], 'blanket_red', -n[:, ::-1], u[:, ::-1]); m.tube([(P[-1][0], r*1.25*np.cos(a), P[-1][2]+r*1.25*np.sin(a)) for a in np.linspace(0, 2*PI, 25)], .03, 'paint_white', 8, closed=True); return m
+def mast(h=42., r=.42, rake=.155, nest=True):
+    m = Mesh(); f = lambda z: (-rake*z, 0, z); m.tube([f(z) for z in (0, h*.55, h*.8, h)], [r, r*.8, r*.45, r*.2], 'funnel', 18)
+    if nest:
+        z = 15.2; c = A(f(z))+[r+.75, 0, 0]; a = np.linspace(0, 2*PI, 25); [m.grid([[(c[0]+q*np.cos(t), c[1]+q*np.sin(t), zz) for t in a] for q, zz in ((.72, z), (.8, z+1.15))], 'funnel', flip=fl, closed=True) for fl in (0, 1)]; m.disc((c[0], 0, z+.02), .72, 'teak'); m.lathe([(.16, 0), (.15, .02), (.09, .16), (.05, .2), (0, .22)], 'brass', (c[0]-.5, 0, z+1.7), 16)
+        m.lathe([(0, 0), (.14, 0), (.14, .28), (0, .34)], 'lamp', tuple(A(f(24))+[r+.15, 0, 0]), 14)
+    for s in (-1, 1):
+        for dx in (-3.5, -1.5, .5, 2.5): m.tube([A(f(h*.55)), (dx-2.0, s*10.5, .4)], .013, 'iron', 5, caps=False)
+        for z in np.arange(1, h*.55, .8): t = z/(h*.55); m.tube([(-3.5+(-2+0)*(1-t)+3.5*t-rake*h*.55*t+(-0)*0, s*10.5*(1-t), z), (.5-2*(1-t)-.5*t-rake*h*.55*t, s*10.5*(1-t), z)], .006, 'rope', 4, caps=False)
+    return m
+def crane():
+    m = Mesh(); m.lathe([(.7, 0), (.7, .12), (.45, .2), (.42, 1.5), (.55, 1.6), (.55, 1.9)], 'paint_white', n=24); rb(m, (-.8, -.6, 1.9), (.7, .6, 3.0), 'paint_white', .05); [m.tube([(.3, s*.35, 2.3), (6.8, s*.08, 7.2)], .06, 'paint_white', 8) for s in (-1, 1)]; [m.tube([(.3+6.5*t, (.35-.27*t), 2.3+4.9*t), (.3+6.5*(t+.1), -(.35-.27*(t+.1)), 2.3+4.9*(t+.1))], .02, 'paint_white', 5, caps=False) for t in np.arange(0, .95, .1)]; m.tube([(-.5, 0, 3.0), (-.4, 0, 5.0), (6.7, 0, 7.2)], .015, 'iron', 5); m.cyl((6.8, 0, 7.2), (6.8, 0, 3.2), .012, 'iron', 5); m.lathe([(0, -.2), (.1, -.1), (.1, .1), (0, .2)], 'iron', (6.8, 0, 3.1), 12); return m
+def bollard(): m = Mesh(); rb(m, (-.75, -.25, 0), (.75, .25, .08), 'hull_black', .02); [m.lathe([(.18, .08), (.17, .5), (.23, .56), (.23, .62), (0, .66)], 'hull_black', (x, 0, 0), 20) for x in (-.45, .45)]; return m
+def capstan(): m = Mesh(); m.lathe([(.62, 0), (.62, .12), (.4, .2), (.3, .5), (.33, .85), (.5, 1.0), (.5, 1.12), (0, 1.2)], 'hull_black', n=28); [m.box((.32*np.cos(a)-.03, .32*np.sin(a)-.03, .2), (.36*np.cos(a)+.03, .36*np.sin(a)+.03, .95), 'hull_black') for a in np.linspace(0, 2*PI, 8, endpoint=False)]; return m
+def winch(): m = Mesh(); rb(m, (-.8, -1.1, 0), (.8, 1.1, .15), 'steel_grey', .03); m.cyl((0, -.7, .7), (0, .7, .7), .3, 'rope', 24); [m.cyl((0, s*.7, .7), (0, s*.78, .7), .48, 'steel_grey', 28) for s in (-1, 1)]; [m.cyl((0, s*1.0, .7), (0, s*1.45, .7), .2, 'steel_grey', 20) for s in (-1, 1)]; [rb(m, (-.35, s*.85-.07, .1), (.35, s*.85+.07, 1.1), 'steel_grey', .03) for s in (-1, 1)]; rb(m, (.35, -.5, .15), (.8, .5, .75), 'steel_grey', .04); return m
+def anchor_center(): m = Mesh(); m.tube([(-3.2, 0, .55), (1.8, 0, .55)], .22, 'hull_black', 14); m.tube([(1.6, -1.3, 1.3), (1.9, -1.0, .6), (2.0, 0, .5), (1.9, 1.0, .6), (1.6, 1.3, 1.3)], [.1, .26, .34, .26, .1], 'hull_black', 14); m.tube([(-3.1+.35*np.cos(t), .35*np.sin(t), .55) for t in np.linspace(0, 2*PI, 25)], .08, 'hull_black', 10, closed=True); return m
+def chain(l=9.): m = Mesh(); n = int(l/.42); [m.tube([(x+.28*np.cos(t), (.17*np.sin(t) if i % 2 else 0), .12+(0 if i % 2 else .17*np.sin(t))+.08) for t in np.linspace(0, 2*PI, 17)], .06, 'hull_black', 8, closed=True) for i, x in enumerate(np.linspace(-l/2, l/2, n))]; return m
+def propeller(R=3.58, n=3, sgn=1):
+    m = Mesh(); g = Mesh(); g.lathe([(0, -1.0), (.35, -.9), (.62, -.5), (.66, .5), (.4, .9)], 'bronze', n=28); m.add(g, roty(PI/2))
+    for i in range(n):
+        th = 2*PI*i/n; r = np.linspace(.12, 1, 18); w = .34*np.sin(np.clip(r*1.02, 0, 1)**.9*PI*.93+.15)*R*(1 if n == 3 else .8); pit = np.arctan2(R*1.55, 2*PI*r*R)*1.0
+        for s, f in ((1, False), (-1, True)):
+            G = []
+            for q in np.linspace(-1, 1, 11): c = w*q; t = .055*(1-q*q)*(1.15-r)*s*R*.6; a = th+sgn*c*np.cos(pit)/(r*R); G.append(np.stack([-c*np.sin(pit)+t, r*R*np.cos(a), r*R*np.sin(a)], 1))
+            m.grid(G, 'bronze', flip=f != (sgn < 0)); m.grid(G, 'bronze', flip=f == (sgn < 0))
+    return m
+def rudder(): m = Mesh(); P = [(0, 0), (0, 13.2), (-1.6, 13.4), (-2.3, 11.5), (-3.6, 8.5), (-4.4, 5.5), (-4.2, 2.6), (-3.0, .7), (-1.2, 0)]; [m.tris([[(P[0][0]-.0, s*.22, P[0][1]), (P[i][0], s*.22*(1+P[i][0]/6), P[i][1]), (P[i+1][0], s*.22*(1+P[i+1][0]/6), P[i+1][1])][::1 if s < 0 else -1] for i in range(1, len(P)-1)], 'hull_side') for s in (-1, 1)]; Q = P+[P[0]]; m.quads([[(a[0], -.22*(1+a[0]/6), a[1]), (a[0], .22*(1+a[0]/6), a[1]), (b[0], .22*(1+b[0]/6), b[1]), (b[0], -.22*(1+b[0]/6), b[1])] for a, b in zip(Q, Q[1:])], 'hull_side'); m.quads([[(a[0], -.22*(1+a[0]/6), a[1]), (b[0], -.22*(1+b[0]/6), b[1]), (b[0], .22*(1+b[0]/6), b[1]), (a[0], .22*(1+a[0]/6), a[1])] for a, b in zip(Q, Q[1:])], 'hull_side'); return m
+def bossing(): m = Mesh(); m.tube([(14, 0, .0), (8, .0, 0), (2.5, 0, 0), (0, 0, 0)], [2.2, 1.7, .95, .7], 'hull_side', 24); return m
+def bridge():                                                          # navigating bridge: glazed screen and roof amidships, open wings with cabs. Origin on deck at the front edge
+    m = Mesh(); W = 7.6; H = 2.45; d = 4.4
+    for y in np.linspace(-W, W, 12): rb(m, (-.09, y-.05, 1.05), (.03, y+.05, H-.2), 'teak', .01)
+    rb(m, (-.1, -W-.05, H-.3), (.04, W+.05, H-.05), 'steel_white', .01); rb(m, (-.12, -W-.05, 1.0), (.05, W+.05, 1.08), 'teak', .01); rb(m, (-d, -W-.25, H-.05), (.35, W+.25, H+.08), 'steel_white', .02); m.box((-d+.02, -W-.2, H-.06), (.3, W+.2, H-.05), 'ceil_white'); m.box((-d, -W-.25, H+.08), (.35, W+.25, H+.09), 'roof')
+    for s in (-1, 1):
+        [rb(m, (x-.05, s*W-.05, 0), (x+.05, s*W+.05, H-.05), 'steel_white', .01) for x in (-.1, -2.2, -4.2)]; y0, y1 = sorted((s*12.0, s*14.35)); rb(m, (-2.6, y0, H-.1), (.25, y1, H+.02), 'steel_white', .03); m.box((-2.6, y0, H+.02), (.25, y1, H+.03), 'roof'); [rb(m, (x-.05, y-.05, 0), (x+.05, y+.05, H-.1), 'steel_white', .01) for x in (-2.5, .1) for y in (y0+.1, y1-.1)]
+        q0, q1 = sorted((s*14.2, s*14.26)); rb(m, (-2.5, q0, .0), (.1, q1, 1.05), 'steel_white', .01); [rb(m, (.02, min(s*12.1, s*14.2)+(2.1*k/3), 1.05), (.1, min(s*12.1, s*14.2)+(2.1*k/3)+.06, H-.1), 'teak', .01) for k in range(4)]; y = s*14.62; m.lathe([(0, 0), (.13, 0), (.13, .3), (.06, .4), (0, .4)], 'lamp_red' if s < 0 else 'lamp_green', (-.6, y-.1*s, 1.1), 14); rb(m, (-1.4, min(y-.2*s, y-.26*s), .9), (0, max(y-.2*s, y-.26*s), 1.7), 'hull_black', .01)
+    return m
+def dome(w=8.0, l=10.5, h=1.9):                                        # wrought-iron and glass dome over the forward stair, seen from inside and outside
+    m = Mesh(); a = np.linspace(0, 2*PI, 65); sq = lambda t, p=.55: np.sign(t)*abs(t)**p; el = lambda k, z: [(l/2*k*sq(np.cos(t)), w/2*k*sq(np.sin(t)), z) for t in a]; K = [(np.cos(q), h*np.sin(q)) for q in np.linspace(0, PI/2*.97, 10)]
+    m.grid([el(k, z) for k, z in K], 'dome_glass', closed=True); m.grid([el(k*.995, z-.02) for k, z in K], 'dome_glass', flip=True, closed=True)
+    for i in range(0, 64, 4): m.tube([A(el(k*.992, z-.02)[i]) for k, z in K], .028, 'iron', 6)
+    for k, z in K[::2]: m.tube(A(el(k*.992, z-.02)), .02, 'gilt', 6, closed=True)
+    m.grid([el(1.04, -.5), el(1.04, 0), el(1.0, .06)], 'hull_white', closed=True); m.grid([el(1.0, -.6), el(1.0, 0)], 'panel_white', flip=True, closed=True); m.tube(A(el(1.0, .0)), .09, 'gilt', 10, closed=True); m.lathe([(0, 0), (.03, .1), (.03, .9), (.0, .92)], 'gilt', (0, 0, h-1.15), 10); [m.lathe([(0, -.12), (.05, -.08), (.06, 0), (.03, .05)], 'lamp', (.45*r*np.cos(t), .45*r*np.sin(t), h-1.2+.15*r), 10) for r in (1, 1.7) for t in np.linspace(0, 2*PI, int(7*r), endpoint=False)]; [m.tube([(0, 0, h-1.0), (.25*r*np.cos(t), .25*r*np.sin(t), h-1.25), (.45*r*np.cos(t), .45*r*np.sin(t), h-1.15+.15*r)], .012, 'gilt', 6) for r in (1, 1.7) for t in np.linspace(0, 2*PI, int(7*r), endpoint=False)]; return m
+def clock():                                                           # 'Honour and Glory crowning Time': carved panel with clock, two standing figures suggested by turned bodies. Back at -x
+    m = Mesh(); rb(m, (-.12, -1.35, 0), (0, 1.35, 2.35), 'oak', .02); rb(m, (-.02, -1.45, 2.3), (.12, 1.45, 2.5), 'oak', .03); [rb(m, (-.02, s*1.25-.14, 0), (.1, s*1.25+.14, 2.3), 'oak', .02) for s in (-1, 1)]; m.lathe([(.36, 0), (.40, .02), (.38, .06), (.30, .07)], 'gilt', n=40) if 0 else None; g = Mesh(); g.lathe([(.30, .05), (.37, .07), (.40, .03), (.40, 0)], 'gilt', n=40); g.disc((0, 0, .05), .30, 'china', 40)
+    for i in range(12): a = i*PI/6; g.box((.25*np.cos(a)-.012, .25*np.sin(a)-.012, .05), (.25*np.cos(a)+.012, .25*np.sin(a)+.012, .056), 'black')
+    m.add(g, roty(PI/2), (0, 0, 1.45)); m.box((.055, -.012, 1.45), (.062, .012, 1.68), 'black'); m.tube([(.06, 0, 1.45), (.06, -.10, 1.32)], .010, 'black', 6)
+    for s in (-1, 1):
+        y = s*.72; m.lathe([(.17, 0), (.2, .1), (.15, .45), (.10, .72), (.14, .95), (.15, 1.12), (.05, 1.24), (.045, 1.3)], 'oak', (.06, y, .22), 20); m.lathe([(0, 0), (.07, .04), (.085, .12), (.06, .2), (0, .23)], 'oak', (.06, y, 1.5), 16); m.tube([(.08, y-s*.13, 1.28), (.14, y-s*.28, 1.35), (.1, y-s*.42, 1.62)], [.045, .035, .025], 'oak', 10); m.tube([(.08, y+s*.13, 1.28), (.16, y+s*.2, 1.02), (.18, y+s*.08, .82)], [.045, .035, .025], 'oak', 10)
+        t = np.linspace(0, 1, 10); W = [[(.0+.05*np.sin(q*PI), y+s*(.12+.42*q), 1.2+.55*np.sin(q*2.2)-k*.55*(1-q*.4)) for q in t] for k in (0, .5, 1)]; m.grid(W, 'oak'); m.grid(W, 'oak', flip=True)
+    a = np.linspace(0, PI, 21); m.tube([(.05, .95*np.cos(t), 1.75+.42*np.sin(t)) for t in a], .06, 'oak', 10); return m
+def cherub(): m = Mesh(); m.lathe([(.16, 0), (.18, .1), (.12, .16), (.1, .3), (.13, .34)], 'oak', n=18); m.lathe([(.06, .34), (.09, .5), (.11, .66), (.09, .82), (.04, .88)], 'bronze', n=14); m.lathe([(0, .86), (.06, .9), (.075, .97), (.05, 1.04), (0, 1.06)], 'bronze', n=14); m.tube([(0, .07, .8), (.05, .16, .95), (.03, .1, 1.18)], .025, 'bronze', 8); m.tube([(.03, .1, 1.0), (.03, .1, 1.3)], .018, 'bronze', 8); m.lathe([(0, 0), (.07, .03), (.09, .12), (.05, .2), (0, .24)], 'lamp', (.03, .1, 1.28), 16); return m
+def skylight(l=5., w=3.): m = Mesh(); rb(m, (-l/2, -w/2, 0), (l/2, w/2, .8), 'hull_white', .02); [(m.quad(*[(-l/2, s*w/2, .8), (l/2, s*w/2, .8), (l/2, 0, 1.5), (-l/2, 0, 1.5)][::s], 'port_out')) for s in (1, -1)]; [m.tube([(x, -w/2, .82), (x, 0, 1.53), (x, w/2, .82)], .03, 'teak', 6) for x in np.linspace(-l/2, l/2, 8)]; [m.tris([[(s*l/2, -w/2, .8), (s*l/2, w/2, .8), (s*l/2, 0, 1.5)][::s]], 'hull_white') for s in (-1, 1)]; return m
+def deckhouse_vent(): m = Mesh(); rb(m, (-.7, -.7, 0), (.7, .7, 1.7), 'hull_white', .03); rb(m, (-.8, -.8, 1.7), (.8, .8, 1.8), 'hull_white', .03); [m.box((s*.7-(.01 if s < 0 else 0), -.5, z), (s*.7+(.01 if s > 0 else 0), .5, z+.05), 'black') for s in (-1, 1) for z in np.arange(.5, 1.5, .12)]; return m
+def docking_bridge(): m = Mesh(); rb(m, (-1.1, -11, 2.4), (1.1, 11, 2.5), 'teak', .02); [m.cyl((x, y, 0), (x, y, 2.4), .06, 'paint_white', 10) for x in (-.9, .9) for y in np.linspace(-10.5, 10.5, 7)]; [m.cyl((x, y, 2.5), (x, y, 3.5), .018, 'paint_white', 6) for x in (-1.05, 1.05) for y in np.linspace(-11, 11, 15)]; [m.cyl((x, -11, 2.5+h), (x, 11, 2.5+h), .016, 'paint_white', 6) for x in (-1.05, 1.05) for h in (.35, .7, 1.0)]; return m
+def aerial(L=184.): m = Mesh(); t = np.linspace(0, 1, 40); [m.tube(np.stack([L*(t-.5), 0*t+y, -5.5*4*t*(1-t)], 1), .012, 'iron', 4, caps=False) for y in (-1.6, -.5, .5, 1.6)]; [m.cyl((s*L/2, -1.8, 0), (s*L/2, 1.8, 0), .05, 'teak', 8) for s in (-1, 1)]; return m
+def flagstaff(h=8.): m = Mesh(); m.tube([(0, 0, 0), (-.6, 0, h)], [.09, .04], 'teak', 10); m.lathe([(0, 0), (.08, .05), (0, .12)], 'gilt', (-.6, 0, h), 10); return m
+def breakwater(w=17.): m = Mesh(); [(m.box((-3*abs(0)-.05, 0, 0), (.05, .1, .1), 'hull_white') if 0 else None, m.quads([[(0, 0, 0), (-4.5, s*w/2, 0), (-4.7, s*w/2, 1.1), (-.2, 0, 1.3)][::1 if s < 0 else -1], [(0, 0, 0), (-4.5, s*w/2, 0), (-4.7, s*w/2, 1.1), (-.2, 0, 1.3)][::-1 if s < 0 else 1]], 'hull_white')) for s in (-1, 1)]; return m
+LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('funnel', funnel, 1), ('boat', lifeboat, 1), ('boat_open', lambda: lifeboat(cover=False), 1), ('cutter', lambda: lifeboat(7.67, 2.18, .91), 1), ('collapsible', lambda: lifeboat(8.36, 2.44, .55), 1), ('davit', davit, 1), ('cowl', cowl, 1), ('cowl_big', lambda: cowl(.75, 3.4), 1), ('foremast', mast, 1), ('mainmast', lambda: mast(39, .38, .155, False), 1), ('crane', crane, 1), ('bollard', bollard, 1), ('capstan', capstan, 1), ('winch', winch, 1), ('anchor', anchor_center, 1), ('chain', chain, 1), ('prop_wing_p', lambda: propeller(3.58, 3, 1), 1), ('prop_wing_s', lambda: propeller(3.58, 3, -1), 1), ('prop_center', lambda: propeller(2.6, 4, 1), 1), ('rudder', rudder, 1), ('bossing', bossing, 1), ('bridge', bridge, 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 8, 1.5), 1), ('clock', clock, 1), ('cherub', cherub, 1), ('skylight', skylight, 1), ('ventbox', deckhouse_vent, 1), ('docking_bridge', docking_bridge, 1), ('aerial', aerial, 0), ('flagstaff', flagstaff, 1), ('breakwater', breakwater, 1))}
+if __name__ == '__main__':
+    import pathlib, sys
+    O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; mats = set(); tot = 0
+    for n, (f, *_, col) in LIB.items(): m = f(); mats |= set(m.mats); t = m.write(O/f'{n}.tmesh', nocoll=not col); tot += t; '-v' in sys.argv and print(n, t)
+    print(len(LIB), 'exterior parts', tot, 'triangles', sorted(mats))

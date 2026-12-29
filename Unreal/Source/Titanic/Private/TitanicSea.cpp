@@ -15,12 +15,12 @@ ATitanicSea::ATitanicSea()
 	PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); Frame = CreateDefaultSubobject<USceneComponent>(TEXT("Frame")); Frame->SetupAttachment(RootComponent);
 	auto Mk = [this](const TCHAR* N) { UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(N); C->SetupAttachment(Frame); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->SetMobility(EComponentMobility::Movable); return C; };
 	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg"));
-	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.004f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable);
-	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_SpecifiedCubemap; SkyLight->SetIntensity(.0f);
+	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.02f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable);
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(1.f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
 	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post")); Post->SetupAttachment(RootComponent); Post->bUnbound = true;
 	FPostProcessSettings& S = Post->Settings;
 	S.bOverride_AutoExposureMinBrightness = S.bOverride_AutoExposureMaxBrightness = S.bOverride_AutoExposureBias = S.bOverride_AutoExposureSpeedUp = S.bOverride_AutoExposureSpeedDown = S.bOverride_AutoExposureMethod = true;
-	S.AutoExposureMethod = AEM_Histogram; S.AutoExposureMinBrightness = -3.5f; S.AutoExposureMaxBrightness = 10; S.AutoExposureBias = -.6f; S.AutoExposureSpeedUp = 2.5f; S.AutoExposureSpeedDown = .9f;
+	S.AutoExposureMethod = AEM_Histogram; S.AutoExposureMinBrightness = -3.5f; S.AutoExposureMaxBrightness = 10; S.AutoExposureBias = -.25f; S.AutoExposureSpeedUp = 2.5f; S.AutoExposureSpeedDown = .9f;
 	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = .35f; S.bOverride_BloomIntensity = true; S.BloomIntensity = .55f; S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = .12f; S.bOverride_MotionBlurAmount = true; S.MotionBlurAmount = 0;
 	S.bOverride_LumenMaxTraceDistance = false;
 }
@@ -41,7 +41,8 @@ void ATitanicSea::Tick(float Dt)
 	SetActorLocationAndRotation(Sim->SeaOrigin(), Sim->SeaFrame());
 	FVector View = FVector::ZeroVector; FRotator R; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(View, R);
 	const FVector L = GetActorTransform().InverseTransformPosition(View); Sky->SetRelativeLocation(FVector(L.X, L.Y, 0)); Sea->SetRelativeLocation(FVector(FMath::GridSnap(L.X, 3000.), FMath::GridSnap(L.Y, 3000.), 0));
-	const double Bx = 88 - Run, By = 47 + 3 * FMath::Clamp(-T / 30, 0., 6.);   // first contact abreast of hold 1 Berg->SetRelativeLocation(FVector(Bx * 100, By * 100, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
+	const double Bx = 88 - Run, By = 47 + 3 * FMath::Clamp(-T / 30, 0., 6.);
+	Berg->SetRelativeLocation(FVector(Bx * 100, By * 100, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
 	if (SeaMat)
 	{
 		SeaMat->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(Run, 2400.))); SeaMat->SetVectorParameterValue(TEXT("Origin"), FLinearColor(Sim->SeaOrigin()));

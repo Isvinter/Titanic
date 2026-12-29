@@ -19,7 +19,5 @@ def lamps():
                 x = r['x0']+(i+.5)*(r['x1']-r['x0'])/nx; y = r['y0']+(j+.5)*(r['y1']-r['y0'])/ny; z = Z[r['deck']]+float(G.sheer(x))+h-(.13 if r['sty'] in 'pn' else .3); L.append([r3(x), r3(y), r3(z-.05), lum, 14 if big else 9 if r['sty'] == 'p' else 7])
     return L
 if __name__ == '__main__':
-    L = lamps(); P = {}
-    try: import furnish; P, X = furnish.build(R, S, L); L += X
-    except ImportError: pass
-    (ROOT/'Data/level.json').write_text(json.dumps(dict(rooms=R, doors=S['doors'], ladders=S['ladders'], meshes=S['meshes'], lamps=L, props=P), separators=(',', ':'))); print(len(R), 'rooms', len(L), 'lamps', sum(len(p['at']) for p in P.values()), 'fittings of', len(P), 'kinds')
+    L = lamps(); import furnish; P, X, B = furnish.build(R, S, L); L += X
+    (ROOT/'Data/level.json').write_text(json.dumps(dict(rooms=R, doors=S['doors'], ladders=S['ladders'], meshes=S['meshes'], lamps=L, props=P, boats=B), separators=(',', ':'))); print(len(R), 'rooms', len(L), 'lamps', sum(len(p['at']) for p in P.values()), 'fittings of', len(P), 'kinds')

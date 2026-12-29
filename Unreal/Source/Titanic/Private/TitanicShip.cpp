@@ -41,7 +41,7 @@ void ATitanicShip::BeginPlay()
 	Super::BeginPlay(); Sim = GetWorld()->GetSubsystem<UShipSim>(); if (!Sim || !Sim->bReady) return;
 	MPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Mat/MPC_Ship.MPC_Ship"));
 	const double T0 = FPlatformTime::Seconds();
-	BuildStructure(); BuildDoors(); BuildProps(); BuildLamps();
+	BuildStructure(); BuildDoors(); BuildProps(); BuildLamps(); BuildBoats();
 	UE_LOG(LogTitanic, Display, TEXT("TITANIC ship built in %.1f s: %d leaves, %d loose, %d lamps"), FPlatformTime::Seconds() - T0, Leaves.Num(), Loose.Num(), Lamps.Num());
 }
 void ATitanicShip::BuildStructure()
@@ -158,7 +158,7 @@ void ATitanicShip::BuildLamps()
 	const TArray<TSharedPtr<FJsonValue>>* A; if (Sim->Level->TryGetArrayField(TEXT("lamps"), A))
 		for (const TSharedPtr<FJsonValue>& J : *A)
 		{
-			const TArray<TSharedPtr<FJsonValue>>& P = J->AsArray(); FLamp L; L.Pos = FVector(P[0]->AsNumber(), P[1]->AsNumber(), P[2]->AsNumber()) * 100; L.Lumen = P[3]->AsNumber(); L.Radius = P[4]->AsNumber() * 100; L.Color = FLinearColor(1, .67f, .36f);
+			const TArray<TSharedPtr<FJsonValue>>& P = J->AsArray(); FLamp L; L.Pos = FVector(P[0]->AsNumber(), P[1]->AsNumber(), P[2]->AsNumber()) * 100; L.Lumen = P[3]->AsNumber(); L.Radius = P[4]->AsNumber() * 100; L.Color = FLinearColor(1, .75f, .48f);
 			if (P.Num() > 5 && P[5]->AsNumber() > 0) L.Color = FLinearColor(1, .32f, .07f);                 // furnace glow
 			L.Room = Sim->FindRoom(L.Pos - FVector(0, 0, 20)); L.PartIdx = L.Pos.X / 100 >= XBreak ? 0 : 1; Lamps.Add(L);
 		}
@@ -220,6 +220,28 @@ void ATitanicShip::TickWater(float Dt)
 	Water->CreateMeshSection(0, Vt, Tr, Nm, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
 	if (!Water->GetMaterial(0)) Water->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mat/MI_room_water.MI_room_water")));
 }
+void ATitanicShip::BuildBoats()
+{
+	const TArray<TSharedPtr<FJsonValue>>* A; if (!Sim->Level->TryGetArrayField(TEXT("boats"), A)) return;
+	for (const TSharedPtr<FJsonValue>& J : *A)
+	{
+		const TSharedPtr<FJsonObject> O = J->AsObject(); FBoat B; B.No = O->GetIntegerField(TEXT("no")); B.P = FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z"))) * 100; B.Side = O->GetNumberField(TEXT("side")); B.T = O->GetNumberField(TEXT("t")) * 60; B.PartIdx = B.P.X / 100 >= XBreak ? 0 : 1;
+		B.C = AddMesh(Mesh(O->GetStringField(TEXT("mesh"))), B.PartIdx, FTransform(B.P)); B.C->SetUsingAbsoluteLocation(true); B.C->SetUsingAbsoluteRotation(true); Boats.Add(B);
+	}
+}
+void ATitanicShip::TickBoats()
+{
+	// T is the moment the boat touches the water: swung out for a minute, lowered for four, then rowed clear.
+	const FQuat Sea = Sim->SeaFrame(); const FVector U = Sim->Up();
+	for (const FBoat& B : Boats)
+	{
+		const double T = Sim->Time - B.T; const double Swing = FMath::SmoothStep(0., 1., (T + 300) / 60), Low = FMath::Clamp((T + 240) / 240, 0., 1.), Away = FMath::Max(0., T - 20);
+		const FTransform Pt = Sim->PartTransform(B.PartIdx); FVector P = Pt.TransformPosition(B.P + FVector(0, B.Side * 290 * Swing, 70 * FMath::Sin(Swing * UE_PI))); FQuat R = Pt.GetRotation();
+		if (Low > 0) { const double H = Sim->Height(P) * 100 + 45; P -= U * H * Low; R = FQuat::Slerp(R, Sea, Low); }
+		if (Away > 0) { const double D = FMath::Min(Away * .55, 380.) * 100, Yaw = B.Side * FMath::Min(1.2, Away / 60); P += Sea.RotateVector(FVector(D * .25 * FMath::Sin(B.No * 1.7), B.Side * D, 0)); R = Sea * FQuat(FVector::UpVector, Yaw); }
+		B.C->SetWorldLocationAndRotation(P, R);
+	}
+}
 void ATitanicShip::ApplyGravity()
 {
 	if (FPhysScene* S = GetWorld()->GetPhysicsScene()) if (Chaos::FPhysicsSolver* Sv = S->GetSolver())
@@ -228,6 +250,6 @@ void ATitanicShip::ApplyGravity()
 void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
-	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
+	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
 	if (Sim->IsBroken()) for (int32 i = 0; i < 2; ++i) Part[i]->SetRelativeTransform(Sim->PartTransform(i));
 }
