@@ -16,4 +16,5 @@ public:
 private:
 	UPROPERTY() TObjectPtr<USceneComponent> Frame; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sea; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sky; UPROPERTY() TObjectPtr<UStaticMeshComponent> Berg;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SeaMat; UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight; UPROPERTY() TObjectPtr<UDirectionalLightComponent> Stars; UPROPERTY() TObjectPtr<UShipSim> Sim; bool bUnder = false;
+	UPROPERTY() class UExponentialHeightFogComponent* Fog;
 };

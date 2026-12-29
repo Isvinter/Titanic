@@ -1,4 +1,6 @@
 #include "ShipSim.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
 #include "Dom/JsonObject.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -46,13 +48,20 @@ void UShipSim::Initialize(FSubsystemCollectionBase& C)
 	{
 		const TSharedPtr<FJsonObject> O = J->AsObject(); Ladders.Add({ FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z0"))) * 100, O->GetNumberField(TEXT("z0")) * 100, O->GetNumberField(TEXT("z1")) * 100, FVector2D(O->GetNumberField(TEXT("fx")), O->GetNumberField(TEXT("fy"))) * 100, FVector2D(O->GetNumberField(TEXT("ex")), O->GetNumberField(TEXT("ey"))) * 100 });
 	}
+	BuildFlow();
 	bReady = true; UpdateFrame(); UpdateRooms();
 	UE_LOG(LogTitanic, Display, TEXT("TITANIC sim ready: %d rooms, %d doors, %d nodes"), Rooms.Num(), Doors.Num(), int32(Sim.nodes.size()));
 }
 void UShipSim::AdvanceTo(double T)
 {
-	while (Sim.time < T && !Sim.gone()) Sim.step();
-	Time = T; UpdateFrame(); UpdateRooms(); UpdatePower(0);
+	const double Clock = FPlatformTime::Seconds(), From = Sim.time;
+	while (Sim.time < T && !Sim.gone()) { const double T0 = Sim.time; Sim.step(); UpdateFlow(Sim.time - T0); }
+	if (Sim.time - From > 60)
+	{
+		double Worst = 0; int32 Wet = 0, At = 0; for (int32 i = 0; i < Rooms.Num(); ++i) if (Flow.rooms[i].node >= 0 && Flow.rooms[i].volume > .5 && Flow.rooms[i].volume < Flow.rooms[i].cap * .99) { ++Wet; const double D = FMath::Abs(Flow.rooms[i].level - Sim.nodes[Flow.rooms[i].node].level); if (D > Worst) { Worst = D; At = i; } }
+		UE_LOG(LogTitanic, Display, TEXT("TITANIC advanced to %.1f min in %.2f s: %d wet rooms, largest level difference %.2f m in %s %s"), T / 60, FPlatformTime::Seconds() - Clock, Wet, Worst, *Rooms[At].Deck.ToString(), *Rooms[At].Type.ToString());
+	}
+	Time = T; UpdateFrame(); LastSea = FTransform(SeaQuat, SeaPoint); SeaDrift = FTransform::Identity; UpdateRooms(); UpdatePower(0);
 }
 void UShipSim::Tick(float Dt)
 {
@@ -61,8 +70,39 @@ void UShipSim::Tick(float Dt)
 	{
 		Time += Dt * TimeScale;
 		for (int32 i = 0; i < 400 && Time > Sim.time + .0 && Time > 0 && !Sim.gone(); ++i) Sim.step();
+		if (Time > 0) UpdateFlow(Dt * TimeScale);
 	}
-	UpdateFrame(); UpdateRooms(); UpdatePower(Dt);
+	if (IsBroken() && !bPicked) { FVector P(0); FRotator R; if (APlayerController* C = GetWorld()->GetFirstPlayerController()) C->GetPlayerViewPoint(P, R); PickPart(P); }
+	UpdateFrame(); const FTransform Now(SeaQuat, SeaPoint); SeaDrift = LastSea.Inverse() * Now; LastSea = Now; UpdateRooms(); UpdatePower(Dt);
+}
+void UShipSim::BuildFlow()
+{
+	static const TSet<FName> Shaft = { "grand_stair", "aft_grand_stair", "hall2", "hall3", "hall_baths", "spiral_hall" }; static const TSet<FName> Closed = { "casing", "roof", "hatch" };
+	Flow.rooms.clear(); Flow.doors.clear(); TSet<int32> Inlets;
+	for (const TSharedPtr<FJsonValue>& J : Level->GetArrayField(TEXT("stairs"))) { Inlets.Add(J->AsObject()->GetIntegerField(TEXT("a"))); Inlets.Add(J->AsObject()->GetIntegerField(TEXT("b"))); }
+	for (const FShipRoom& R : Rooms) { tsim::FlowRoom F{ R.X0, R.X1, R.Y0, R.Y1, R.Z0 - Sheer((R.X0 + R.X1) / 2), FMath::Max(R.Height, 2.2) }; F.node = Closed.Contains(R.Type) ? -1 : FMath::Max(-1, R.Node); F.inlet = Shaft.Contains(R.Type) || Inlets.Contains(R.Id); Flow.rooms.push_back(F); }
+	for (const FShipDoor& D : Doors) Flow.doors.push_back({ D.A, D.B, { D.Pos.X / 100, D.Pos.Y / 100, D.Pos.Z / 100 }, D.W, D.H, D.bOpen });
+	const TArray<TSharedPtr<FJsonValue>>* A; if (Level->TryGetArrayField(TEXT("openings"), A)) for (const TSharedPtr<FJsonValue>& J : *A)
+		{ const TSharedPtr<FJsonObject> O = J->AsObject(); Flow.doors.push_back({ O->GetIntegerField(TEXT("a")), O->GetIntegerField(TEXT("b")), { O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z")) }, O->GetNumberField(TEXT("w")), 2.2, true }); }
+	Flow.build(Sim);
+}
+void UShipSim::UpdateFlow(double Dt)
+{
+	if (BulkLinks.Num() == 0)                                  // first call after the doors got their opening state: tie bulkhead doors to the links between compartments
+		for (int32 l = 0; l < int32(Sim.links.size()); ++l)
+		{
+			FBulkLink B{ l, Sim.links[l].width, 0 }; const FString N(UTF8_TO_TCHAR(Sim.links[l].name.c_str()));
+			for (int32 i = 0; i < Doors.Num(); ++i) if (!Doors[i].Bulkhead.IsNone() && N == Doors[i].Deck.ToString() + TEXT("_") + Doors[i].Bulkhead.ToString()) { B.Doors.Add(i); B.OpenAtStart += Doors[i].bOpen; }
+			if (B.OpenAtStart) BulkLinks.Add(B);
+		}
+	for (const FBulkLink& B : BulkLinks) { int32 Now = 0; for (int32 i : B.Doors) Now += Doors[i].bOpen; Sim.links[B.Link].width = B.Width * FMath::Max(.015, double(Now) / B.OpenAtStart); }
+	for (int32 i = 0; i < Doors.Num(); ++i) Flow.doors[i].open = Doors[i].bOpen;
+	FlowDebt += Dt; if (FlowDebt > 20) { Flow.settle(Sim); FlowDebt = 0; }
+	while (FlowDebt >= .2) { const double D = FMath::Min(1., FlowDebt); Flow.step(Sim, D); FlowDebt -= D; }
+}
+double UShipSim::DoorHead(int32 I) const
+{
+	const FShipDoor& D = Doors[I]; const double Sill = Height(D.Pos); auto L = [&](int32 R) { return FMath::Max(Sill, Rooms[R].Node == -1 ? 0. : Rooms[R].Level); }; return FMath::Abs(L(D.A) - L(D.B));
 }
 void UShipSim::UpdateFrame()
 {
@@ -70,6 +110,7 @@ void UShipSim::UpdateFrame()
 	const FVector U = V(B.up()), F = V(B.fwd()), S = V(B.stb());
 	UpDir = U.GetSafeNormal(); SeaPoint = (V(B.G) - U * B.pose.heave) * 100;
 	SeaQuat = FQuat(FMatrix(F, S, U, FVector::ZeroVector)); SeaQuat.Normalize();
+	if (LastRef != RefPart) { LastRef = RefPart; LastSea = FTransform(SeaQuat, SeaPoint); }
 }
 FTransform UShipSim::PartTransform(int32 Part) const
 {
@@ -99,11 +140,29 @@ int32 UShipSim::FindRoom(const FVector& P, int32 Hint) const
 double UShipSim::WaterLevelAt(const FVector& P, int32* OutRoom) const
 {
 	const int32 I = FindRoom(P); if (OutRoom) *OutRoom = I;
-	return I < 0 || Rooms[I].Node == -1 ? 0 : Rooms[I].Node < -1 ? -1e9 : Rooms[I].Level;
+	return I < 0 || Rooms[I].Node == -1 ? 0 : Rooms[I].Node < -1 ? -1e9 : Rooms[I].LevelAt(P.X / 100, Height(P) - P.Z / 100 + Rooms[I].Z0 + Sheer(P.X / 100) - Sheer((Rooms[I].X0 + Rooms[I].X1) / 2));
+}
+double FShipRoom::LevelAt(double X, double Floor) const
+{
+	double L = Level; const double Run = FMath::Min(8., (X1 - X0) * .8);
+	for (int32 e = 0; e < 2; ++e) if (End[e] > -1e8) { const double D = FMath::Abs(X - (e ? X1 : X0)); if (D < Run) { const double T = D / Run, B = FMath::Max(Level, Floor - .02); L = FMath::Max(e ? L : -1e9, End[e] + (B - End[e]) * T * (2 - T)); } }
+	return L;
 }
 void UShipSim::UpdateRooms()
 {
-	for (FShipRoom& R : Rooms) if (R.Node >= 0) { const tsim::Node& N = Sim.nodes[R.Node]; R.Level = N.volume > .5 ? N.level : -1e9; } else if (R.Node == -1) R.Level = 0;
+	for (int32 i = 0; i < Rooms.Num(); ++i)
+	{
+		FShipRoom& R = Rooms[i]; if (R.Node == -1) { R.Level = 0; continue; } if (R.Node < 0) continue;
+		const tsim::Node& N = Sim.nodes[R.Node]; const tsim::FlowRoom& F = Flow.rooms[i];
+		R.Level = F.node < 0 || N.fill() > .995 ? (N.volume > .5 ? N.level : -1e9) : F.volume > F.area * .004 ? F.level : -1e9;
+	}
+	for (size_t k = Doors.Num(); k < Flow.doors.size(); ++k)       // permanent openings across the ship: surface at the passage, falling over the sill when the far side is lower
+	{
+		const tsim::FlowDoor& D = Flow.doors[k]; FShipRoom &A = Rooms[D.a], &B = Rooms[D.b]; if (FMath::Min(FMath::Abs(D.pos.x - A.X0), FMath::Abs(D.pos.x - A.X1)) > .2 || FMath::Min(FMath::Abs(D.pos.x - B.X0), FMath::Abs(D.pos.x - B.X1)) > .2) continue;
+		const int32 Ea = FMath::Abs(D.pos.x - A.X0) < .2 ? 0 : 1; double& Pa = A.End[Ea]; double& Pb = B.End[1 - Ea]; Pa = Pb = -1e9; if (A.Node < 0 || B.Node < 0) continue;
+		const double Sill = Height(FVector(D.pos.x, D.pos.y, D.pos.z) * 100), Hi = FMath::Max(A.Level, B.Level), Lo = FMath::Max(Sill, FMath::Min(A.Level, B.Level)); if (Hi < Sill + .01 || Hi - Lo < .01) continue;
+		Pa = Pb = FMath::Max(Sill + (Hi - Sill) * 2 / 3, (Hi + Lo) / 2);
+	}
 }
 void UShipSim::UpdatePower(float Dt)
 {

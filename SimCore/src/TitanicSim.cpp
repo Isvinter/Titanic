@@ -267,7 +267,13 @@ void Simulation::rigid(Body& b, int idx) {
     double cz = 2*0.35*std::sqrt(k*m), cp = 2*0.35*std::sqrt(kp*Ip), cr = 2*0.12*std::sqrt(kr*b.Iroll);
     b.vHeave = (b.vHeave + F/m*P.dt) / (1 + cz/m*P.dt);
     b.vPitch = (b.vPitch + Mp/Ip*P.dt) / (1 + cp/Ip*P.dt);
-    b.vRoll  = (b.vRoll + Mr/b.Iroll*P.dt) / (1 + cr/b.Iroll*P.dt);
+    double Ir = b.Iroll;
+    if (bodies.size() > 1) {                                   // broken off: entrained water turns with the hull, the plating drags broadside (Cd 1.2)
+        const double L = std::min(b.xMax, 130.0) - std::max(b.xMin, -130.0), q = 0.5*kRho*1.2;
+        Ir += fm*70; cr = 2*0.35*std::sqrt(kr*Ir) + q*L*1.0e5*std::fabs(b.vRoll); b.vPitch /= 1 + q*28*std::pow(L/2, 4)/2*std::fabs(b.vPitch)/Ip*P.dt;
+        Mr *= std::max(0.0, f.x);                              // standing on end, righting and heeling levers about the long axis vanish
+    }
+    b.vRoll  = (b.vRoll + Mr/Ir*P.dt) / (1 + cr/Ir*P.dt);
     b.pose.heave += b.vHeave*P.dt; b.pose.pitch = clampd(b.pose.pitch + b.vPitch*P.dt, -1.55, 1.55); b.pose.roll += b.vRoll*P.dt;
 }
 

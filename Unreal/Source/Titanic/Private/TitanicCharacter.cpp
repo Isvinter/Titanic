@@ -71,6 +71,7 @@ void ATitanicCharacter::Tick(float Dt)
 	const FQuat View = Q * FRotator(Pitch, Yaw, 0).Quaternion(); Cam->SetWorldRotation(View);
 	const FVector Fw = Q.RotateVector(FRotator(0, Yaw, 0).Vector()), Rt = Q.RotateVector(FRotator(0, Yaw + 90, 0).Vector()); const bool bIn = !Wish.IsNearlyZero();
 	const double Lv = Sim->WaterLevelAt(GetActorLocation(), &Room); EyeDepth = Lv - Sim->Height(Cam->GetComponentLocation()); FeetDepth = Lv - Sim->Height(GetActorLocation() - U * 88);
+	if (Room < 0 && FeetDepth > .9 && !bGhost && !bClimbing) SetActorLocation(Sim->SeaDrift.TransformPosition(GetActorLocation()));   // afloat beside the ship
 	if (bClimbing && Sim->Ladders.IsValidIndex(Ladder))
 	{
 		const FShipLadder& L = Sim->Ladders[Ladder]; const FVector P = GetActorLocation(); FVector T(L.Pos.X - 42, L.Pos.Y, P.Z + Wish.Y * 95 * Dt * (Pitch < -35 ? -1 : 1) + AutoMove.Z * 95 * Dt); T.Z = FMath::Clamp(T.Z, L.Z0 + 90, L.Z1 + 100);

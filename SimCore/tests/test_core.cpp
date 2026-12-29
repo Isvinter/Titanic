@@ -1,6 +1,7 @@
 // Usage: test_core <data dir> [case]. Each case is independent, so they can run in parallel.
 #include "TitanicSim.h"
 #include "IcebergCollision.h"
+#include "RoomFlow.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -66,11 +67,23 @@ static void iceberg() {                                       // leak areas afte
     for (int i = 0; i < 4; ++i) near(n[i], r.area[i+1], want[i], .03);
     near("contact s", r.duration, 7, 2.5); c.offset = -10; near("earlier turn misses", collide(s.hull, c, b).hit, 0, 0); c.offset = 0; c.turnDir = 0; near("no turn: head-on", collide(s.hull, c, b).headOn, 1, 0);
 }
+static void roomflow() {                                       // one node, two cabins: a shut door holds the water back, an open one does not
+    auto s = make("node n 0 10 -5 5 2 5 1 0\nlink leak SEA n wall 2 0 2 1 0.05 0.6 1 -1 -1\n");
+    auto lag = [&](bool open) { Simulation t = s; RoomFlow f; f.rooms = {{0, 5, -5, 5, 2, 3, 0}, {5, 10, -5, 5, 2, 3, 0}}; f.doors = {{0, 1, {5, 0, 2}, .8, 2, open}}; f.build(t); double worst = 0;
+        while (t.time < 240) { double t0 = t.time; t.step(); f.step(t, t.time - t0); worst = std::max(worst, f.rooms[0].volume - f.rooms[1].volume); }
+        near("rooms hold the node total m3", f.rooms[0].volume + f.rooms[1].volume, t.nodes[0].volume, .01); return worst; };
+    double o = lag(true), c = lag(false); near("open door: lag below weir head m3", o, 10, 10);   // .36 m3/s over a .8 m sill needs .40 m of head on 50 m2 = 20 m3
+    near("shut door: large lag", c > 3*o, 1, 0);
+}
+static void roomship() {                                       // whole deck plan is checked in the game; here only that the totals survive a full node
+    auto s = make("node n 0 10 -5 5 2 5 1 0\nlink leak SEA n wall 2 0 2 2 1 0.6 1 -1 -1\n"); RoomFlow f; f.rooms = {{0, 5, -5, 5, 2, 3, 0}, {5, 10, -5, 5, 2, 3, 0}}; f.build(s);
+    while (s.time < 600) { double t0 = s.time; s.step(); f.step(s, s.time - t0); } near("full node, full rooms", f.rooms[1].volume/f.rooms[1].cap, s.nodes[0].fill(), .005);
+}
 static void breakup() {
     auto s = make(""); double m = s.bodies[0].mass; s.breakHull(-15); near("bodies", s.bodies.size(), 2, 0); near("mass conserved t", s.bodies[0].mass + s.bodies[1].mass, m, 1);
 }
 int main(int c, char** v) {
-    dir = v[1]; struct { const char* n; void (*f)(); } T[] = {{"intact", intact}, {"sinkage", parallelSinkage}, {"heel", heelSign}, {"orifice", orifice}, {"communicate", communicate}, {"pressurised", pressurised}, {"balance", balance}, {"sinking", sinking}, {"iceberg", iceberg}, {"breakup", breakup}};
+    dir = v[1]; struct { const char* n; void (*f)(); } T[] = {{"intact", intact}, {"sinkage", parallelSinkage}, {"heel", heelSign}, {"orifice", orifice}, {"communicate", communicate}, {"pressurised", pressurised}, {"balance", balance}, {"sinking", sinking}, {"iceberg", iceberg}, {"breakup", breakup}, {"roomflow", roomflow}, {"roomship", roomship}};
     for (auto& t : T) if (c < 3 || !std::strcmp(v[2], t.n)) { std::printf("[%s]\n", t.n); t.f(); }
     return fails ? 1 : 0;
 }

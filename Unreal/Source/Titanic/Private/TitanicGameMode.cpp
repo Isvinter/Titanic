@@ -51,17 +51,20 @@ void ATitanicGameMode::NextShot()
 {
 	if (++Cur >= Shots.Num()) { UE_LOG(LogTitanic, Display, TEXT("TITANIC shots done")); FPlatformMisc::RequestExit(false); return; }
 	const FShot& S = Shots[Cur]; UShipSim* Sim = GetWorld()->GetSubsystem<UShipSim>(); Sim->TimeScale = 1; if (S.T * 60 > Sim->Time || S.T < 0) Sim->AdvanceTo(S.T * 60); Sim->bPaused = false;
+	const bool bSea = S.Name.StartsWith(TEXT("sea_")); Sim->PickPart(bSea ? FVector(-6000, 0, 0) : S.P); const FVector Pos = bSea ? Sim->SeaOrigin() + Sim->SeaFrame().RotateVector(S.P) : S.P;   // sea_*: metres from the point above the centre of gravity, z above the water
 	if (ATitanicCharacter* P = Cast<ATitanicCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 	{
 		if (!P->bGhost) { P->bGhost = true; P->SetActorEnableCollision(false); P->GetCharacterMovement()->SetMovementMode(MOVE_Flying); }
-		P->SetActorLocation(S.P - Sim->Up() * 76, false, nullptr, ETeleportType::TeleportPhysics); P->SetView(S.Yaw, S.Pitch); P->Cam->SetFieldOfView(S.Fov); P->GetCharacterMovement()->Velocity = FVector::ZeroVector;
+		P->SetActorLocation(Pos - Sim->Up() * 76, false, nullptr, ETeleportType::TeleportPhysics); P->SetView(S.Yaw, S.Pitch); P->Cam->SetFieldOfView(S.Fov); P->GetCharacterMovement()->Velocity = FVector::ZeroVector;
 	}
 	Wait = Cur ? 110 : 260;
 }
 void ATitanicGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt); if (WalkClock >= 0) { TickWalkTest(Dt); return; } if (!Shots.Num()) return;
-	if (Cur < 0) { NextShot(); return; } FrameMs = FMath::Lerp(FrameMs, FApp::GetDeltaTime() * 1000, .1);
+	if (Cur < 0) { NextShot(); return; }
+	if (Cur < Shots.Num() && Shots[Cur].Name.StartsWith(TEXT("sea_"))) if (APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) { const UShipSim* Q = GetWorld()->GetSubsystem<UShipSim>(); P->SetActorLocation(Q->SeaOrigin() + Q->SeaFrame().RotateVector(Shots[Cur].P) - Q->Up() * 76); }
+	FrameMs = FMath::Lerp(FrameMs, FApp::GetDeltaTime() * 1000, .1);
 	if (--Wait == 8) { FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), false, false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), FrameMs); }
 	else if (Wait <= 0) NextShot();
 }

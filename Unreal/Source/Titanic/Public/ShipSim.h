@@ -1,6 +1,7 @@
 #pragma once
 #include "CoreMinimal.h"
 #include "Subsystems/WorldSubsystem.h"
+#include "RoomFlow.h"
 #include "TitanicSim.h"
 #include "ShipSim.generated.h"
 
@@ -13,6 +14,9 @@ struct FShipRoom
 	FName Deck, Type;
 	double X0 = 0, X1 = 0, Y0 = 0, Y1 = 0, Z0 = 0, Height = 2.4;   // Z0 at the middle, sheer included
 	bool bHullP = false, bHullS = false, bOut = false, bOpen = false;
+	double End[2] = { -1e9, -1e9 };     // surface height where the room passes openly into its neighbour at X0 / X1; -1e9: closed end
+	/** Water surface at length X (m): the room's level, drawn towards the passage where water runs over into the next compartment. */
+	double LevelAt(double X, double Floor) const;
 	double Level = -1e9;                // height of the water surface above the sea, metres
 	TArray<int32> Doors;
 };
@@ -38,6 +42,9 @@ public:
 	void AdvanceTo(double Seconds);
 
 	int32 RefPart = 0;                                  // part at rest (0 bow or whole ship, 1 stern)
+	/** Chooses the part that rests in Unreal space: the one carrying P. Called at the break and by the camera automation. */
+	void PickPart(const FVector& P) { RefPart = IsBroken() && P.X < XBreakCm ? 1 : 0; bPicked = IsBroken(); UpdateFrame(); }
+	static constexpr double XBreakCm = -500; bool bPicked = false;
 	bool IsBroken() const { return Sim.bodies.size() > 1; }
 	const tsim::Body& Body(int32 Part) const { return Sim.bodies[FMath::Min<int32>(Part, Sim.bodies.size() - 1)]; }
 	FVector Up() const { return UpDir; }
@@ -57,12 +64,17 @@ public:
 	double TrimDeg() const { return FMath::RadiansToDegrees(Body(RefPart).pose.pitch); }
 	double HeelDeg() const { return FMath::RadiansToDegrees(Body(RefPart).pose.roll); }
 
-	tsim::Simulation Sim;
+	tsim::Simulation Sim; tsim::RoomFlow Flow;             // Flow: same indices as Rooms, doors in front of the permanent openings
+	/** Moves a point that drifts with the sea (swimmers, flotsam) along with this frame's change of the resting part's attitude. */
+	FTransform SeaDrift = FTransform::Identity;
+	/** Difference of the water levels on both sides of a door above its sill, metres. */
+	double DoorHead(int32 Door) const;
 	TArray<FShipRoom> Rooms; TArray<FShipDoor> Doors; TArray<FShipLadder> Ladders;
 	TSharedPtr<class FJsonObject> Level;
 	bool bReady = false;
 private:
-	void UpdateFrame(); void UpdatePower(float Dt); void UpdateRooms();
+	struct FBulkLink { int32 Link; double Width; int32 OpenAtStart; TArray<int32> Doors; }; TArray<FBulkLink> BulkLinks; double FlowDebt = 0; FTransform LastSea = FTransform::Identity; int32 LastRef = 0;
+	void BuildFlow(); void UpdateFlow(double Dt); void UpdateFrame(); void UpdatePower(float Dt); void UpdateRooms();
 	FVector UpDir = FVector::UpVector, SeaPoint = FVector::ZeroVector; FQuat SeaQuat = FQuat::Identity;
 	TMap<FIntVector, TArray<int32>> Cells; double Debt = 0;
 };

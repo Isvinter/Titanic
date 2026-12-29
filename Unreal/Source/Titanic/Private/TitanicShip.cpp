@@ -100,6 +100,7 @@ bool ATitanicShip::UseDoor(const FVector& Eye, const FVector& Dir)
 	}
 	if (Best < 0) return false;
 	FShipDoor& D = Sim->Doors[Best]; if (D.Class == TEXT("wtd") && D.Deck == TEXT("TT") && Sim->Time > 0) return true;  // held shut from the bridge
+	const double Head = Sim->DoorHead(Best); if (!D.bOpen && Head > .35 && D.Class != TEXT("wtd")) return true;   // the water leans on it with more than a man can push
 	D.bOpen = !D.bOpen; return true;
 }
 void ATitanicShip::BuildProps()
@@ -149,8 +150,10 @@ void ATitanicShip::TickLoose(float Dt)
 			L.Home = L.Body->GetComponentTransform(); L.Ism->UpdateInstanceTransform(L.Index, L.Home, true, true, true); L.Body->DestroyComponent(); L.Body = nullptr; --Active;
 		}
 	}
+	const bool bDrift = Sim->IsBroken() || FMath::Abs(Sim->SeaDrift.GetRotation().W) < .99999999;
 	for (FLoose& L : Loose) if (L.Body)
 	{
+		if (bDrift && (Sim->FindRoom(L.Body->GetComponentLocation()) < 0) && Sim->DepthAt(L.Body->GetComponentLocation()) > -.5) L.Body->SetWorldTransform(L.Body->GetComponentTransform() * Sim->SeaDrift, false, nullptr, ETeleportType::TeleportPhysics);   // flotsam stays with the sea
 		const FBoxSphereBounds B = L.Body->Bounds; const FVector C = B.Origin; const double Dep = Sim->DepthAt(C) * 100, HalfH = FMath::Max(4., FMath::Abs(FVector::DotProduct(B.BoxExtent, U.GetAbs())));
 		const double Tilt = FMath::Acos(FMath::Clamp(U.Z, -1., 1.));
 		if (Dep > -HalfH || Tilt > .03) if (!L.Body->IsAnyRigidBodyAwake() && (Dep > -HalfH || Tilt - L.Asleep > .004)) { L.Body->WakeAllRigidBodies(); L.Asleep = Tilt; }
@@ -210,13 +213,15 @@ void ATitanicShip::TickWater(float Dt)
 	const FVector U = Sim->Up(), View = ViewPoint(); TArray<FVector> Vt, Nm; TArray<int32> Tr; TArray<FVector2D> Uv; const FQuat Inv = Sim->SeaFrame().Inverse();
 	for (const FShipRoom& R : Sim->Rooms)
 	{
-		if (R.bOut || R.Node < -1 || R.Level < -1e8 || (R.Node == -1 && (R.Deck == TEXT("A") || R.Deck == TEXT("BOAT")))) continue;
+		if (R.bOut || R.Node < -1 || (R.Level < -1e8 && R.End[0] < -1e8 && R.End[1] < -1e8) || (R.Node == -1 && (R.Deck == TEXT("A") || R.Deck == TEXT("BOAT")))) continue;
 		if (Sim->IsBroken() && ((R.X0 + R.X1) / 2 >= XBreak ? 0 : 1) != Sim->RefPart) continue;
 		const double Xm = (R.X0 + R.X1) / 2; const FVector C(Xm * 100, 0, (R.Z0 + 1) * 100); if (FMath::Abs(C.X - View.X) > 7000 + (R.X1 - R.X0) * 50 || FMath::Abs(C.Z - View.Z) > 1800) continue;
-		const double S0 = Sim->Sheer(R.X0) - Sim->Sheer(Xm), S1 = Sim->Sheer(R.X1) - Sim->Sheer(Xm), Zt = R.Z0 + R.Height + .28;
+		const int32 Seg = FMath::CeilToInt32((R.X1 - R.X0) / 4); for (int32 q = 0; q < Seg; ++q)               // short lengths follow the sheer of the deck
+		{
+		const double XA = FMath::Lerp(R.X0, R.X1, double(q) / Seg), XB = FMath::Lerp(R.X0, R.X1, double(q + 1) / Seg), S0 = Sim->Sheer(XA) - Sim->Sheer(Xm), S1 = Sim->Sheer(XB) - Sim->Sheer(Xm), Zt = R.Z0 + R.Height + .28;
 		const double Y0 = R.bHullP ? -14.2 : R.Y0, Y1 = R.bHullS ? 14.2 : R.Y1;
-		const FVector K[8] = { {R.X0,Y0,R.Z0 + S0},{R.X1,Y0,R.Z0 + S1},{R.X1,Y1,R.Z0 + S1},{R.X0,Y1,R.Z0 + S0},{R.X0,Y0,Zt + S0},{R.X1,Y0,Zt + S1},{R.X1,Y1,Zt + S1},{R.X0,Y1,Zt + S0} };
-		double H[8]; int32 Below = 0; for (int32 i = 0; i < 8; ++i) { H[i] = Sim->Height(K[i] * 100) - R.Level; Below += H[i] < 0; } if (Below == 0 || Below == 8) continue;
+		const FVector K[8] = { {XA,Y0,R.Z0 + S0},{XB,Y0,R.Z0 + S1},{XB,Y1,R.Z0 + S1},{XA,Y1,R.Z0 + S0},{XA,Y0,Zt + S0},{XB,Y0,Zt + S1},{XB,Y1,Zt + S1},{XA,Y1,Zt + S0} };
+		double H[8]; int32 Below = 0; for (int32 i = 0; i < 8; ++i) { const double Z = Sim->Height(K[i] * 100); H[i] = Z - R.LevelAt(K[i].X, Z - K[i].Z + K[i % 4].Z); Below += H[i] < 0; } if (Below == 0 || Below == 8) continue;
 		static const int32 E[12][2] = { {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7} }; TArray<FVector, TInlineAllocator<8>> P;
 		for (auto& e : E) if ((H[e[0]] < 0) != (H[e[1]] < 0)) P.Add(FMath::Lerp(K[e[0]], K[e[1]], H[e[0]] / (H[e[0]] - H[e[1]])) * 100);
 		if (P.Num() < 3) continue;
@@ -224,6 +229,7 @@ void ATitanicShip::TickWater(float Dt)
 		P.Sort([&](const FVector& a, const FVector& b) { return FMath::Atan2((a - M) | Ay, (a - M) | Ax) < FMath::Atan2((b - M) | Ay, (b - M) | Ax); });
 		const int32 B = Vt.Num(); for (const FVector& p : P) { Vt.Add(p); Nm.Add(U); const FVector S = Inv.RotateVector(p); Uv.Add(FVector2D(S.X, S.Y) / 100); }
 		for (int32 i = 1; i + 1 < P.Num(); ++i) { Tr.Add(B); Tr.Add(B + i + 1); Tr.Add(B + i); }
+		}
 	}
 	if (Vt.Num() == 0) { if (Water->GetNumSections()) Water->ClearAllMeshSections(); return; }
 	Water->CreateMeshSection(0, Vt, Tr, Nm, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);

@@ -1,5 +1,6 @@
 #include "TitanicSea.h"
 #include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
 #include "Components/PostProcessComponent.h"
 #include "Components/SkyLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -17,6 +18,8 @@ ATitanicSea::ATitanicSea()
 	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg"));
 	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.02f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable);
 	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(1.f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
+	// Sea water by night: lamps fade out within some fifteen metres.
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Murk")); Fog->SetupAttachment(RootComponent); Fog->FogDensity = 1.6f; Fog->FogHeightFalloff = .001f; Fog->SetFogInscatteringColor(FLinearColor(.002f, .009f, .010f)); Fog->FogMaxOpacity = 1; Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor::Black; Fog->SetVisibility(false);
 	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post")); Post->SetupAttachment(RootComponent); Post->bUnbound = true;
 	FPostProcessSettings& S = Post->Settings;
 	S.bOverride_AutoExposureMinBrightness = S.bOverride_AutoExposureMaxBrightness = S.bOverride_AutoExposureBias = S.bOverride_AutoExposureSpeedUp = S.bOverride_AutoExposureSpeedDown = S.bOverride_AutoExposureMethod = true;
@@ -52,7 +55,7 @@ void ATitanicSea::Tick(float Dt)
 	const bool bU = Sim->DepthAt(View) > 0;
 	if (bU != bUnder)
 	{
-		bUnder = bU; FPostProcessSettings& S = Post->Settings; S.bOverride_SceneColorTint = S.bOverride_VignetteIntensity = S.bOverride_ColorSaturation = true; S.SceneColorTint = bU ? FLinearColor(.25f, .62f, .60f) : FLinearColor::White; S.VignetteIntensity = bU ? 1.1f : .35f;
-		S.bOverride_DepthOfFieldFocalDistance = S.bOverride_DepthOfFieldFstop = bU; S.DepthOfFieldFocalDistance = 60; S.DepthOfFieldFstop = 1.2f;
+		bUnder = bU; FPostProcessSettings& S = Post->Settings; S.bOverride_SceneColorTint = S.bOverride_VignetteIntensity = S.bOverride_ColorSaturation = true; S.SceneColorTint = bU ? FLinearColor(.45f, .85f, .85f) : FLinearColor::White; S.VignetteIntensity = bU ? 1.1f : .35f;
+		Fog->SetVisibility(bU);
 	}
 }
