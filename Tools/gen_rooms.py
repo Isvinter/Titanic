@@ -193,6 +193,9 @@ def clear_doors(out, q):
         a, b = q[e['a']], q[e['b']]; lo, hi = max(a[v+'0'], b[v+'0'])+e['w']/2+.15, min(a[v+'1'], b[v+'1'])-e['w']/2-.15
         same = [f for f in out['doors'] if f is not e and f['deck'] == e['deck'] and f['axis'] == e['axis'] and abs(f['x' if v == 'y' else 'y']-e['x' if v == 'y' else 'y']) < .1]
         C = [c for c in np.arange(lo, hi, .1) if not hit(e, c, e['w']) and all(abs(f[v]-c) > (f['w']+e['w'])/2+.15 for f in same)]
+        if not C and e['w'] > .8:                          # a narrower door may fit beside the stairs
+            lo, hi = max(a[v+'0'], b[v+'0'])+.5, min(a[v+'1'], b[v+'1'])-.5; C = [c for c in np.arange(lo, hi, .1) if not hit(e, c, .8) and all(abs(f[v]-c) > (f['w']+.8)/2+.15 for f in same)]
+            if C: e['w'] = .8
         if C: e[v] = round(float(min(C, key=lambda c: abs(c-e[v]))), 3); moved += 1
         else: drop.append(e)
     def parts(D):

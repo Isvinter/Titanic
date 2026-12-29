@@ -1,4 +1,5 @@
 #include "TitanicShip.h"
+#include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -142,7 +143,7 @@ void ATitanicShip::TickLoose(float Dt)
 		{
 			if (Active >= MaxBodies || FVector::DistSquared(L.Home.GetLocation(), View) > Near * Near) continue;
 			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(L.Mesh); C->SetWorldTransform(L.Home); C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent();
-			C->SetMassOverrideInKg(NAME_None, L.Mass, true); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetLinearDamping(.05f); C->SetAngularDamping(.15f); C->BodyInstance.SetUseCCD(false); C->PutAllRigidBodiesToSleep();
+			C->SetMassOverrideInKg(NAME_None, L.Mass, true); if (!Slip) { Slip = NewObject<UPhysicalMaterial>(this); Slip->Friction = .35f; Slip->StaticFriction = .4f; Slip->Restitution = .1f; Slip->bOverrideFrictionCombineMode = true; Slip->FrictionCombineMode = EFrictionCombineMode::Min; } C->SetPhysMaterialOverride(Slip); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetLinearDamping(.05f); C->SetAngularDamping(.15f); C->BodyInstance.SetUseCCD(false); C->PutAllRigidBodiesToSleep();
 			L.Body = C; ++Active; FTransform Z = L.Home; Z.SetScale3D(FVector(.0001)); L.Ism->UpdateInstanceTransform(L.Index, Z, true, true, true);
 		}
 		else if (FVector::DistSquared(L.Body->GetComponentLocation(), View) > Far * Far)

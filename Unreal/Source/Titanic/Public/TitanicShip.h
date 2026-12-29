@@ -23,6 +23,9 @@ public:
 	bool NextBoat(int32 SideWanted, FVector& P, int32& No, double& SecondsLeft) const;
 	/** Puts both hull parts where the simulation has them; also needed once after a restart. */
 	void SyncParts();
+	/** Loose objects simulated now and how many of them left their place by more than 30 cm. */
+	UPROPERTY() TObjectPtr<class UPhysicalMaterial> Slip;   // wood and leather on linoleum: starts to slide at about 20 degrees
+	void LooseState(int32& Awake, int32& Moved) const { Awake = Moved = 0; for (const FLoose& L : Loose) if (L.Body) { ++Awake; Moved += FVector::Dist(L.Body->GetComponentLocation(), L.Home.GetLocation()) > 30; } }
 	int32 NumLoose() const { return Loose.Num(); }
 private:
 	struct FDoorLeaf { UStaticMeshComponent* C; int32 Door; FVector Base; float Closed, Swing, Cur; };

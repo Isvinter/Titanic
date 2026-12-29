@@ -42,6 +42,13 @@ void ATitanicGameMode::StartPlay()
 {
 	Super::StartPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; }
 	Events = GetWorld()->SpawnActor<ATitanicEvents>(); FString F;
+	if (FString W; FParse::Value(FCommandLine::Get(), TEXT("waterdump="), W))
+	{
+		// Water depth over the floor of every room, one line per two minutes: input of Tools/routes.py.
+		UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); FString Out; for (int32 M = 0; M <= 150; M += 2) { S->AdvanceTo(M * 60); Out += FString::FromInt(M); for (const FShipRoom& R : S->Rooms) Out += FString::Printf(TEXT(" %.2f"), R.Node < 0 ? FMath::Max(0., -S->Height(FVector(R.X0 + R.X1, R.Y0 + R.Y1, R.Z0 * 2) * 50)) : FMath::Clamp(R.Level - S->Height(FVector(R.X0 + R.X1, R.Y0 + R.Y1, R.Z0 * 2) * 50), 0., 99.)); Out += TEXT("\n"); }
+		FFileHelper::SaveStringToFile(Out, *W); UE_LOG(LogTitanic, Display, TEXT("TITANIC water written")); FPlatformMisc::RequestExit(false); return;
+	}
+	double HelmAt; if (FParse::Value(FCommandLine::Get(), TEXT("lead="), HelmAt)) { double Turn = -1; FParse::Value(FCommandLine::Get(), TEXT("turn="), Turn); GetWorld()->GetSubsystem<UShipSim>()->Strike(HelmAt, Turn); }   // other helm orders than the historical one
 	if (FParse::Param(FCommandLine::Get(), TEXT("runtest")) || !FParse::Value(FCommandLine::Get(), TEXT("shots="), F)) { if (!FParse::Value(FCommandLine::Get(), TEXT("at="), F) && !FParse::Param(FCommandLine::Get(), TEXT("free"))) { Run = GetWorld()->SpawnActor<ATitanicRun>(); Run->Begin(Ship, Events); } return; }
 	TArray<FString> L; FFileHelper::LoadFileToStringArray(L, *F); OutDir = FPaths::GetPath(F);
 	for (const FString& Line : L)                                                                // name minutes x y z yaw pitch fov
@@ -69,7 +76,7 @@ void ATitanicGameMode::Tick(float Dt)
 	if (Cur < 0) { NextShot(); return; }
 	if (Cur < Shots.Num() && Shots[Cur].Name.StartsWith(TEXT("sea_"))) if (APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) { const UShipSim* Q = GetWorld()->GetSubsystem<UShipSim>(); P->SetActorLocation(Q->SeaOrigin() + Q->SeaFrame().RotateVector(Shots[Cur].P) - Q->Up() * 76); }
 	FrameMs = FMath::Lerp(FrameMs, FApp::GetDeltaTime() * 1000, .1);
-	if (--Wait == 8) { FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), false, false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), FrameMs); }
+	if (--Wait == 8) { int32 Aw = 0, Mv = 0; if (Ship) Ship->LooseState(Aw, Mv); FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), false, false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f loose=%d moved=%d frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), Aw, Mv, FrameMs); }
 	else if (Wait <= 0) NextShot();
 }
 

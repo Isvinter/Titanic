@@ -1,5 +1,6 @@
 #include "ShipSim.h"
 #include "IcebergCollision.h"
+#include "Misc/CommandLine.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Dom/JsonObject.h"
@@ -91,7 +92,7 @@ void UShipSim::Strike(double InLead, double Turn)
 	{
 		const std::string N = std::string("breach_") + Names[i]; int32 L = -1; for (int32 l = 0; l < int32(Sim.links.size()); ++l) if (Sim.links[l].name == N) L = l;
 		if (L < 0 && R.area[i] > 0) { const int32 Node = Sim.nodeIndex(std::string(Names[i]) + "_L"); if (Node < 0) continue; tsim::Link K; K.name = N; K.a = -1; K.b = Node; K.pos = { (Bounds[i] + Bounds[i + 1]) / 2, i < 2 ? 3. : 11., 2.7432 }; K.height = .3; K.cd = .485; K.width = 0; Sim.links.push_back(K); L = Sim.links.size() - 1; }
-		if (L < 0) continue; const double Base = BaseWidth.FindOrAdd(L, Sim.links[L].width), PerArea = 1.3 / .3; double W = R.area[i] * PerArea;
+		if (L < 0) continue; const double Base = BaseWidth.FindOrAdd(L, Sim.links[L].width), PerArea = 1.3 / .3; double W = R.headOn ? R.area[i] : R.area[i] * PerArea;
 		if (R0.area[i] > 0) W = Base * R.area[i] / R0.area[i]; else if (i == 0) W = FMath::Max(W, Base * R.area[1] / R0.area[1]); else if (i == 5 || i == 6) W = FMath::Max(W, Base * R.area[4] / R0.area[4]);   // sprung rivets next to the main damage
 		Sim.links[L].width = W; if (R.headOn) Sim.links[L].height = 1; Log += FString::Printf(TEXT(" %s %.2f"), UTF8_TO_TCHAR(Names[i]), W * Sim.links[L].height);
 	}
@@ -199,5 +200,5 @@ void UShipSim::UpdatePower(float Dt)
 	if (Time > 9000) Base = FMath::GetMappedRangeValueClamped(FVector2D(9000, 9300), FVector2D(1, .55), Time);   // reddish glow late in the night
 	if (T > -8 && T < 0) Base *= FMath::PerlinNoise1D(Time * 9) > -.1 ? 1 : .08;
 	else if (T >= 0 && T < 1.2) Base = 1.3; else if (T >= 1.2) Base = 0;
-	Power = Base;
+	static const bool bLit = FParse::Param(FCommandLine::Get(), TEXT("lit")); Power = bLit ? 1 : Base;   // -lit: light for test pictures
 }
