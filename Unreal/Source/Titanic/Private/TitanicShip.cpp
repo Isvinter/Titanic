@@ -257,6 +257,15 @@ void ATitanicShip::TickBoats()
 		B.C->SetWorldLocationAndRotation(P, R);
 	}
 }
+int32 ATitanicShip::BoatAt(const FVector& P, double& Side, double& Left) const
+{
+	for (const FBoat& B : Boats) { Left = B.T - 240 - Sim->Time; Side = B.Side; if (Left > 0 && Left < 1500 && FVector::Dist2D(P, B.P) < 560 && FMath::Abs(P.Z - B.P.Z) < 300 && !Sim->IsBroken()) return B.No; } return 0;
+}
+bool ATitanicShip::NextBoat(int32 W, FVector& P, int32& No, double& Left) const
+{
+	double Best = 1e9; for (const FBoat& B : Boats) { const double L = B.T - 240 - Sim->Time; if (L > 0 && L < Best && (W == 0 || W * B.Side > 0)) { Best = L; P = B.P; No = B.No; Left = L; } } return Best < 1e9;
+}
+void ATitanicShip::SyncParts() { for (int32 i = 0; i < 2; ++i) Part[i]->SetRelativeTransform(Sim->PartTransform(i)); }
 void ATitanicShip::ApplyGravity()
 {
 	if (FPhysScene* S = GetWorld()->GetPhysicsScene()) if (Chaos::FPhysicsSolver* Sv = S->GetSolver())
@@ -266,5 +275,5 @@ void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
 	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
-	if (Sim->IsBroken()) for (int32 i = 0; i < 2; ++i) Part[i]->SetRelativeTransform(Sim->PartTransform(i));
+	if (Sim->IsBroken()) SyncParts();
 }

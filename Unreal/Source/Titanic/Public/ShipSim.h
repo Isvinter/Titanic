@@ -40,7 +40,14 @@ public:
 	double TimeScale = 1;
 	bool bPaused = false;
 	void AdvanceTo(double Seconds);
+	/** Back to the intact ship, one minute before the impact. */
+	void Restart();
 
+	/** Helm order in seconds before the historical impact (25.1 s is what happened); sets the damage from the collision model. turn 0 = hold the course. */
+	void Strike(double Lead = 25.1, double Turn = -1);
+	static constexpr double HelmLead = 25.1; double Lead = HelmLead; bool bHit = true, bHeadOn = false; double StrikeSeconds = 5.3;
+	/** Shaking of the hull 0..1: engines, ice contact, break-up. */
+	double Shock() const;
 	int32 RefPart = 0;                                  // part at rest (0 bow or whole ship, 1 stern)
 	/** Chooses the part that rests in Unreal space: the one carrying P. Called at the break and by the camera automation. */
 	void PickPart(const FVector& P) { RefPart = IsBroken() && P.X < XBreakCm ? 1 : 0; bPicked = IsBroken(); UpdateFrame(); }
@@ -74,7 +81,7 @@ public:
 	bool bReady = false;
 private:
 	struct FBulkLink { int32 Link; double Width; int32 OpenAtStart; TArray<int32> Doors; }; TArray<FBulkLink> BulkLinks; double FlowDebt = 0; FTransform LastSea = FTransform::Identity; int32 LastRef = 0;
-	void BuildFlow(); void UpdateFlow(double Dt); void UpdateFrame(); void UpdatePower(float Dt); void UpdateRooms();
+	TMap<int32, double> BaseWidth; tsim::Simulation Fresh; void BuildFlow(); void UpdateFlow(double Dt); void UpdateFrame(); void UpdatePower(float Dt); void UpdateRooms();
 	FVector UpDir = FVector::UpVector, SeaPoint = FVector::ZeroVector; FQuat SeaQuat = FQuat::Identity;
 	TMap<FIntVector, TArray<int32>> Cells; double Debt = 0;
 };

@@ -15,7 +15,7 @@ def water(name, mask):
     amp = b.scalar('Amp', .13)
     n = b.custom('float2 a=Texture2DSample(N1,N1Sampler,UV/4.+T*float2(.012,.007)).xy*2-1, c=Texture2DSample(N1,N1Sampler,UV.yx/4.*.71+T*float2(-.009,.011)).xy*2-1, d=Texture2DSample(N2,N2Sampler,UV/60.+T*float2(.0021,.0013)).xy*2-1; float2 k=(a+c)*Amp+d*Sw; return normalize(float3(k,1));', F3, N1=b.texo(RP), N2=b.texo(SW_), UV=uv, T=t, Amp=amp, Sw=b.scalar('Swell', .22 if mask else .06)); b.out(n, 'NORMAL')
     b.out(b.vec('Base', (.0, .0, .0, 1)), 'BASE_COLOR', 'RGB'); b.out(b.scalar('Roughness', .03), 'ROUGHNESS'); b.out(b.scalar('Specular', .255), 'SPECULAR'); b.out(b.scalar('Metal', 0), 'METALLIC')
-    slw(b, b.vec('Scatter', (.0006, .0016, .0018, 0) if mask else (.0010, .0018, .0017, 0)), b.vec('Absorb', (.010, .0035, .0030, 0) if mask else (.0065, .0030, .0028, 0)))
+    slw(b, b.vec('Scatter', (.0006, .0016, .0018, 0) if mask else (.0016, .0026, .0024, 0)), b.vec('Absorb', (.010, .0035, .0030, 0) if mask else (.0045, .0020, .0019, 0)))
     if mask:
         wp = b.e('TruncateLWC'); MEL.connect_material_expressions(b.e('WorldPosition'), '', wp, '')
         o = [(b.vec(f'Other{i}', tuple(1. if j == i else 0. for j in range(3))+(0.,)), 'RGBA') for i in range(3)]

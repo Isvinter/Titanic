@@ -17,6 +17,12 @@ public:
 	bool UseDoor(const FVector& Eye, const FVector& Dir);
 	void SetDoor(int32 Door, bool bOpen, bool bSnap = false);
 	UPROPERTY() TObjectPtr<USceneComponent> Part[2];
+	/** Number of the lifeboat being filled within reach of P (0: none); Side -1 port, +1 starboard. */
+	int32 BoatAt(const FVector& P, double& Side, double& SecondsLeft) const;
+	/** First lifeboat still to leave: place on the boat deck in Unreal space. */
+	bool NextBoat(int32 SideWanted, FVector& P, int32& No, double& SecondsLeft) const;
+	/** Puts both hull parts where the simulation has them; also needed once after a restart. */
+	void SyncParts();
 	int32 NumLoose() const { return Loose.Num(); }
 private:
 	struct FDoorLeaf { UStaticMeshComponent* C; int32 Door; FVector Base; float Closed, Swing, Cur; };

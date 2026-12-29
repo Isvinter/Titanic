@@ -14,10 +14,12 @@
 #include "Misc/FileHelper.h"
 #include "ShipSim.h"
 #include "TitanicCharacter.h"
+#include "TitanicEvents.h"
+#include "TitanicRun.h"
 #include "TitanicSea.h"
 #include "TitanicShip.h"
 #include "UnrealClient.h"
-ATitanicGameMode::ATitanicGameMode() { DefaultPawnClass = ATitanicCharacter::StaticClass(); PrimaryActorTick.bCanEverTick = true; }
+ATitanicGameMode::ATitanicGameMode() { DefaultPawnClass = ATitanicCharacter::StaticClass(); HUDClass = ATitanicHUD::StaticClass(); PrimaryActorTick.bCanEverTick = true; }
 void ATitanicGameMode::InitGame(const FString& Map, const FString& Opt, FString& Err)
 {
 	Super::InitGame(Map, Opt, Err); Sea = GetWorld()->SpawnActor<ATitanicSea>(); Ship = GetWorld()->SpawnActor<ATitanicShip>(); GetWorld()->SpawnActor<APlayerStart>(StartPoint(TEXT("BOAT:deck")), FRotator::ZeroRotator);
@@ -38,7 +40,9 @@ void ATitanicGameMode::RestartPlayer(AController* C)
 }
 void ATitanicGameMode::StartPlay()
 {
-	Super::StartPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; } FString F; if (!FParse::Value(FCommandLine::Get(), TEXT("shots="), F)) return;
+	Super::StartPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; }
+	Events = GetWorld()->SpawnActor<ATitanicEvents>(); FString F;
+	if (FParse::Param(FCommandLine::Get(), TEXT("runtest")) || !FParse::Value(FCommandLine::Get(), TEXT("shots="), F)) { if (!FParse::Value(FCommandLine::Get(), TEXT("at="), F) && !FParse::Param(FCommandLine::Get(), TEXT("free"))) { Run = GetWorld()->SpawnActor<ATitanicRun>(); Run->Begin(Ship, Events); } return; }
 	TArray<FString> L; FFileHelper::LoadFileToStringArray(L, *F); OutDir = FPaths::GetPath(F);
 	for (const FString& Line : L)                                                                // name minutes x y z yaw pitch fov
 	{

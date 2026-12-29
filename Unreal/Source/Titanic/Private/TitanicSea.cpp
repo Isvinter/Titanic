@@ -44,7 +44,7 @@ void ATitanicSea::Tick(float Dt)
 	SetActorLocationAndRotation(Sim->SeaOrigin(), Sim->SeaFrame());
 	FVector View = FVector::ZeroVector; FRotator R; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(View, R);
 	const FVector L = GetActorTransform().InverseTransformPosition(View); Sky->SetRelativeLocation(FVector(L.X, L.Y, 0)); Sea->SetRelativeLocation(FVector(FMath::GridSnap(L.X, 3000.), FMath::GridSnap(L.Y, 3000.), 0));
-	const double Bx = 88 - Run, By = 47 + 3 * FMath::Clamp(-T / 30, 0., 6.);
+	const double Bx = 88 - Run, By = Sim->bHeadOn ? 0 : 47 + 3 * FMath::Clamp(-T / 30, 0., 6.) + (Sim->bHit ? 0 : 25);
 	Berg->SetRelativeLocation(FVector(Bx * 100, By * 100, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
 	if (SeaMat)
 	{

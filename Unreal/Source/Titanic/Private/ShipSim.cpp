@@ -1,4 +1,5 @@
 #include "ShipSim.h"
+#include "IcebergCollision.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Dom/JsonObject.h"
@@ -48,9 +49,13 @@ void UShipSim::Initialize(FSubsystemCollectionBase& C)
 	{
 		const TSharedPtr<FJsonObject> O = J->AsObject(); Ladders.Add({ FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z0"))) * 100, O->GetNumberField(TEXT("z0")) * 100, O->GetNumberField(TEXT("z1")) * 100, FVector2D(O->GetNumberField(TEXT("fx")), O->GetNumberField(TEXT("fy"))) * 100, FVector2D(O->GetNumberField(TEXT("ex")), O->GetNumberField(TEXT("ey"))) * 100 });
 	}
-	BuildFlow();
+	Fresh = Sim; BuildFlow();
 	bReady = true; UpdateFrame(); UpdateRooms();
 	UE_LOG(LogTitanic, Display, TEXT("TITANIC sim ready: %d rooms, %d doors, %d nodes"), Rooms.Num(), Doors.Num(), int32(Sim.nodes.size()));
+}
+void UShipSim::Restart()
+{
+	Sim = Fresh; Time = -60; TimeScale = 1; RefPart = 0; bPicked = false; bHit = true; bHeadOn = false; Lead = HelmLead; FlowDebt = 0; for (const FBulkLink& B : BulkLinks) Sim.links[B.Link].width = B.Width; Flow.build(Sim); UpdateFrame(); LastSea = FTransform(SeaQuat, SeaPoint); UpdateRooms();
 }
 void UShipSim::AdvanceTo(double T)
 {
@@ -74,6 +79,28 @@ void UShipSim::Tick(float Dt)
 	}
 	if (IsBroken() && !bPicked) { FVector P(0); FRotator R; if (APlayerController* C = GetWorld()->GetFirstPlayerController()) C->GetPlayerViewPoint(P, R); PickPart(P); }
 	UpdateFrame(); const FTransform Now(SeaQuat, SeaPoint); SeaDrift = LastSea.Inverse() * Now; LastSea = Now; UpdateRooms(); UpdatePower(Dt);
+}
+void UShipSim::Strike(double InLead, double Turn)
+{
+	// Link widths in ship.txt are the calibrated historical damage; other encounters scale them with the leak areas of the contact model.
+	static const char* Names[] = { "FP", "H1", "H2", "H3", "BR6", "BR5", "BR4", "BR3" }; static const double Ft[] = { 46, 91, 142, 193, 247, 304, 361, 418 };
+	std::vector<double> Bounds{ 130.7 }; for (double F : Ft) Bounds.push_back((425 - F) * .3048);
+	tsim::CollisionSetup C; const tsim::CollisionResult R0 = tsim::collide(Sim.hull, C, Bounds); Lead = InLead; C.distance += (InLead - HelmLead) * C.speed; C.turnDir = Turn; if (Turn == 0) C.offset = 0;
+	const tsim::CollisionResult R = tsim::collide(Sim.hull, C, Bounds); bHit = R.hit || R.headOn; bHeadOn = R.headOn; StrikeSeconds = FMath::Clamp(R.duration, .5, 9.); FString Log;
+	for (int32 i = 0; i < 8; ++i)
+	{
+		const std::string N = std::string("breach_") + Names[i]; int32 L = -1; for (int32 l = 0; l < int32(Sim.links.size()); ++l) if (Sim.links[l].name == N) L = l;
+		if (L < 0 && R.area[i] > 0) { const int32 Node = Sim.nodeIndex(std::string(Names[i]) + "_L"); if (Node < 0) continue; tsim::Link K; K.name = N; K.a = -1; K.b = Node; K.pos = { (Bounds[i] + Bounds[i + 1]) / 2, i < 2 ? 3. : 11., 2.7432 }; K.height = .3; K.cd = .485; K.width = 0; Sim.links.push_back(K); L = Sim.links.size() - 1; }
+		if (L < 0) continue; const double Base = BaseWidth.FindOrAdd(L, Sim.links[L].width), PerArea = 1.3 / .3; double W = R.area[i] * PerArea;
+		if (R0.area[i] > 0) W = Base * R.area[i] / R0.area[i]; else if (i == 0) W = FMath::Max(W, Base * R.area[1] / R0.area[1]); else if (i == 5 || i == 6) W = FMath::Max(W, Base * R.area[4] / R0.area[4]);   // sprung rivets next to the main damage
+		Sim.links[L].width = W; if (R.headOn) Sim.links[L].height = 1; Log += FString::Printf(TEXT(" %s %.2f"), UTF8_TO_TCHAR(Names[i]), W * Sim.links[L].height);
+	}
+	UE_LOG(LogTitanic, Display, TEXT("TITANIC helm %.1f s ahead, turn %.0f: %s, leaks m2%s"), InLead, Turn, bHeadOn ? TEXT("head-on") : bHit ? TEXT("hit") : TEXT("missed"), *Log); Flow.build(Sim);
+}
+double UShipSim::Shock() const
+{
+	double S = Time < 20 ? .035 : 0; if (bHit && Time >= 0 && Time < StrikeSeconds + 1) S = FMath::Max(S, (bHeadOn ? 1. : .4) * FMath::Min(1., (StrikeSeconds + 1 - Time) / 1.5) * FMath::Min(1., Time / .4 + .2));
+	if (Sim.breakTime > 0) { const double T = Time - Sim.breakTime; if (T > -4 && T < 25) S = FMath::Max(S, FMath::Min(1., (T + 4) / 4) * FMath::Exp(-FMath::Max(0., T) / 9)); } return S;
 }
 void UShipSim::BuildFlow()
 {

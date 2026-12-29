@@ -28,17 +28,18 @@ void ATitanicCharacter::BeginPlay()
 void ATitanicCharacter::SetupPlayerInputComponent(UInputComponent* C)
 {
 	Super::SetupPlayerInputComponent(C); UEnhancedInputComponent* E = Cast<UEnhancedInputComponent>(C); if (!E) return;
-	UInputAction* Mv = Action(TEXT("Move"), 2), * Lk = Action(TEXT("Look"), 2), * Us = Action(TEXT("Use"), 0), * Tc = Action(TEXT("Torch"), 0), * Gh = Action(TEXT("Ghost"), 0), * Rn = Action(TEXT("Run"), 0), * Jp = Action(TEXT("Jump"), 0), * Cr = Action(TEXT("Crouch"), 0);
+	UInputAction* Mv = Action(TEXT("Move"), 2), * Lk = Action(TEXT("Look"), 2), * Us = Action(TEXT("Use"), 0), * Tc = Action(TEXT("Torch"), 0), * Gh = Action(TEXT("Ghost"), 0), * Rn = Action(TEXT("Run"), 0), * Jp = Action(TEXT("Jump"), 0), * Cr = Action(TEXT("Crouch"), 0), * La = Action(TEXT("Lapse"), 0);
 	Map = NewObject<UInputMappingContext>(this, TEXT("Map"));
 	auto Key = [this](UInputAction* A, FKey K, bool bSwizzle = false, bool bNeg = false) { FEnhancedActionKeyMapping& M = Map->MapKey(A, K); if (bSwizzle) M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Map)); if (bNeg) M.Modifiers.Add(NewObject<UInputModifierNegate>(Map)); };
 	Key(Mv, EKeys::W, true); Key(Mv, EKeys::S, true, true); Key(Mv, EKeys::D); Key(Mv, EKeys::A, false, true); Key(Mv, EKeys::Up, true); Key(Mv, EKeys::Down, true, true); Key(Mv, EKeys::Right); Key(Mv, EKeys::Left, false, true); Key(Mv, EKeys::Gamepad_Left2D);
-	Key(Lk, EKeys::Mouse2D); Key(Us, EKeys::E); Key(Us, EKeys::Gamepad_FaceButton_Left); Key(Tc, EKeys::F); Key(Gh, EKeys::V); Key(Rn, EKeys::LeftShift); Key(Jp, EKeys::SpaceBar); Key(Cr, EKeys::LeftControl);
+	Key(Lk, EKeys::Mouse2D); Key(Us, EKeys::E); Key(Us, EKeys::Gamepad_FaceButton_Left); Key(Tc, EKeys::F); Key(Gh, EKeys::V); Key(Rn, EKeys::LeftShift); Key(Jp, EKeys::SpaceBar); Key(Cr, EKeys::LeftControl); Key(La, EKeys::T); Key(Us, EKeys::Enter);
+	E->BindAction(La, ETriggerEvent::Started, this, &ATitanicCharacter::Lapse); E->BindAction(La, ETriggerEvent::Completed, this, &ATitanicCharacter::LapseOff);
 	E->BindAction(Mv, ETriggerEvent::Triggered, this, &ATitanicCharacter::Move); E->BindAction(Lk, ETriggerEvent::Triggered, this, &ATitanicCharacter::Look); E->BindAction(Us, ETriggerEvent::Started, this, &ATitanicCharacter::Use); E->BindAction(Tc, ETriggerEvent::Started, this, &ATitanicCharacter::ToggleTorch); E->BindAction(Gh, ETriggerEvent::Started, this, &ATitanicCharacter::Ghost);
 	E->BindAction(Rn, ETriggerEvent::Started, this, &ATitanicCharacter::Run); E->BindAction(Rn, ETriggerEvent::Completed, this, &ATitanicCharacter::Walk); E->BindAction(Jp, ETriggerEvent::Started, this, &ATitanicCharacter::RiseOn); E->BindAction(Jp, ETriggerEvent::Completed, this, &ATitanicCharacter::RiseOff);
 	if (APlayerController* PC = Cast<APlayerController>(Controller)) if (UEnhancedInputLocalPlayerSubsystem* S = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer())) S->AddMappingContext(Map, 0);
 }
 FQuat ATitanicCharacter::Upright() const { return Sim ? FQuat::FindBetweenNormals(FVector::UpVector, Sim->Up()) : FQuat::Identity; }
-void ATitanicCharacter::Move(const FInputActionValue& V) { Wish = V.Get<FVector2D>(); }
+void ATitanicCharacter::Move(const FInputActionValue& V) { if (!bLocked) Wish = V.Get<FVector2D>(); }
 void ATitanicCharacter::Look(const FInputActionValue& V) { const FVector2D D = V.Get<FVector2D>(); Yaw += D.X * .07f * 1.6f; Pitch = FMath::Clamp(Pitch + D.Y * .07f * 1.6f, -86.f, 86.f); }
 void ATitanicCharacter::Run() { GetCharacterMovement()->MaxWalkSpeed = 430; GetCharacterMovement()->MaxSwimSpeed = 150; GetCharacterMovement()->MaxFlySpeed = bGhost ? 2500 : 120; }
 void ATitanicCharacter::Walk() { GetCharacterMovement()->MaxWalkSpeed = 190; GetCharacterMovement()->MaxSwimSpeed = 110; GetCharacterMovement()->MaxFlySpeed = bGhost ? 600 : 120; }
@@ -46,7 +47,10 @@ void ATitanicCharacter::RiseOn() { bRise = true; if (bClimbing) { bClimbing = fa
 void ATitanicCharacter::RiseOff() { bRise = false; StopJumping(); }
 void ATitanicCharacter::ToggleTorch() { Torch->SetVisibility(!Torch->IsVisible()); }
 void ATitanicCharacter::Ghost() { bGhost = !bGhost; SetActorEnableCollision(!bGhost); GetCharacterMovement()->SetMovementMode(bGhost ? MOVE_Flying : MOVE_Falling); Walk(); }
-void ATitanicCharacter::Use() { TryUse(); }
+void ATitanicCharacter::Use() { if (bLocked) { if (OnConfirm) OnConfirm(); return; } if (OnUse && OnUse()) return; TryUse(); }
+void ATitanicCharacter::Lapse() { if (Sim && !bLocked) Sim->TimeScale = 20; }
+void ATitanicCharacter::LapseOff() { if (Sim) Sim->TimeScale = 1; }
+void ATitanicCharacter::Landed(const FHitResult& H) { Super::Landed(H); if (!bGhost && FVector::DotProduct(GetCharacterMovement()->Velocity, Sim ? Sim->Up() : FVector::UpVector) < -1250) bFell = true; }   // eight metres of free fall
 bool ATitanicCharacter::TryUse()
 {
 	if (bClimbing) { bClimbing = false; Ladder = -1; GetCharacterMovement()->SetMovementMode(MOVE_Falling); return true; }
@@ -92,6 +96,8 @@ void ATitanicCharacter::Tick(float Dt)
 	}
 	Wish = FVector2D::ZeroVector;
 	// eyes follow the stride a little; cold water (-2 C) drains warmth within minutes
-	const double Sp = M->IsMovingOnGround() ? FVector::VectorPlaneProject(M->Velocity, U).Size() : 0; Bob += Sp * Dt * .034; Cam->SetRelativeLocation(FVector(0, 0, 76 + (Sp > 20 ? 1.3 * FMath::Sin(Bob * 2) : 0)));
+	const double Sp = M->IsMovingOnGround() ? FVector::VectorPlaneProject(M->Velocity, U).Size() : 0; Bob += Sp * Dt * .034; Stride += Sp * Dt;
+	const double Sh = Sim->Shock(), Tm = GetWorld()->GetTimeSeconds(); const FVector Jolt = Sh > 0 ? FVector(0, FMath::PerlinNoise1D(Tm * 13), FMath::PerlinNoise1D(Tm * 17 + 40)) * Sh * 3 : FVector::ZeroVector;
+	Cam->SetRelativeLocation(FVector(0, 0, 76 + (Sp > 20 ? 1.3 * FMath::Sin(Bob * 2) : 0)) + Jolt);
 	if (Sim->Time > 0 || FeetDepth > 0) { Breath = FMath::Clamp(Breath + (EyeDepth > 0 ? -Dt / 45 : Dt / 6), 0.f, 1.f); Warmth = FMath::Clamp(Warmth + (FeetDepth > .9 ? -Dt / 420 : FeetDepth > .1 ? -Dt / 1800 : Dt / 900), 0.f, 1.f); }
 }
