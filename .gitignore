@@ -5,3 +5,5 @@ DerivedDataCache/
 build/
 __pycache__/
 *.blend1
+Assets/
+Unreal/Content/

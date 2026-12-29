@@ -1,0 +1,32 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TitanicShip.generated.h"
+class UShipSim; class UStaticMesh; class UStaticMeshComponent; class UPointLightComponent; class UInstancedStaticMeshComponent; class UProceduralMeshComponent; class UMaterialParameterCollection;
+
+/** Builds the ship from Data/level.json: structure, doors, fittings, lamps, loose objects, water in the rooms. */
+UCLASS()
+class TITANIC_API ATitanicShip : public AActor
+{
+	GENERATED_BODY()
+public:
+	ATitanicShip();
+	virtual void BeginPlay() override;
+	virtual void Tick(float Dt) override;
+	/** Toggle the door nearest to the view ray; false if none in reach. */
+	bool UseDoor(const FVector& Eye, const FVector& Dir);
+	void SetDoor(int32 Door, bool bOpen, bool bSnap = false);
+	UPROPERTY() TObjectPtr<USceneComponent> Part[2];
+	int32 NumLoose() const { return Loose.Num(); }
+private:
+	struct FDoorLeaf { UStaticMeshComponent* C; int32 Door; FVector Base; float Closed, Swing, Cur; };
+	struct FLoose { UInstancedStaticMeshComponent* Ism; int32 Index; UStaticMesh* Mesh; FTransform Home; float Mass; int32 PartIdx; float Volume; UStaticMeshComponent* Body = nullptr; double Asleep = 0; };
+	struct FLamp { FVector Pos; float Lumen; FLinearColor Color; float Radius; int32 Room, PartIdx; };
+	UStaticMesh* Mesh(const FString& Name); UStaticMeshComponent* AddMesh(UStaticMesh*, int32 PartIdx, const FTransform&, bool bCollide = true);
+	void BuildStructure(); void BuildDoors(); void BuildProps(); void BuildLamps();
+	void TickDoors(float Dt); void TickLoose(float Dt); void TickLamps(float Dt); void TickWater(float Dt); void ApplyGravity();
+	FVector ViewPoint() const;
+	UPROPERTY() TObjectPtr<UShipSim> Sim; UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Meshes; UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water; UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
+	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LightPool;
+	TArray<FDoorLeaf> Leaves; TArray<FLoose> Loose; TArray<FLamp> Lamps; TMap<int32, int32> LampSlot; TArray<int32> SlotLamp; int32 LooseCursor = 0; float LastPower = -1; double LampClock = 0, WaterClock = 0;
+};

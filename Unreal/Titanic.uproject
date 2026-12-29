@@ -1,0 +1,13 @@
+{
+	"FileVersion": 3, "EngineAssociation": "UE_5.9", "Category": "", "Description": "RMS Titanic, 14./15. April 1912",
+	"Modules": [
+		{ "Name": "Titanic", "Type": "Runtime", "LoadingPhase": "Default" },
+		{ "Name": "TitanicEditor", "Type": "Editor", "LoadingPhase": "Default" }
+	],
+	"Plugins": [
+		{ "Name": "PythonScriptPlugin", "Enabled": true, "TargetAllowList": [ "Editor" ] },
+		{ "Name": "ProceduralMeshComponent", "Enabled": true },
+		{ "Name": "ModelingToolsEditorMode", "Enabled": false }
+	],
+	"TargetPlatforms": [ "Linux" ]
+}

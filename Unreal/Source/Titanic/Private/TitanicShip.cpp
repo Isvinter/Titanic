@@ -1,0 +1,233 @@
+#include "TitanicShip.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialInterface.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "PBDRigidsSolver.h"
+#include "Physics/Experimental/PhysScene_Chaos.h"
+#include "ProceduralMeshComponent.h"
+#include "ShipSim.h"
+
+static constexpr double XBreak = -5;                        // metres, equals XB in Tools/gen_mesh.py
+static constexpr int32 NumLights = 160;
+ATitanicShip::ATitanicShip()
+{
+	PrimaryActorTick.bCanEverTick = true; PrimaryActorTick.TickGroup = TG_PrePhysics;
+	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	for (int32 i = 0; i < 2; ++i) { Part[i] = CreateDefaultSubobject<USceneComponent>(i ? TEXT("Stern") : TEXT("Bow")); Part[i]->SetupAttachment(RootComponent); }
+	Water = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("RoomWater")); Water->SetupAttachment(RootComponent); Water->SetCollisionEnabled(ECollisionEnabled::NoCollision); Water->SetCastShadow(false);
+}
+UStaticMesh* ATitanicShip::Mesh(const FString& N)
+{
+	if (TObjectPtr<UStaticMesh>* M = Meshes.Find(N)) return *M;
+	UStaticMesh* S = LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/SM_%s.SM_%s"), *N, *N), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (!S) UE_LOG(LogTitanic, Warning, TEXT("TITANIC mesh missing: %s"), *N);
+	Meshes.Add(N, S); return S;
+}
+UStaticMeshComponent* ATitanicShip::AddMesh(UStaticMesh* M, int32 P, const FTransform& T, bool bCollide)
+{
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetupAttachment(Part[P]); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetRelativeTransform(T);
+	if (!bCollide) C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->RegisterComponent(); return C;
+}
+void ATitanicShip::BeginPlay()
+{
+	Super::BeginPlay(); Sim = GetWorld()->GetSubsystem<UShipSim>(); if (!Sim || !Sim->bReady) return;
+	MPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Mat/MPC_Ship.MPC_Ship"));
+	const double T0 = FPlatformTime::Seconds();
+	BuildStructure(); BuildDoors(); BuildProps(); BuildLamps();
+	UE_LOG(LogTitanic, Display, TEXT("TITANIC ship built in %.1f s: %d leaves, %d loose, %d lamps"), FPlatformTime::Seconds() - T0, Leaves.Num(), Loose.Num(), Lamps.Num());
+}
+void ATitanicShip::BuildStructure()
+{
+	for (const TSharedPtr<FJsonValue>& J : Sim->Level->GetArrayField(TEXT("meshes")))
+		if (UStaticMesh* M = Mesh(J->AsString())) AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity);
+}
+void ATitanicShip::BuildDoors()
+{
+	for (int32 i = 0; i < Sim->Doors.Num(); ++i)
+	{
+		FShipDoor& D = Sim->Doors[i]; const bool bDouble = D.W > 1.3 && D.Class != TEXT("wtd"); const int32 N = bDouble ? 2 : 1; const double LW = D.W / N;
+		UStaticMesh* M = Mesh(FString::Printf(TEXT("door_%s_%d"), *D.Class.ToString(), FMath::RoundToInt32(LW * 1000))); if (!M) continue;
+		const int32 P = D.Pos.X / 100 >= XBreak ? 0 : 1;
+		for (int32 k = 0; k < N; ++k)
+		{
+			const float Sg = k ? -1 : 1; const FVector Along = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0);
+			FDoorLeaf L; L.Door = i; L.Base = D.Pos - Along * Sg * D.W * 50; L.Closed = (D.bAxisX ? 90 : 0) + (k ? 180 : 0); L.Swing = (D.Class == TEXT("wtd") ? 0 : 95.f) * (k ? -1 : 1); L.Cur = 0;
+			L.C = AddMesh(M, P, FTransform(FRotator(0, L.Closed, 0), L.Base)); L.C->ComponentTags.Add(TEXT("Door")); Leaves.Add(L);
+		}
+		// Public rooms stood open that night; cabins, stores and the bulkhead doors on the tank top were shut.
+		const FName A = Sim->Rooms[D.A].Type, B = Sim->Rooms[D.B].Type; static const TSet<FName> Shut = { "cab1","cab2","cab3","suite","crew","bath","lav","store","office","cold_store","officer","captain","marconi","engineer","purser","mail_room","linen" };
+		const bool bShut = Shut.Contains(A) || Shut.Contains(B) || (D.Class == TEXT("wtd") && D.Deck == TEXT("TT")) || Sim->Rooms[D.A].bOut || Sim->Rooms[D.B].bOut;
+		D.bOpen = !bShut;
+	}
+	for (FDoorLeaf& L : Leaves) L.Cur = Sim->Doors[L.Door].bOpen ? 0 : 1;   // forces a first update
+	TickDoors(1000);
+}
+void ATitanicShip::TickDoors(float Dt)
+{
+	for (FDoorLeaf& L : Leaves)
+	{
+		const FShipDoor& D = Sim->Doors[L.Door]; const float To = D.bOpen ? 1 : 0; if (L.Cur == To) continue;
+		L.Cur = FMath::FInterpConstantTo(L.Cur, To, Dt, 1.4f); const float S = FMath::SmoothStep(0.f, 1.f, L.Cur);
+		if (D.Class == TEXT("wtd")) { const FVector Along = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0); L.C->SetRelativeLocation(L.Base + (D.Deck == TEXT("TT") ? FVector(0, 0, S * 172) : Along * S * D.W * 98)); }
+		else L.C->SetRelativeRotation(FRotator(0, L.Closed + S * L.Swing, 0));
+	}
+}
+void ATitanicShip::SetDoor(int32 I, bool bOpen, bool bSnap) { if (Sim->Doors.IsValidIndex(I)) { Sim->Doors[I].bOpen = bOpen; if (bSnap) TickDoors(1000); } }
+bool ATitanicShip::UseDoor(const FVector& Eye, const FVector& Dir)
+{
+	int32 Best = -1; double BD = 1e9;
+	for (int32 i = 0; i < Sim->Doors.Num(); ++i)
+	{
+		const FShipDoor& D = Sim->Doors[i]; const FVector C = D.Pos + FVector(0, 0, D.H * 50), To = C - Eye; const double L = To.Size();
+		if (L < 260 && L < BD && FVector::DotProduct(To / FMath::Max(L, 1.), Dir) > .45) { BD = L; Best = i; }
+	}
+	if (Best < 0) return false;
+	FShipDoor& D = Sim->Doors[Best]; if (D.Class == TEXT("wtd") && D.Deck == TEXT("TT") && Sim->Time > 0) return true;  // held shut from the bridge
+	D.bOpen = !D.bOpen; return true;
+}
+void ATitanicShip::BuildProps()
+{
+	const TSharedPtr<FJsonObject>* Pr; if (!Sim->Level->TryGetObjectField(TEXT("props"), Pr)) return;
+	for (const auto& KV : (*Pr)->Values)
+	{
+		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue;
+		const TSharedPtr<FJsonObject> O = KV.Value->AsObject(); const float Mass = O->GetNumberField(TEXT("mass")), Vol = O->GetNumberField(TEXT("vol")); const bool bColl = O->GetBoolField(TEXT("coll"));
+		TArray<FTransform> T[2];
+		for (const TSharedPtr<FJsonValue>& J : O->GetArrayField(TEXT("at")))                      // flat [x,y,z,yaw(,pitch,roll,scale)]
+		{
+			const TArray<TSharedPtr<FJsonValue>>& A = J->AsArray(); auto G = [&A](int32 i, double Def) { return A.IsValidIndex(i) ? A[i]->AsNumber() : Def; };
+			T[G(0, 0) >= XBreak ? 0 : 1].Add(FTransform(FRotator(G(4, 0), G(3, 0), G(5, 0)), FVector(G(0, 0), G(1, 0), G(2, 0)) * 100, FVector(G(6, 1))));
+		}
+		for (int32 P = 0; P < 2; ++P) if (T[P].Num())
+		{
+			UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this); I->SetupAttachment(Part[P]); I->SetMobility(EComponentMobility::Movable); I->SetStaticMesh(M);
+			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false);
+			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
+		}
+	}
+}
+FVector ATitanicShip::ViewPoint() const
+{
+	FVector L = FVector::ZeroVector; FRotator R; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(L, R); return L;
+}
+void ATitanicShip::TickLoose(float Dt)
+{
+	if (!Loose.Num()) return;
+	const FVector View = ViewPoint(); const FVector U = Sim->Up(); const double Rho = 1.025, G = 981;
+	static const float Near = 1400, Far = 2000; static const int32 MaxBodies = 700;
+	int32 Active = 0; for (const FLoose& L : Loose) Active += L.Body != nullptr;
+	for (int32 n = 0; n < FMath::Min(Loose.Num(), 1500); ++n)                                          // wake and release in slices
+	{
+		LooseCursor = (LooseCursor + 1) % Loose.Num(); FLoose& L = Loose[LooseCursor]; if (L.PartIdx != Sim->RefPart && Sim->IsBroken()) continue;
+		if (!L.Body)
+		{
+			if (Active >= MaxBodies || FVector::DistSquared(L.Home.GetLocation(), View) > Near * Near) continue;
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(L.Mesh); C->SetWorldTransform(L.Home); C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent();
+			C->SetMassOverrideInKg(NAME_None, L.Mass, true); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetLinearDamping(.05f); C->SetAngularDamping(.15f); C->BodyInstance.SetUseCCD(false); C->PutAllRigidBodiesToSleep();
+			L.Body = C; ++Active; FTransform Z = L.Home; Z.SetScale3D(FVector(.0001)); L.Ism->UpdateInstanceTransform(L.Index, Z, true, true, true);
+		}
+		else if (FVector::DistSquared(L.Body->GetComponentLocation(), View) > Far * Far)
+		{
+			L.Home = L.Body->GetComponentTransform(); L.Ism->UpdateInstanceTransform(L.Index, L.Home, true, true, true); L.Body->DestroyComponent(); L.Body = nullptr; --Active;
+		}
+	}
+	for (FLoose& L : Loose) if (L.Body)
+	{
+		const FBoxSphereBounds B = L.Body->Bounds; const FVector C = B.Origin; const double Dep = Sim->DepthAt(C) * 100, HalfH = FMath::Max(4., FMath::Abs(FVector::DotProduct(B.BoxExtent, U.GetAbs())));
+		const double Tilt = FMath::Acos(FMath::Clamp(U.Z, -1., 1.));
+		if (Dep > -HalfH || Tilt > .03) if (!L.Body->IsAnyRigidBodyAwake() && (Dep > -HalfH || Tilt - L.Asleep > .004)) { L.Body->WakeAllRigidBodies(); L.Asleep = Tilt; }
+		if (Dep > -HalfH)
+		{
+			const double F = FMath::Clamp((Dep + HalfH) / (2 * HalfH), 0., 1.); const FVector Vel = L.Body->GetPhysicsLinearVelocity();
+			const double Up = Rho * 1000 * L.Volume * F * G;                                        // kg cm / s^2
+			L.Body->AddForce(U * Up - Vel * L.Mass * F * 1.6, NAME_None, false); L.Body->AddTorqueInRadians(-L.Body->GetPhysicsAngularVelocityInRadians() * L.Mass * F * 900, NAME_None, false);
+		}
+	}
+}
+void ATitanicShip::BuildLamps()
+{
+	const TArray<TSharedPtr<FJsonValue>>* A; if (Sim->Level->TryGetArrayField(TEXT("lamps"), A))
+		for (const TSharedPtr<FJsonValue>& J : *A)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& P = J->AsArray(); FLamp L; L.Pos = FVector(P[0]->AsNumber(), P[1]->AsNumber(), P[2]->AsNumber()) * 100; L.Lumen = P[3]->AsNumber(); L.Radius = P[4]->AsNumber() * 100; L.Color = FLinearColor(1, .67f, .36f);
+			if (P.Num() > 5 && P[5]->AsNumber() > 0) L.Color = FLinearColor(1, .32f, .07f);                 // furnace glow
+			L.Room = Sim->FindRoom(L.Pos - FVector(0, 0, 20)); L.PartIdx = L.Pos.X / 100 >= XBreak ? 0 : 1; Lamps.Add(L);
+		}
+	for (int32 i = 0; i < NumLights; ++i)
+	{
+		UPointLightComponent* C = NewObject<UPointLightComponent>(this); C->SetupAttachment(Part[0]); C->SetMobility(EComponentMobility::Movable); C->SetIntensityUnits(ELightUnits::Lumens); C->SetIntensity(0); C->SetSourceRadius(5); C->SetSoftSourceRadius(6); C->SetVisibility(false); C->RegisterComponent(); LightPool.Add(C); SlotLamp.Add(-1);
+	}
+}
+void ATitanicShip::TickLamps(float Dt)
+{
+	const float P = Sim->Power; if (MPC) UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Power"), P);
+	LampClock -= Dt;
+	if (LampClock <= 0)
+	{
+		LampClock = .25; const FVector View = ViewPoint(); TArray<TPair<double, int32>> Q;
+		for (int32 i = 0; i < Lamps.Num(); ++i) { const FVector D = Lamps[i].Pos - View; const double K = D.X * D.X + D.Y * D.Y + D.Z * D.Z * 5; if (K < 4500. * 4500) Q.Add({ K - (LampSlot.Contains(i) ? 200. * 200 : 0), i }); }
+		Q.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; }); if (Q.Num() > NumLights) Q.SetNum(NumLights);
+		TSet<int32> Want; for (const auto& K : Q) Want.Add(K.Value);
+		TArray<int32> Free; for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] < 0 || !Want.Contains(SlotLamp[s])) { if (SlotLamp[s] >= 0) LampSlot.Remove(SlotLamp[s]); SlotLamp[s] = -1; Free.Add(s); }
+		for (const auto& K : Q) if (!LampSlot.Contains(K.Value) && Free.Num())
+		{
+			const int32 s = Free.Pop(); const FLamp& L = Lamps[K.Value]; UPointLightComponent* C = LightPool[s]; if (C->GetAttachParent() != Part[L.PartIdx]) C->AttachToComponent(Part[L.PartIdx], FAttachmentTransformRules::KeepRelativeTransform);
+			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.Lumen * P); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
+		}
+		for (int32 s : Free) if (LightPool[s]->IsVisible()) LightPool[s]->SetVisibility(false);
+		LastPower = -1;
+	}
+	if (FMath::Abs(P - LastPower) > .01f)
+	{
+		for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] >= 0)
+		{
+			const FLamp& L = Lamps[SlotLamp[s]]; const bool bDrowned = Sim->Rooms.IsValidIndex(L.Room) && Sim->Rooms[L.Room].Node >= 0 && Sim->Rooms[L.Room].Level > Sim->Height(L.Pos) + .4 && L.PartIdx == (Sim->IsBroken() ? Sim->RefPart : L.PartIdx);
+			LightPool[s]->SetIntensity(bDrowned ? 0 : L.Lumen * P); LightPool[s]->SetLightColor(FMath::Lerp(L.Color * FLinearColor(1, .55f, .3f), L.Color, FMath::Clamp(P, 0.f, 1.f)));
+		}
+		LastPower = P;
+	}
+}
+void ATitanicShip::TickWater(float Dt)
+{
+	const FVector U = Sim->Up(), View = ViewPoint(); TArray<FVector> Vt, Nm; TArray<int32> Tr; TArray<FVector2D> Uv; const FQuat Inv = Sim->SeaFrame().Inverse();
+	for (const FShipRoom& R : Sim->Rooms)
+	{
+		if (R.bOut || R.Node < -1 || R.Level < -1e8 || (R.Node == -1 && (R.Deck == TEXT("A") || R.Deck == TEXT("BOAT")))) continue;
+		if (Sim->IsBroken() && ((R.X0 + R.X1) / 2 >= XBreak ? 0 : 1) != Sim->RefPart) continue;
+		const double Xm = (R.X0 + R.X1) / 2; const FVector C(Xm * 100, 0, (R.Z0 + 1) * 100); if (FMath::Abs(C.X - View.X) > 7000 + (R.X1 - R.X0) * 50 || FMath::Abs(C.Z - View.Z) > 1800) continue;
+		const double S0 = Sim->Sheer(R.X0) - Sim->Sheer(Xm), S1 = Sim->Sheer(R.X1) - Sim->Sheer(Xm), Zt = R.Z0 + R.Height + .28;
+		const double Y0 = R.bHullP ? -14.2 : R.Y0, Y1 = R.bHullS ? 14.2 : R.Y1;
+		const FVector K[8] = { {R.X0,Y0,R.Z0 + S0},{R.X1,Y0,R.Z0 + S1},{R.X1,Y1,R.Z0 + S1},{R.X0,Y1,R.Z0 + S0},{R.X0,Y0,Zt + S0},{R.X1,Y0,Zt + S1},{R.X1,Y1,Zt + S1},{R.X0,Y1,Zt + S0} };
+		double H[8]; int32 Below = 0; for (int32 i = 0; i < 8; ++i) { H[i] = Sim->Height(K[i] * 100) - R.Level; Below += H[i] < 0; } if (Below == 0 || Below == 8) continue;
+		static const int32 E[12][2] = { {0,1},{1,2},{2,3},{3,0},{4,5},{5,6},{6,7},{7,4},{0,4},{1,5},{2,6},{3,7} }; TArray<FVector, TInlineAllocator<8>> P;
+		for (auto& e : E) if ((H[e[0]] < 0) != (H[e[1]] < 0)) P.Add(FMath::Lerp(K[e[0]], K[e[1]], H[e[0]] / (H[e[0]] - H[e[1]])) * 100);
+		if (P.Num() < 3) continue;
+		FVector M = FVector::ZeroVector; for (const FVector& p : P) M += p; M /= P.Num(); const FVector Ax = Sim->SeaFrame().GetAxisX(), Ay = Sim->SeaFrame().GetAxisY();
+		P.Sort([&](const FVector& a, const FVector& b) { return FMath::Atan2((a - M) | Ay, (a - M) | Ax) < FMath::Atan2((b - M) | Ay, (b - M) | Ax); });
+		const int32 B = Vt.Num(); for (const FVector& p : P) { Vt.Add(p); Nm.Add(U); const FVector S = Inv.RotateVector(p); Uv.Add(FVector2D(S.X, S.Y) / 100); }
+		for (int32 i = 1; i + 1 < P.Num(); ++i) { Tr.Add(B); Tr.Add(B + i + 1); Tr.Add(B + i); }
+	}
+	if (Vt.Num() == 0) { if (Water->GetNumSections()) Water->ClearAllMeshSections(); return; }
+	Water->CreateMeshSection(0, Vt, Tr, Nm, Uv, TArray<FColor>(), TArray<FProcMeshTangent>(), false);
+	if (!Water->GetMaterial(0)) Water->SetMaterial(0, LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mat/MI_room_water.MI_room_water")));
+}
+void ATitanicShip::ApplyGravity()
+{
+	if (FPhysScene* S = GetWorld()->GetPhysicsScene()) if (Chaos::FPhysicsSolver* Sv = S->GetSolver())
+		Sv->EnqueueCommandImmediate([Sv, G = Chaos::FVec3(-Sim->Up() * 981)]() { Sv->GetEvolution()->GetGravityForces().SetAcceleration(G, 1); });   // group 1 = loose objects; group 0 stays with UWorld
+}
+void ATitanicShip::Tick(float Dt)
+{
+	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
+	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
+	if (Sim->IsBroken()) for (int32 i = 0; i < 2; ++i) Part[i]->SetRelativeTransform(Sim->PartTransform(i));
+}

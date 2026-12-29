@@ -164,7 +164,7 @@ def doors(rooms):
             if bk and 'firemens_tunnel' in (a['type'], b['type']) and 'cargo' in (a['type'], b['type']): return
             done.add(key); small = a['type'] in SMALL or b['type'] in SMALL; n = 1 if small or hi-lo < 24 else 2
             for k in range(n):
-                c = lo+(hi-lo)*(k+.5)/n if not bk else min(max(8, lo+1.6), hi-1.6)
+                c = lo+(hi-lo)*(k+.5)/n if not bk else 0 if bk == 'E' and d == 'TT' else min(max(8, lo+1.6), hi-1.6)
                 w = 2.4 if small else 3.2 if hi-lo < 8 else 5.0; same = a['type'] == b['type'] and not small and not bk or {a['type'], b['type']} <= {'corr', 'scotland_road'} and not bk
                 out.append(dict(a=a['id'], b=b['id'], deck=d, axis=ax, x=at if ax == 'x' else c, y=c if ax == 'x' else at, w=round(min(w, hi-lo-.4) if not same else hi-lo-.4, 2), kind='wtd' if bk else 'open' if same else 'door', bulkhead=bk))
                 if bk or same: break

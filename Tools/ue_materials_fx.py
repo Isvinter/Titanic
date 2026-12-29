@@ -1,0 +1,26 @@
+# Sea, room water and sky. Executed by ue_materials.py (shares its helpers).
+EAL = unreal.EditorAssetLibrary; RP, SW_, FO, ST_, HM = [EAL.load_asset('/Game/Tex/T_'+n) for n in ('ripple_n', 'swell_n', 'foam', 'stars', 'hullmask')]
+for t in (RP, SW_, ST_): t.set_editor_property('address_x', X.TextureAddress.TA_WRAP); t.set_editor_property('address_y', X.TextureAddress.TA_WRAP)
+INSIDE = '''
+struct S { static float half_(Texture2D T, SamplerState s, float x, float z){ float2 q=float2((x+140)/280*1023, z/32*255); float2 i=floor(q), f=q-i; float v[4]; for(int k=0;k<4;k++){ float2 c=T.SampleLevel(s,(i+float2(k&1,k>>1)+.5)/float2(1024,256),0).rg; v[k]=(c.r*255*256+c.g*255)/65535*16; } return lerp(lerp(v[0],v[1],f.x),lerp(v[2],v[3],f.x),f.y); }
+ static float in_(Texture2D T, SamplerState s, float3 p, float side){ if((p.x+5)*side<0) return 0; float sh=p.x>10?3.96*pow(max(0,(p.x-10)/119.5),2):1.52*pow(max(0,(-p.x-30)/99.5),2); float top=p.x>90.83||p.x<-106.38?22.479:p.x>75.29?19.736:p.x>72.24?22.479:p.x>-67.06?25.222:p.x>-94.49?22.479:19.736; if(p.z>top+sh-.01||p.z<0) return 0; return abs(p.y)<half_(T,s,p.x,p.z)-.06 ? 1 : 0; } };'''
+def slw(b, scat, absb, g=.0):
+    o = b.e('SingleLayerWaterMaterialOutput')
+    for n, pin in ((scat, 'ScatteringCoefficients'), (absb, 'AbsorptionCoefficients')):
+        if not MEL.connect_material_expressions(n, 'RGB', o, pin): X.log_error('slw pin '+pin)
+def water(name, mask):
+    m = material(name); b = B(m); m.set_editor_property('shading_model', X.MaterialShadingModel.MSM_SINGLE_LAYER_WATER); m.set_editor_property('blend_mode', X.BlendMode.BLEND_MASKED if mask else X.BlendMode.BLEND_OPAQUE); t = b.e('Time')
+    if mask: p = b.e('LocalPosition') if hasattr(X, 'MaterialExpressionLocalPosition') else b.e('PreSkinnedPosition'); uv = b.custom('return P.xy/100+float2(R,0);', F2, P=p, R=b.scalar('Run', 0))
+    else: uv = b.e('TextureCoordinate')
+    amp = b.scalar('Amp', .35)
+    n = b.custom('float2 a=Texture2DSample(N1,N1Sampler,UV/4.+T*float2(.012,.007)).xy*2-1, c=Texture2DSample(N1,N1Sampler,UV.yx/4.*.71+T*float2(-.009,.011)).xy*2-1, d=Texture2DSample(N2,N2Sampler,UV/60.+T*float2(.0021,.0013)).xy*2-1; float2 k=(a+c)*Amp+d*Sw; return normalize(float3(k,1));', F3, N1=b.texo(RP), N2=b.texo(SW_), UV=uv, T=t, Amp=amp, Sw=b.scalar('Swell', .6 if mask else .1)); b.out(n, 'NORMAL')
+    b.out(b.vec('Base', (.0, .0, .0, 1)), 'BASE_COLOR', 'RGB'); b.out(b.scalar('Roughness', .03), 'ROUGHNESS'); b.out(b.scalar('Specular', .255), 'SPECULAR'); b.out(b.scalar('Metal', 0), 'METALLIC')
+    slw(b, b.vec('Scatter', (.0006, .0016, .0018, 0) if mask else (.0010, .0018, .0017, 0)), b.vec('Absorb', (.010, .0035, .0030, 0) if mask else (.0065, .0030, .0028, 0)))
+    if mask:
+        wp = b.e('TruncateLWC'); MEL.connect_material_expressions(b.e('WorldPosition'), '', wp, '')
+        o = [(b.vec(f'Other{i}', tuple(1. if j == i else 0. for j in range(3))+(0.,)), 'RGBA') for i in range(3)]
+        b.out(b.custom(INSIDE+'\nfloat side=Ref; float m=Broken>.5?S::in_(T,TSampler,P/100,side):max(S::in_(T,TSampler,P/100,1),S::in_(T,TSampler,P/100,-1)); if(Broken>.5){ float3 q=float3(dot(O0,float4(P,1)),dot(O1,float4(P,1)),dot(O2,float4(P,1))); m=max(m,S::in_(T,TSampler,q/100,-side)); } return 1-m;', F1, T=b.texo(HM), P=wp, Ref=b.scalar('Ref', 1), Broken=b.scalar('Broken', 0), O0=o[0], O1=o[1], O2=o[2]), 'OPACITY_MASK'); b.vec('Origin', (0, 0, 0, 0))
+    b.done(two_sided=True); return m
+MS = water('M_Sea', True); MR = water('M_RoomWater', False); inst('MI_sea', MS); inst('MI_room_water', MR, dict(Amp=.22))
+m = material('M_Sky'); b = B(m); m.set_editor_property('shading_model', X.MaterialShadingModel.MSM_UNLIT); lp = b.e('LocalPosition') if hasattr(X, 'MaterialExpressionLocalPosition') else b.e('PreSkinnedPosition')
+b.out(b.custom('float3 d=normalize(P); float2 u=float2(atan2(d.y,d.x)/6.2831853+.5+.18, acos(clamp(d.z*.76+d.x*.65,-1,1))/3.14159265); float3 s=T.SampleLevel(TSampler,u,0).rgb; s=pow(s,1.6); float h=saturate(d.z); float3 g=lerp(float3(.016,.020,.026),float3(.0045,.0060,.0095),pow(h,.35)); return (s*Star*smoothstep(-.002,.03,d.z)+g)*Gain;', F3, P=lp, T=b.texo(ST_), Star=b.scalar('Star', .55), Gain=b.scalar('Gain', .30)), 'EMISSIVE_COLOR'); b.done(two_sided=True, is_sky=True); inst('MI_sky', m)
