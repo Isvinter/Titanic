@@ -38,18 +38,6 @@ def chair(wood='oak', seat='leather_green', arm=False, slat=True):
     if arm:
         for y in (-.235, .235): m.tube([(-.24, y, .68), (0, y, .69), (.17, y, .67)], .02, wood, 8); m.tube([(.15, y, .42), (.16, y, .67)], .015, wood, 8)
     return m
-def swivel():                                                          # first-class dining saloon chair on bolted pedestal
-    m = chair('oak', 'leather_green', True, False); return m
-def armchair(mat='velvet_green', wood='mahogany'):
-    m = Mesh(); legs(m, .74, .72, .2, .03, wood); rb(m, (-.36, -.37, .18), (.36, .37, .32), mat, .04); cushion(m, (-.24, -.26, .3), (.36, .26, .48), mat); cushion(m, (-.4, -.33, .3), (-.2, .33, .98), mat)
-    for y in (-.31, .31): cushion(m, (-.34, y-.075, .28), (.36, y+.075, .64), mat)
-    return m
-def sofa(w=1.7, mat='velvet_red', wood='mahogany'):
-    m = Mesh(); legs(m, w, .72, .2, .03, wood); rb(m, (-.36, -w/2, .18), (.36, w/2, .32), mat, .04); n = max(1, round(w/.65))
-    for i in range(n): a, b = -w/2+.12+(w-.24)*i/n, -w/2+.12+(w-.24)*(i+1)/n; cushion(m, (-.24, a, .3), (.36, b, .48), mat); cushion(m, (-.4, a, .42), (-.2, b, .95), mat)
-    rb(m, (-.42, -w/2, .3), (-.33, w/2, .98), wood, .02)
-    for y in (-w/2+.06, w/2-.06): cushion(m, (-.34, y-.075, .28), (.36, y+.075, .64), mat)
-    return m
 def wicker_chair():
     m = Mesh(); a = np.linspace(PI*.5-.2, PI*1.5+.2, 21); r = .33; G = [[(r*f*np.cos(t)*.95, r*f*np.sin(t), z) for t in a] for f, z in ((.85, .02), (1, .4), (1.02, .62))]; G.append([(r*1.06*np.cos(t)*.95, r*1.06*np.sin(t), .64+.32*max(0, -np.cos(t))**1.5) for t in a])
     m.grid(G, 'wicker', flip=True); m.grid(np.array(G)*[.95, .95, 1], 'wicker'); m.disc((0, 0, .4), .32, 'wicker'); m.disc((0, 0, .36), .32, 'wicker', up=-1); cushion(m, (-.24, -.25, .39), (.25, .25, .47), 'linen'); m.tube(A(G[3]), .02, 'wicker', 6); m.tube([(.0+.3*np.cos(t), .3*np.sin(t), .02) for t in np.linspace(0, 2*PI, 25)], .018, 'wicker', 6, closed=True); 
@@ -99,7 +87,7 @@ def bunk_iron(w=.7, l=1.88, made=(True, True), sd=1):                           
         for z in (.35, .75, 1.25, 1.66): m.cyl((x, -w/2, z), (x, w/2, z), .012, 'paint_white', 8, caps=False)
     for z in (.36, 1.26):
         for y in (-w/2, w/2): m.box((-l/2, y-.004, z-.03), (l/2, y+.004, z+.03), 'paint_white')
-        m.box((-l/2, -w/2+.004, z-.012), (l/2, w/2-.004, z), 'iron'); k = int(z > 1); bedding(m, -l/2+.02, l/2-.02, -w/2+.02, w/2-.02, z, .10, 'blanket_red' if (k+sd) % 2 else 'wool_grey', made[k], (0, .13), sd=sd*5+k, under='canvas')
+        m.box((-l/2, -w/2+.004, z-.012), (l/2, w/2-.004, z), 'iron'); k = int(z > 1); bedding(m, -l/2+.02, l/2-.02, -w/2+.02, w/2-.02, z, .10, 'blanket_red' if (k+sd) % 2 else 'wool_grey', made[k], (0, .13), sd=sd*5+k, under='canvas', clear=.024)
     return m
 def washstand(wood='mahogany', double=True):
     w = .9 if double else .6; m = Mesh(); rb(m, (-.24, -w/2, .08), (.22, w/2, .80), wood); rb(m, (-.25, -w/2-.015, .80), (.25, w/2+.015, .835), 'marble'); m.box((-.25, -w/2, .835), (-.23, w/2, 1.02), 'marble'); rb(m, (-.25, -w/2, 1.05), (-.215, w/2, 1.85), wood); m.box((-.216, -w/2+.06, 1.12), (-.212, w/2-.06, 1.79), 'mirror')
@@ -339,7 +327,7 @@ def renault():                                                         # Carter'
             b = np.linspace(.1, PI-.1, 14); G = [[(x+.5*np.cos(t), s*(.68+d), .42+.5*np.sin(t)) for t in b] for d in (-.12, .12)]; m.grid(G, 'black'); m.grid(G, 'black', flip=True)
     rb(m, (-1.9, -.45, .45), (1.9, .45, .58), 'black', .03); rb(m, (.75, -.42, .55), (1.75, .42, 1.12), 'blanket_red', .14); rb(m, (.62, -.5, .55), (.80, .5, 1.25), 'brass', .04); rb(m, (-1.6, -.62, .55), (-.35, .62, 1.05), 'blanket_red', .05); rb(m, (-1.62, -.62, 1.05), (-.35, .62, 1.95), 'port_in', .05); rb(m, (-1.68, -.66, 1.93), (.45, .66, 2.0), 'black', .03); cushion(m, (-.25, -.5, .7), (.25, .5, .95), 'leather_green'); [m.lathe([(0, -.05), (.1, -.03), (.12, .04), (0, .05)], 'brass', (1.85, s*.4, .85), 16) for s in (-1, 1)]; a = np.linspace(0, 2*PI, 25); m.tube([(.45+.1*np.sin(t), .2+.19*np.cos(t), 1.18+.17*np.sin(t)) for t in a], .014, 'oak', 8, closed=True); return m
 # name -> (factory, mass kg or 0 = fixed, displaced volume m3, footprint depth x width, collides)
-LIB = dict(chair_oak=(lambda: chair(), 8, .012, (.55, .5), 1), chair_leather=(swivel, 14, .02, (.58, .55), 1), chair_3rd=(lambda: chair('pine', 'pine'), 6, .010, (.55, .5), 1), chair_mah=(lambda: chair('mahogany', 'velvet_red', True, False), 11, .016, (.58, .55), 1), armchair=(armchair, 24, .09, (.8, .76), 1), armchair_red=(lambda: armchair('velvet_red'), 24, .09, (.8, .76), 1), armchair_leather=(lambda: armchair('leather_red', 'mahogany'), 30, .09, (.8, .76), 1), sofa=(sofa, 0, 0, (.85, 1.75), 1), sofa_leather=(lambda: sofa(1.9, 'leather_green'), 0, 0, (.85, 1.95), 1), wicker=(wicker_chair, 5, .02, (.72, .72), 1),
+LIB = dict(wicker=(wicker_chair, 5, .02, (.72, .72), 1),
     table_tea=(lambda: table_round(.38, .7, 'mahogany'), 13, .022, (.78, .78), 1), table_wicker=(lambda: table_round(.36, .7, 'wicker'), 8, .02, (.74, .74), 1), table_cafe=(lambda: table_round(.45, .73, 'oak', True), 18, .03, (.95, .95), 1), table_card=(lambda: table(.85, .85, .73, 'mahogany'), 17, .03, (.85, .85), 1), table_long=(table_long, 0, 0, (.8, 2.4), 1), bench_long=(bench_long, 15, .024, (.36, 2.4), 1),
     bed_brass=(lambda: bed_brass(quilt='curtain_red'), 0, 0, (2.05, 1.05), 1), bed_brass2=(lambda: bed_brass(made=False, sd=2), 0, 0, (2.05, 1.05), 1), bed_brass3=(lambda: bed_brass(made=False, quilt='curtain_green', sd=5), 0, 0, (2.05, 1.05), 1), bed_single=(lambda: bed_brass(.8, 1.95, True, 'blanket_red'), 0, 0, (2.0, .85), 1), bed_single2=(lambda: bed_brass(.8, 1.95, False, 'blanket_red', None, 3), 0, 0, (2.0, .85), 1),
     berth2=(berth, 0, 0, (1.97, .78), 1), berth3=(lambda: berth(made=(False, True), sd=2), 0, 0, (1.97, .78), 1), berth4=(lambda: berth(made=(False, False), sd=3), 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), berth_box2=(lambda: berth(up=False, made=(False,), sd=4), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), bunk2=(lambda: bunk_iron(made=(False, True), sd=2), 0, 0, (1.92, .74), 1), bunk3=(lambda: bunk_iron(made=(False, False), sd=3), 0, 0, (1.92, .74), 1), bunk4=(lambda: bunk_iron(made=(True, False), sd=4), 0, 0, (1.92, .74), 1), washstand=(washstand, 0, 0, (.5, .95), 1), washstand1=(lambda: washstand('oak', False), 0, 0, (.5, .65), 1), basin=(basin, 0, 0, (.5, .5), 1), toilet=(toilet, 0, 0, (.6, .6), 1), bathtub=(bathtub, 0, 0, (1.9, .85), 1), wardrobe=(wardrobe, 0, 0, (.6, 1.06), 1), wardrobe1=(lambda: wardrobe(.7, 'oak'), 0, 0, (.6, .76), 1), desk=(desk, 0, 0, (.62, 1.22), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), bookcase2=(lambda: bookcase(sd=8), 0, 0, (.45, 1.5), 1), bookcase3=(lambda: bookcase(sd=13), 0, 0, (.45, 1.5), 1), piano=(piano, 0, 0, (.7, 1.56), 1), sideboard=(sideboard, 0, 0, (.62, 2.25), 1), fireplace=(fireplace, 0, 0, (.7, 1.85), 1), fireplace_dark=(lambda: fireplace('marble_dark', 2.0), 0, 0, (.7, 2.15), 1),

@@ -2,17 +2,17 @@
 import collections, functools, json, pathlib
 import numpy as np
 from scipy.ndimage import label
-import gen_ship as G, props, exterior, details, details2, details3, details4, details5, details6, machines, signs
+import gen_ship as G, catalog, props, signs
 from gen_mesh import half, bw, ports, WHWIN
-ROOT = G.ROOT; LIB = {**props.LIB, **exterior.LIB, **details.LIB, **details2.LIB, **details3.LIB, **details4.LIB, **details5.LIB, **details6.LIB, **machines.LIB}; FT = .3048; ft = lambda f: (425-f)*FT; r3 = lambda v: round(float(v), 3)
+ROOT = G.ROOT; LIB = catalog.LIB; FT = .3048; ft = lambda f: (425-f)*FT; r3 = lambda v: round(float(v), 3)
 D = json.loads((ROOT/'Data/rooms.json').read_text()); Z = D['decks']; AT = collections.defaultdict(list)
 def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     t = [r3(x), r3(y), r3(z), r3(yaw % 360), r3(pitch), r3(roll), r3(s)]
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
     AT[n].append(t)
-VAR = dict(bookcase=('bookcase', 'bookcase2', 'bookcase3'), books=('books', 'books3'), books2=('books2', 'books4'), bottle=('bottle', 'bottle3', 'bottle2', 'bottle4', 'bottle5'), vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
+VAR = dict(sofa=('sofa', 'sofa3', 'sofa2'), armchair=('armchair', 'armchair2'), armchair_red=('armchair_red', 'armchair_red', 'armchair_red2'), stool=('stool', 'stool', 'stool2'), chaise=('chaise', 'chaise2'), bookcase=('bookcase', 'bookcase2', 'bookcase3'), books=('books', 'books3'), books2=('books2', 'books4'), bottle=('bottle', 'bottle3', 'bottle2', 'bottle4', 'bottle5'), vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
 BASE = {v: k for k, V in VAR.items() for v in V}
-def variant(n, x, y): V = VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
+def variant(n, x, y, own={}): V = own.get(n) or VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
 @functools.lru_cache(None)
 def shape(n): P = LIB[n][0]().arrays()[0]; return P, float(P[..., 2].min()), float(P[..., 2].max())
 @functools.lru_cache(None)
@@ -43,6 +43,7 @@ class Room:
             st = t['kind'] in ('stair_out', 'edge_f', 'edge_a') or (t['kind'] == 'stair' and t['y1']-t['y0'] <= 1.7); s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-(1.4 if t['kind'] != 'grand' else 2.2), t['y0']-.5, t['x1']+(1.4 if st else .25), t['y1']+.5)); t['kind'] not in ('grand', 'ladder') and s.occ.extend([(t['x0']-1.3, t['y0']-1.0, t['x0']+.1, t['y1']+1.0), (t['x1']-.1, t['y0']-1.0, t['x1']+1.3, t['y1']+1.0)])   # room to turn at both ends
         for l in ladders: s.occ.append((l['x']-1.1, l['y']-.6, l['x']+.4, l['y']+.6))
         for x, y in ends: s.occ.append((x-.4, y-.4, x+.4, y+.4)); s.tg.append((x, y))
+    own = {}                                                           # makes used in this room instead of those in VAR
     L = property(lambda s: s.x1-s.x0); W = property(lambda s: s.y1-s.y0); cx = property(lambda s: (s.x0+s.x1)/2); cy = property(lambda s: (s.y0+s.y1)/2)
     def z(s, x): return s.z0+float(G_sheer(x))
     def free(s, b): return b[0] >= s.x0-.01 and b[1] >= s.y0-.01 and b[2] <= s.x1+.01 and b[3] <= s.y1+.01 and all(b[2] <= o[0]+.005 or b[0] >= o[2]-.005 or b[3] <= o[1]+.005 or b[1] >= o[3]-.005 for o in s.occ)
@@ -50,11 +51,11 @@ class Room:
         d, w = fp or LIB[n][3]; k = int(round(yaw/90)) % 2; a, b = (w, d) if k else (d, w); bx = (x-a/2-pad, y-b/2-pad, x+a/2+pad, y+b/2+pad)
         if pad: bx = (max(bx[0], min(s.x0, x-a/2)), max(bx[1], min(s.y0, y-b/2)), min(bx[2], max(s.x1, x+a/2)), min(bx[3], max(s.y1, y+b/2)))
         if not force and not s.free(bx): return False
-        n = variant(n, x, y)
+        n = variant(n, x, y, s.own)
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
         if not s.log: return False
-        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = top(m, round(dx, 3), round(dy, 3)); n = variant(n, x, y)
+        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = top(m, round(dx, 3), round(dy, 3)); n = variant(n, x, y, s.own)
         put(n, x, y, t[2]+h+dz, (t[3] if len(t) > 3 else 0)+yaw+jitter*s.q.uniform(-1, 1)); s.kids.setdefault(id(t), []).append((n, AT[n][-1])); return True
     def drop(s, e):
         n, t, b, _ = e; AT[n].remove(t); s.log.remove(e); s.occ.remove(b); [AT[m].remove(k) for m, k in s.kids.pop(id(t), [])]
@@ -111,7 +112,7 @@ class Room:
                 x, y, yaw = {'P': (u, s.y0-.02+out, 90), 'S': (u, s.y1+.02-out, 270), 'A': (s.x0-.02+out, u, 0), 'F': (s.x1+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
                 if any(abs((dx if k in 'PS' else dy)-u) < w/2+dw and abs((dy if k in 'PS' else dx)-(y if k in 'PS' else x)) < .3+gap and (lo_ < 2.1 or kd == 'open') for ax, dx, dy, dw, kd in s.dw): continue
                 if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid): continue
-                put(variant(n, x, y), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
+                put(variant(n, x, y, s.own), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
         return False
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall
         d, w = LIB[n][3]
@@ -286,7 +287,7 @@ def furnish(s):
     elif t == 'cafe_parisien': s.grid('table_cafe', 2.4, 2.2, lambda x, y: [s.at('wicker', x+.85*c, y, 180 if c > 0 else 0, jitter=8) for c in (-1, 1)], .3, on=('flowers', 'tea_tray', 'glasses')); [w('kentia2', k, 'any') for k in 'AFAF']
     elif t == 'dining2': columns(s, 'column_oak', h, 6, 6); w('piano', 'AF', 'mid'); w('sideboard', 'AF'); dining(s, 'table_dining', 'chair_leather', 2.9, 2.6, 1.9, ('carafe', 'flowers', 'carafe')); s.hang('wall_clock', 'FA', 2.2); [s.hang(f'pic{i}', 'AF', 1.3, 'any') for i in (1, 3)]
     elif t == 'dining3': columns(s, 'pillar', h, 6, 5); s.grid('table_long', 2.75, 3.3, lambda x, y: (s.on('mess'), [[s.at('chair_3rd', x+sg*.68, y+dy, 180 if sg > 0 else 0, jitter=5) for dy in (-.85, 0, .85)] for sg in (-1, 1)]), .55); [s.hang(n, 'AF', 1.15, 'any') for n in ('pic10', 'pic11', 'pic15', 'pic0')]; w('sideboard', 'AF', 'any') and s.on('urn', 0, -.5); s.hang('wall_clock', 'FA', 1.75)
-    elif t == 'lounge': columns(s, 'column_oak', h, 7, 6.5); w('fireplace', 'AF', 'mid') and (s.on('statue', -.1, 0) if 0 else s.on('flowers', -.05, .6), s.on('flowers', -.05, -.6)); [w('bookcase', k) for k in 'FF']; [w('statue', k, 'any') for k in 'PS']; [w('kentia', k, 'any') for k in 'PSAF']; w('desk', 'PS', 'any') and s.on('letters', .06, 0); seating(s, 'armchair', 'table_tea', 3.4, 3.2, 'sofa', ('books', 'tea_tray', 'flowers', 'cards', 'newspaper', 'chess')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((2, 'A'), (4, 'F'), (6, 'A'), (8, 'P'), (9, 'S'))]
+    elif t == 'lounge': s.own = dict(armchair=('armchair', 'armchair_red2', 'armchair'), sofa=('sofa3', 'sofa2')); columns(s, 'column_oak', h, 7, 6.5); w('fireplace', 'AF', 'mid') and (s.on('statue', -.1, 0) if 0 else s.on('flowers', -.05, .6), s.on('flowers', -.05, -.6)); [w('bookcase', k) for k in 'FF']; [w('statue', k, 'any') for k in 'PS']; [w('kentia', k, 'any') for k in 'PSAF']; w('desk', 'PS', 'any') and s.on('letters', .06, 0); seating(s, 'armchair', 'table_tea', 3.4, 3.2, 'sofa', ('books', 'tea_tray', 'flowers', 'cards', 'newspaper', 'chess')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((2, 'A'), (4, 'F'), (6, 'A'), (8, 'P'), (9, 'S'))]
     elif t == 'reading_room': w('fireplace', 'AF', 'mid') and s.on('flowers', -.05, .6); [w('desk', 'PSAF', 'mid', pad=.45) and (s.on('letters', .06, 0), s.on('table_lamp', -.12, .42), desk_chair(s)) for _ in range(5)]; A_ > 60 and [s.at('writing_table', x, s.cy, 0) and [s.at('chair_mah', x+e*.95, s.cy, 180 if e > 0 else 0, jitter=8) for e in (-1, 1)] for x in (s.cx-2, s.cx+2)]; [w('fern', k, 'any') for k in 'PS']; seating(s, 'armchair_red', 'table_tea', 3.4, 3.2, 'sofa', ('books', 'flowers', 'letters')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((4, 'A'), (9, 'F'))]
     elif t == 'smoking_room': columns(s, 'column_oak', h, 7, 6); w('fireplace_dark', 'AF', 'mid') and s.hang('pic3', 'AF', 1.45); [w('spittoon', k, 'any') for k in 'PSAF']; [w('kentia2', k, 'any') for k in 'PS']; seating(s, 'armchair_leather', 'table_card', 3.1, 3.1, 'sofa_leather', ('cards', 'ashtray', 'glasses', 'pipe_set', 'cards', 'chess', 'newspaper')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((0, 'P'), (1, 'S'), (7, 'P'), (6, 'S'), (8, 'F'))]
     elif t in ('smoke2', 'library2', 'smoke3', 'general3', 'maids_saloon'):

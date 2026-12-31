@@ -1,7 +1,7 @@
 """gallery.py name ...: contact pictures of single fittings under neutral light -> build/gallery/g<n>.png (six per picture)."""
 import os, pathlib, subprocess, sys
 import numpy as np
-ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT/'Tools')); import props, details, details2, details3, details4, details5, details6, machines, people, exterior; LIB = {**people.LIB, **props.LIB, **exterior.LIB, **details.LIB, **details2.LIB, **details3.LIB, **details4.LIB, **details5.LIB, **details6.LIB, **machines.LIB}
+ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(ROOT/'Tools')); import catalog, people; LIB = {**people.LIB, **catalog.LIB}
 O = ROOT/'build/gallery'; O.mkdir(parents=True, exist_ok=True); N = [n for a in sys.argv[1:] for n in ([a] if a in LIB else [k for k in LIB if k.startswith(a)])]; K = int(os.environ.get('K', 6)); P, S = [], []
 for g in range(0, len(N), K):
     x = 300+(g//K)*30; y = 0

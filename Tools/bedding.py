@@ -18,14 +18,15 @@ def pillow(m, c, l, w, h, q, mat='linen', dent=.0, yaw=0.):             # l alon
             G.append(R)
         sheet(g, G, mat, s > 0)
     m.add(g, rotz(yaw), c); return m
-def bedding(m, x0, x1, y0, y1, z, th, blanket='blanket', made=True, drop=(.0, .0), foot=.0, quilt=None, sd=1, under='linen'):
+def bedding(m, x0, x1, y0, y1, z, th, blanket='blanket', made=True, drop=(.0, .0), foot=.0, quilt=None, sd=1, under='linen', clear=.0):      # clear: how far the hanging sides keep off, for a side rail
     q = np.random.default_rng(sd); L, W = x1-x0, y1-y0; zt = z+th; cy = (y0+y1)/2; B = field(q, 5, (5, 13)); C = field(q, 4, (14, 30)); r = .03
-    X, Y = np.linspace(x0, x1, 60), np.linspace(-1, 1, 30); edge = lambda k: 1-max(0, abs(k)-.86)/.14                                    # mattress in its sheet
-    sheet(m, [[(x, cy+W/2*np.sign(k)*min(abs(k), 1), zt-.030*(1-min(edge(k), 1))**2-.030*(1-min(1, min(x-x0, x1-x)/.05))**2+(.010 if made else .020)*C(x, k*W/2)*min(edge(k), 1)) for k in Y] for x in X], 'linen')
-    for a, b, n in (((x0, y0), (x1, y0), -1), ((x1, y0), (x1, y1), 0), ((x1, y1), (x0, y1), 1), ((x0, y1), (x0, y0), 0)): P = [(*a, z), (*b, z), (*b, zt-.03), (*a, zt-.03)]; m.quads([P], under)
-    pw = min(W*.86, .70); xp = x0+.235; made and (pillow(m, (xp, cy, zt+.075), pw, .42, .17, q, dent=.12), 0) or (not made) and pillow(m, (xp+q.uniform(-.01, .03), cy+q.uniform(-.03, .03), zt+.066), pw, .43, .15, q, dent=.75, yaw=q.uniform(-.16, .16))
     side = q.integers(2)*2-1 if min(drop) == max(drop) else (1 if drop[1] > drop[0] else -1)
     xb = lambda k: x0+.52+(0 if made else (.16+(.62*L-.52)*sm((side*k+.55)/1.35)+.05*np.sin(4*k+sd)))                                 # upper hem of the blanket across the bed
+    low = lambda x, k: .035*sm((x-xb(k)-.10)/.08)*(1-sm((x-x1+.12)/.08))*min(1, (1-min(abs(k), 1))/.12)                         # the mattress gives way where the blanket hides it, so coarse reflections do not mix the two
+    X, Y = np.linspace(x0, x1, 60), np.linspace(-1, 1, 30); edge = lambda k: 1-max(0, abs(k)-.86)/.14                                    # mattress in its sheet
+    sheet(m, [[(x, cy+W/2*np.sign(k)*min(abs(k), 1), zt-.030*(1-min(edge(k), 1))**2-.030*(1-min(1, min(x-x0, x1-x)/.05))**2+(.010 if made else .020)*C(x, k*W/2)*min(edge(k), 1)-low(x, k)) for k in Y] for x in X], 'linen')
+    for a, b, n in (((x0, y0), (x1, y0), -1), ((x1, y0), (x1, y1), 0), ((x1, y1), (x0, y1), 1), ((x0, y1), (x0, y0), 0)): P = [(*a, z), (*b, z), (*b, zt-.03), (*a, zt-.03)]; m.quads([P], under)
+    pw = min(W*.86, .70); xp = x0+.235; made and (pillow(m, (xp, cy, zt+.075), pw, .42, .17, q, dent=.12), 0) or (not made) and pillow(m, (xp+q.uniform(-.01, .03), cy+q.uniform(-.03, .03), zt+.066), pw, .43, .15, q, dent=.75, yaw=q.uniform(-.16, .16))
     p1, p2 = q.uniform(0, 6, 2); amp = .010 if made else .036; T = np.linspace(0, 1, 56)
     def lie(x, y, lift=0., am=1.): return zt+(.016 if made else .028)+lift+am*amp*B(x, y)*(1+(0 if made else .8*np.exp(-((x-xb(np.clip((y-cy)/(W/2), -1, 1)))/.22)**2)))+.006*C(x, y)
     def across(lift, dr, ks=27):                                        # stations across the bed: (k inside, side, how far down)
@@ -37,7 +38,7 @@ def bedding(m, x0, x1, y0, y1, z, th, blanket='blanket', made=True, drop=(.0, .0
             for k, s, d in S:
                 h = hem(k); x = h+(end-h)*t; y = cy+k*W/2; e = max(0, abs(k)-.90)/.10; zz = lie(x, np.clip(y, y0, y1), lift, am)-.020*e**2+(puff(x, y) if puff and not s else 0)
                 f = x-max(0, x-(x1-.02)); over = max(0, x-(x1-.02))                                                                    # the foot end falls over the mattress
-                if s: w = d/max(dr[0 if s < 0 else 1], .05); w = min(1, d/.24) if dr[0 if s < 0 else 1] > .02 else 0; y += s*(off+.012+w*(.014+.022*np.sin(7.5*x+p1)+.012*np.sin(17*x+p2)) if dr[0 if s < 0 else 1] > .02 else .0); zz = zt+.01+lift*.5-d-.02*np.sin(3.1*x+p2)*w
+                if s: w = d/max(dr[0 if s < 0 else 1], .05); w = min(1, d/.24) if dr[0 if s < 0 else 1] > .02 else 0; y += s*(off+.012+clear*min(1, d/.05)+w*(.014+.022*np.sin(7.5*x+p1)+.012*np.sin(17*x+p2)) if dr[0 if s < 0 else 1] > .02 else .008); zz = zt+.01+lift*.5-d-.02*np.sin(3.1*x+p2)*w
                 if over: x = x1+.012+lift*.5; zz = min(zz, zt+lift)-over*(1 if not s else .9)
                 R.append((x, y, zz))
             G.append(R)
