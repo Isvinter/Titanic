@@ -121,6 +121,63 @@ def crate2(kind=0):
     m = __import__('props').crate(); K = (('southampton', 'number'), ('fragile', 'sideup'), ('machinery', 'newyork'), ('wine', 'fragile'))[kind]
     for i, n in enumerate(((1, 0, 0), (0, 1, 0), (-1, 0, 0), (0, -1, 0))): LB.stick(m, (n[0]*.402, n[1]*(.402+.024*0), .32), n, .54, K[i % 2])
     return m
+# ---- electrics
+def _knife(m, y, z, h=.26, open_=False, w=.05):                         # knife switch, two blades: hinge below, jaws above, insulated handle
+    for s in (-1, 1):
+        for zz in (z, z+h): rb(m, (.0, y+s*w-.016, zz-.022), (.030, y+s*w+.016, zz+.022), 'copper', .003); m.cyl((.030, y+s*w-.010, zz), (.030, y+s*w+.010, zz), .009, 'brass', 8)
+        g = Mesh(); rb(g, (.0, -.0035, 0), (.026, .0035, h+.02), 'copper', .001); m.add(g, roty(.95 if open_ else 0), (.030, y+s*w, z))
+    a = .95 if open_ else 0; P = lambda k, d: A([.030+k*np.sin(a)+d*np.cos(a), y, z+k*np.cos(a)-d*np.sin(a)]); e = P(h*.80, .026); m.tube([e-[0, w+.006, 0], e+[0, w+.006, 0]], .009, 'black', 8); f = P(h*.80, .115); m.tube([e, e*.6+f*.4, f], [.008, .013, .016], 'black', 10)
+def switchboard(w=5.0):                                                # main board of the electric engine room: slate panels on an iron frame, meters, breakers, feeders, fuses
+    m = Mesh(); n = max(2, int(round(w/.98))); b = w/n; r = q_(2); D3 = __import__('details3').dial; [rb(m, (-.16, y-.03, 0), (-.10, y+.03, 2.42), 'iron', .006) for y in np.linspace(-w/2+.03, w/2-.03, n+1)]; [rb(m, (-.15, -w/2, z), (-.09, w/2, z+.06), 'iron', .006) for z in (.10, 1.15, 2.36)]
+    for i in range(n):
+        y0 = -w/2+b*i; yc = y0+b/2; gen = i % 2 == 0
+        for z0, z1 in ((.18, .78), (.80, 1.62), (1.64, 2.36)): rb(m, (-.055, y0+.012, z0), (0, y0+b-.012, z1), 'marble_dark', .010); [m.lathe([(0, 0), (.013, 0), (.010, .008), (0, .010)], 'brass', (0, 0, 0), 8) if 0 else m.cyl((-.001, y, z), (.007, y, z), .012, 'brass', 8) for y in (y0+.045, y0+b-.045) for z in (z0+.04, z1-.04)]
+        if gen: D3(m, (.0, yc-.24, 2.06), .150, 'china', 16, r.uniform(.35, .6)); D3(m, (.0, yc+.24, 2.06), .150, 'china', 16, r.uniform(.6, .7)); D3(m, (.0, yc, 1.80), .085, 'china', 10, .5)
+        else: [D3(m, (.0, yc+dy, 2.12), .100, 'china', 11, r.uniform(.2, .7)) for dy in (-.30, 0, .30)]; [_knife(m, yc+dy, 1.70, .17, r.random() < .3, .035) for dy in (-.30, -.10, .10, .30)]
+        if gen:                                                         # generator panel: circuit breaker with arms and trip coils, field regulator wheel
+            for s in (-1, 1): rb(m, (0, yc+s*.20-.085, 1.10), (.05, yc+s*.20+.085, 1.50), 'black', .012); [rb(m, (.05, yc+s*.20-.055, z), (.10, yc+s*.20+.055, z+.05), 'copper', .008) for z in (1.14, 1.41)]; m.tube([(.09, yc+s*.20, 1.19), (.135, yc+s*.20, 1.30), (.09, yc+s*.20, 1.41)], .017, 'copper', 8); m.tube([(.10, yc+s*.20, 1.24), (.19, yc+s*.20, 1.18), (.27, yc+s*.20, 1.15)], [.010, .012, .018], 'black', 9); ring(m, (.02, yc+s*.33, 1.30), .045, .013, 'copper', 21)
+            t = np.linspace(0, 2*PI, 25)[:-1]; m.tube([(.10, yc+.12*np.cos(a), .95+.12*np.sin(a)) for a in t], .011, 'black', 8, closed=True); [m.tube([(.10, yc, .95), (.10, yc+.12*np.cos(a), .95+.12*np.sin(a))], .007, 'brass', 6) for a in (0, 2.09, 4.19)]; m.cyl((0, yc, .95), (.115, yc, .95), .014, 'brass', 10); [_knife(m, yc+dy, .34, .28, False, .06) for dy in (-.25, .25)]
+        else: [_knife(m, yc+dy, z, .24, r.random() < .22) for z in (.90, 1.28) for dy in (-.33, -.11, .11, .33)]; [(rb(m, (0, yc+dy-.035, z), (.055, yc+dy+.035, z+.115), 'porcelain', .012), [m.cyl((.0, yc+dy, z+e), (.05, yc+dy, z+e), .010, 'copper', 8) for e in (-.02, .135)]) for z in (.28, .54) for dy in (-.36, -.18, 0, .18, .36)]
+        [rb(m, (.0, yc+dy-.06, z), (.004, yc+dy+.06, z+.028), 'brass', .001) for dy, z in (((-.24, 1.865), (.24, 1.865)) if gen else ((-.30, 1.985), (0, 1.985), (.30, 1.985)))]
+    for z in (1.0, 1.9, 2.2): m.cyl((-.20, -w/2+.1, z), (-.20, w/2-.1, z), .022, 'copper', 8)
+    for y in np.linspace(-w/2+b, w/2-b, max(2, n-1)): m.tube([(-.10, y, 2.42), (-.08, y, 2.60), (.12, y, 2.66), (.24, y, 2.58)], .010, 'brass', 8); g = Mesh(); g.lathe([(.075, -.09), (.055, -.03), (.018, .0), (0, .005)], 'enamel_green', n=20); g.lathe([(0, -.085), (.030, -.07), (.030, -.045), (.012, -.02)], 'lamp', n=14); m.add(g, roty(-.25), (.25, y, 2.58))
+    for z in (.55, .98): m.cyl((.62, -w/2+.05, z), (.62, w/2-.05, z), .017, 'brass', 10)
+    for y in np.linspace(-w/2+.08, w/2-.08, n): m.cyl((.62, y, 0), (.62, y, .98), .015, 'steel', 8); m.lathe([(0, .96), (.026, .97), (.030, .99), (.020, 1.012), (0, 1.02)], 'brass', (.62, y, 0), 12); m.lathe([(.045, 0), (.045, .012), (.018, .02)], 'steel', (.62, y, 0), 12)
+    m.box((.05, -w/2+.05, 0), (.58, w/2-.05, .012), 'black'); m.col = [(-.18, -w/2, 0, .05, w/2, 2.42), (.59, -w/2, 0, .65, w/2, 1.0)]; return m
+# ---- life jackets, meat, washing
+def _panel(m, M, t, r, mat='canvas'):                                  # canvas panel with six cork blocks sewn into pockets, .42 x .50, lying flat
+    X, Y = np.linspace(-.25, .25, 41), np.linspace(-.21, .21, 37); ph = r.uniform(0, 6, 4); H = r.uniform(.9, 1.1, (2, 3)); g = Mesh(); G = []
+    for x in X:
+        R = []
+        for y in Y:
+            i, j = min(1, int((x+.25)/.25)), min(2, int((y+.21)/.14)); u, v = ((x+.25)/.25-i)*2-1, ((y+.21)/.14-j)*2-1; b = max(0, 1-abs(u)**7)**.5*max(0, 1-abs(v)**6)**.5; e = min(1, (.25-abs(x))/.012, (.21-abs(y))/.012); R.append((x*(1+.015*np.sin(9*y+ph[0])), y*(1+.02*np.sin(8*x+ph[1])), max(0, e)*(.012+.046*b*H[i, j]*(1+.05*u*np.sin(ph[2]+j)))+.0025*np.sin(60*x+ph[3])*np.sin(47*y)*b))
+        G.append(R)
+    g.grid(G, mat, flip=True); g.quad((-.25, .21, 0), (.25, .21, 0), (.25, -.21, 0), (-.25, -.21, 0), mat); [g.tube([(x, s*.212, .008) for x in (-.25, .25)], .005, mat, 5) for s in (-1, 1)]; [g.tube([(s*.252, y, .008) for y in (-.21, .21)], .005, mat, 5) for s in (-1, 1)]; m.add(g, M, t)
+def _tape(m, P, w=.013, mat='linen'):                                   # tie tape lying about
+    P = A(P, float); t = np.gradient(P, axis=0); n = norm(np.cross(t, [0, 0, 1.])); G = [P-n*w, P+n*w]; m.grid(G, mat); m.grid(G, mat, flip=True)
+def vest(sd=1, crossed=.10):                                           # cork life jacket thrown down: back panel, front panel on top, shoulder straps, tapes
+    m = Mesh(); r = q_(sd); a = r.uniform(-crossed, crossed); _panel(m, np.eye(3), (0, 0, 0), r); _panel(m, rotz(a), (.012, .02*np.sin(sd), .054), r)
+    for s in (-1, 1): m.grid([[(-.235-d*1.0, s*.12+w, z) for w in (-.035, .035)] for d, z in ((0, .022), (.030, .030), (.045, .055), (.030, .082), (-.01, .092))], 'canvas'); m.grid([[(-.235-d*1.0, s*.12+w, z) for w in (-.035, .035)] for d, z in ((0, .022), (.030, .030), (.045, .055), (.030, .082), (-.01, .092))], 'canvas', flip=True)
+    u = np.linspace(0, 1, 14)
+    for s, x0 in ((-1, .02), (1, .06), (1, -.10)): p = r.uniform(0, 6, 2); L = r.uniform(.16, .26); _tape(m, [(x0+.05*k*np.sin(3*k+p[0])+.03*np.sin(7*k+p[1])*k, s*(.20+L*k), max(.004, .055*(1-k*3.2))) for k in u])
+    return m
+def vest_hung():                                                       # hanging by its straps from a hook, origin at the hook
+    m = Mesh(); r = q_(9); g = Mesh(); _panel(g, np.eye(3), (0, 0, 0), r); M = A([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]); m.add(g, M, (.075, 0, -.40)); m.add(g, M@np.diag([1, 1, 1.]), (.018, .01, -.42))
+    for s in (-1, 1): m.tube([(.05, s*.12, -.17), (.07, s*.08, -.06), (.055, s*.015, .0), (.03, s*.08, -.08), (.02, s*.12, -.19)], .012, 'canvas', 6)
+    m.tube([(0, 0, .02), (.05, 0, .01), (.07, 0, .045)], .006, 'brass', 6); [_tape(m, [(.10, s*(.20+.02*np.sin(5*k)), -.42-.32*k) for k in np.linspace(0, 1, 12)]) for s in (-1, 1)]; return m
+def carcass():                                                         # side of beef on its hook, 1.5 m; cut face towards +y with the ribs
+    m = Mesh(); m.tube([(0, 0, 0), (0, 0, -.06), (.03, 0, -.10), (.035, 0, -.15), (.0, 0, -.18), (-.03, 0, -.15)], .008, 'steel', 7)
+    f = melt(.05, cap((0, 0, -.13), (.01, 0, -.34), .024, .050), ell((.02, 0, -.50), (.135, .105, .20)), cap((.0, 0, -.62), (-.02, 0, -.90), .105, .115), ell((.02, 0, -1.02), (.185, .125, .30)), cap((-.03, 0, -1.22), (-.05, 0, -1.42), .095, .055), cap((.12, 0, -1.10), (.17, -.02, -1.40), .055, .024)); f = cut(f, ell((.05, .11, -1.00), (.125, .115, .27)), .02); f = cut(f, plane((0, -1, 0), -.035), .012)
+    f = folds(f, .0065, lambda p: np.sin(p[:, 2]*95+p[:, 0]*22)*np.clip((p[:, 1]+.02)/.03, 0, 1)*((p[:, 2] < -.72) & (p[:, 2] > -1.28))); s = __import__('bedding').field(q_(3), 5, (9, 26))
+    net(m, f, (-.24, -.17, -1.52), (.26, .10, -.09), .0095, 'meat', 'fat', lambda c, n: (s(c[:, 0]+c[:, 1], c[:, 2])+.12*np.sin(c[:, 2]*150+c[:, 0]*90)+.42*(n[:, 1] < 0) > .47) & ~((c[:, 1] > .0) & (n[:, 1] > .3) & (np.sin(c[:, 2]*95+c[:, 0]*22) < .2))); return m
+def laundry(sd=1):                                                     # wicker basket heaped with washing
+    from bedding import field; from details import basket
+    m = Mesh(); m.add(basket(), np.diag([1.5, 1.6, 1.8])); r = q_(sd); B, C = field(r, 5, (12, 26)), field(r, 4, (30, 60)); a = np.linspace(0, 2*PI, 49)
+    for k, mt in enumerate(('linen', 'linen', 'blanket')):
+        R, z0, o = (.31, .30, (0, 0)) if k == 0 else (.17, .44, (r.uniform(-.08, .08), r.uniform(-.08, .08))); G = []
+        for q in np.linspace(1, 0, 15): w = .11*(1-q**2.2) if k == 0 else .085*(1-q**2.0); G.append([((R*q*np.cos(t)*1.06*(1+.10*(k > 0)*np.sin(5*t+k)))+o[0], R*q*np.sin(t)*(.88 if k == 0 else 1.05)+o[1], z0+w+.105*B(q*R*np.cos(t)+k, q*R*np.sin(t))*(1-q**4)+.030*C(q*R*np.cos(t), q*R*np.sin(t)+k)-(.05 if q == 1 and k else 0)) for t in a])
+        G = A(G); G[-1] = G[-1].mean(0); m.grid(G, mt, closed=True)
+    u = np.linspace(0, 1, 12); w = np.linspace(-.09, .09, 9); G = [[(.27+.10*np.sin(min(1, q*2.2)*PI/2)+.010*np.sin(40*v+3*q), v*(1+.25*q)+.05, .43+.05*np.sin(q*PI)*(q < .5)-.24*max(0, q-.28)) for v in w] for q in u]; m.grid(G, 'linen'); m.grid(G, 'linen', flip=True); return m
 # ---- boats
 def lifeboat(l=9.14, w=2.77, d=1.22, cover=True):                      # clinker built: every strake laps over the one below. Bow at +x
     m = Mesh(); n = 53; u = np.sin(np.linspace(-PI/2, PI/2, n))*.35+np.linspace(-1, 1, n)*.65; K = 13; q = np.linspace(0, 1, 70); hw = (w/2)*(1-abs(u)**3.2)**.75+.02; sh = d+.38*abs(u)**2.6
@@ -195,8 +252,8 @@ def woman(mat, arms, knee=(.05, .10), look=0., nod=.0, wings=False, extra=(), sd
     if wings:
         for s in (-1, 1):
             K = []
-            for k in range(9): a = 1.38-.135*k; L = .47-.026*k; o = A([-.075, s*(.085+.012*k), 1.20-.028*k]); d = A([0, s*np.cos(a), np.sin(a)]); K.append(turn(cap((0, 0, 0), (0, L, 0), .030, .016), np.column_stack([[1, 0, 0], d, np.cross([1., 0, 0], d)]) if 0 else np.eye(3), o) if 0 else cap(o, o+d*L, .031, .024))
-            for k in range(6): a = 1.30-.19*k; o = A([-.050, s*(.08+.014*k), 1.20-.028*k]); K.append(cap(o, o+A([0, s*np.cos(a), np.sin(a)])*(.25-.014*k), .027, .022))
+            for k in range(9): a = 1.38-.135*k; L = .47-.026*k; o = A([-.075, s*(.085+.012*k), 1.20-.028*k]); d = A([0, s*np.cos(a), np.sin(a)]); K.append(turn(cap((0, 0, 0), (0, L, 0), .030, .016), np.column_stack([[1, 0, 0], d, np.cross([1., 0, 0], d)]) if 0 else np.eye(3), o) if 0 else cap(o, o+d*L, .034, .011))
+            for k in range(6): a = 1.30-.19*k; o = A([-.050, s*(.08+.014*k), 1.20-.028*k]); K.append(cap(o, o+A([0, s*np.cos(a), np.sin(a)])*(.25-.014*k), .029, .010))
             f = melt(.004, f, *K, chain([(-.045, s*.07, 1.16), (-.040, s*.105, 1.30), (-.045, s*.125, 1.44)], [.032, .032, .022]))
     g = lambda p: f(p*[1.18, 1, 1])/1.18; net(m, g, (-.16, -.62 if wings else -.36, .0), (.36, .62 if wings else .36, 1.80 if wings else 1.60), .0075, mat); return m
 def honour(mat='oak'):                                                 # writes the hour on a tablet that leans against her hip
@@ -215,7 +272,7 @@ def garland(mat='oak'):                                                # leaves 
     for s in (-1, 1): K += [cap((.015, s*.46, .02), (.015, s*.47, -.20), .016, .026), cap((.015, s*.46, .02), (.015, s*.52, -.13), .012, .020), ell((.03, s*.46, .02), (.030, .036, .036))]
     net(m, melt(.006, *K), (-.03, -.56, -.27), (.09, .56, .07), .0055, mat); return m
 LIB = dict(boots=(F(pair, boot), 1.4, .003, (.32, .26), 1), boots2=(F(pair, F(boot, 'leather_brown', .034, .22, True, .88), .10), 1.1, .003, (.32, .26), 1), boots3=(fallen_boots, 1.1, .003, (.32, .34), 1), slippers=(slippers, .4, .002, (.30, .25), 1), towels=(towels, 0, 0, (.1, .6), 0), towels2=(F(towels, 4, 'curtain_red'), 0, 0, (.1, .6), 0), table_dining=(dining_table, 0, 0, (1.9, .95), 1), table_dining4=(F(dining_table, 1.3, .95), 0, 0, (1.3, .95), 1), dplate=(dplate, .55, .0003, (.25, .25), 1),
-    suitcase=(suitcase, 12, .050, (.25, .66), 1), suitcase2=(suitcase2, 9, .036, (.25, .66), 1), suitcase3=(suitcase3, 11, .052, (.25, .70), 1), coat=(F(coat, 'wool_grey', 'black', 1.05, 'wool_black', False, 1), 0, 0, (.2, .5), 0), coat2=(F(coat, 'wool_navy', 'brass', 1.05, None, False, 2), 0, 0, (.2, .5), 0), coat3=(F(coat, 'wool_brown', 'oak', 1.0, 'velvet_green', True, 3), 0, 0, (.2, .5), 0), oilskin=(oilskin, 0, 0, (.2, .5), 0), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), mail_pile=(F(sack_pile, 11, True), 0, 0, (2.1, 2.45), 1), cherub=(cherub, 0, 0, (0, 0), 1), mailbag=(mailbag, 22, .06, (.60, .52), 1), mailbag2=(F(mailbag, 6), 19, .06, (.60, .52), 1), mailbag3=(F(mailbag, 9, True), 21, .06, (.86, .56), 1), trunk2=(F(trunk2, 0), 45, .28, (.58, 1.0), 1), trunk3=(F(trunk2, 1), 45, .28, (.58, 1.0), 1), trunk4=(F(trunk2, 2), 45, .28, (.58, 1.0), 1),
+    suitcase=(suitcase, 12, .050, (.25, .66), 1), suitcase2=(suitcase2, 9, .036, (.25, .66), 1), suitcase3=(suitcase3, 11, .052, (.25, .70), 1), coat=(F(coat, 'wool_grey', 'black', 1.05, 'wool_black', False, 1), 0, 0, (.2, .5), 0), coat2=(F(coat, 'wool_navy', 'brass', 1.05, None, False, 2), 0, 0, (.2, .5), 0), coat3=(F(coat, 'wool_brown', 'oak', 1.0, 'velvet_green', True, 3), 0, 0, (.2, .5), 0), oilskin=(oilskin, 0, 0, (.2, .5), 0), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), mail_pile=(F(sack_pile, 11, True), 0, 0, (2.1, 2.45), 1), cherub=(cherub, 0, 0, (0, 0), 1), vest=(vest, 2.5, .022, (.58, .46), 1), vest2=(F(vest, 4, .5), 2.5, .022, (.58, .50), 1), vest_hung=(vest_hung, 0, 0, (.17, .44), 0), carcass=(carcass, 0, 0, (.45, .3), 1), laundry=(laundry, 9, .1, (.85, .72), 1), laundry2=(F(laundry, 5), 9, .1, (.85, .72), 1), switchboard=(__import__('details5').mid(switchboard, -.23), 0, 0, (.86, 5.), 1), mailbag=(mailbag, 22, .06, (.60, .52), 1), mailbag2=(F(mailbag, 6), 19, .06, (.60, .52), 1), mailbag3=(F(mailbag, 9, True), 21, .06, (.86, .56), 1), trunk2=(F(trunk2, 0), 45, .28, (.58, 1.0), 1), trunk3=(F(trunk2, 1), 45, .28, (.58, 1.0), 1), trunk4=(F(trunk2, 2), 45, .28, (.58, 1.0), 1),
     crate2=(F(crate2, 0), 60, .40, (.85, .85), 1), crate3=(F(crate2, 1), 60, .40, (.85, .85), 1), crate4=(F(crate2, 2), 60, .40, (.85, .85), 1), crate5=(F(crate2, 3), 60, .40, (.85, .85), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':

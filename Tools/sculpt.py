@@ -27,7 +27,7 @@ def brick(c, h, r=.004):                                                # box wi
     return f
 def turn(f, M, t=(0, 0, 0)): M = A(M, float); t = A(t, float); return lambda p: f((p-t)@M)   # f moved by p -> M p + t
 def folds(f, amp, fn): return lambda p: f(p)+amp*fn(p)                  # drapery: ripples on the surface
-def net(m, f, lo, hi, h, mat):                                         # surface nets; normals from the function itself
+def net(m, f, lo, hi, h, mat, mat2=None, pick=None):                                         # surface nets; normals from the function itself
     lo, hi = A(lo, float), A(hi, float); n = np.ceil((hi-lo)/h).astype(int)+1; ax = [lo[i]+h*np.arange(n[i]) for i in range(3)]; G = np.stack(np.meshgrid(*ax, indexing='ij'), -1).reshape(-1, 3)
     D = np.concatenate([f(g) for g in np.array_split(G, max(1, len(G)//200000))]).reshape(n); S = D < 0; c = n-1; V = np.zeros((*c, 3)); W = np.zeros(c)
     for a in range(3):
@@ -41,4 +41,6 @@ def net(m, f, lo, hi, h, mat):                                         # surface
     for a in range(3):
         b, e = (a+1) % 3, (a+2) % 3; s = [slice(1, c[k]) for k in range(3)]; s[a] = slice(0, c[a]); s0 = tuple(s); s[a] = slice(1, c[a]+1); s1 = tuple(s); x = S[s0] != S[s1]; I = np.argwhere(x); off = np.array([0, 0, 0]); off[b] = off[e] = 1; I = I+off
         inside = S[tuple(I.T)]; g = lambda db, de: V[tuple((I-np.eye(3, dtype=int)[b]*db-np.eye(3, dtype=int)[e]*de).T)]; q = np.stack([g(1, 1), g(0, 1), g(0, 0), g(1, 0)], 1); q[~inside] = q[~inside][:, ::-1]; Q.append(q)
-    Q = np.concatenate(Q); P = Q.reshape(-1, 3); e = h*.4; N = np.stack([f(P+np.eye(3)[k]*e)-f(P-np.eye(3)[k]*e) for k in range(3)], -1); return m.quads(Q, mat, norm(N).reshape(-1, 4, 3))
+    Q = np.concatenate(Q); P = Q.reshape(-1, 3); e = h*.4; N = np.stack([f(P+np.eye(3)[k]*e)-f(P-np.eye(3)[k]*e) for k in range(3)], -1); N = norm(N).reshape(-1, 4, 3)
+    if pick is None: return m.quads(Q, mat, N)
+    k = pick(Q.mean(1), N.mean(1)); m.quads(Q[~k], mat, N[~k]); return m.quads(Q[k], mat2, N[k])

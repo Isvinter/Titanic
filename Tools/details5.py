@@ -72,7 +72,10 @@ def kennel(n=3):                                                       # dog ken
     return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
 mid = lambda f, dx: (lambda: moved(f(), dx))
-def moved(g, dx): o = Mesh(); o.add(g, None, (dx, 0, 0)); return o
+def moved(g, dx):
+    o = Mesh(); o.add(g, None, (dx, 0, 0)); c = getattr(g, 'col', None)
+    if c: o.col = [(b[0]+dx, b[1], b[2], b[3]+dx, b[4], b[5]) for b in c]
+    return o
 LIB = dict(cubicle=(cubicle, 0, 0, (1.47, .98), 1), cubicle_s=(F(cubicle, 80, .84, 1.16), 0, 0, (1.18, .84), 1), cubicle_shut=(F(cubicle, 0), 0, 0, (1.47, .98), 1), urinal=(mid(urinal, -.22), 0, 0, (.46, .62), 1), barber_chair=(barber_chair, 0, 0, (1.12, .66), 1), barber_unit=(mid(barber_unit, -.26), 0, 0, (.54, 2.40), 1), barber_pole=(barber_pole, 0, 0, (.22, .14), 0), souvenirs=(souvenirs, 0, 0, (.48, 1.50), 1), marconi_wall=(marconi_wall, 0, 0, (.26, 1.52), 0), spark_set=(spark_set, 0, 0, (.66, 1.52), 1), pneu_tube=(pneu_tube, 0, 0, (.36, .34), 0), msg_spike=(msg_spike, .15, .0002, (.12, .17), 1), headphones=(headphones, .3, .0003, (.18, .20), 1),
     towel_horse=(towel_horse, 3, .006, (.28, .76), 1), weigh_scale=(mid(weigh_scale, -.23), 0, 0, (.68, .72), 1), kennel=(kennel, 0, 0, (.92, 2.55), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)

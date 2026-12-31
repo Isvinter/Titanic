@@ -10,7 +10,8 @@ def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     t = [r3(x), r3(y), r3(z), r3(yaw % 360), r3(pitch), r3(roll), r3(s)]
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
     AT[n].append(t)
-VAR = dict(trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
+VAR = dict(vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
+BASE = {v: k for k, V in VAR.items() for v in V}
 def variant(n, x, y): V = VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
 @functools.lru_cache(None)
 def shape(n): P = LIB[n][0]().arrays()[0]; return P, float(P[..., 2].min()), float(P[..., 2].max())
@@ -80,8 +81,9 @@ class Room:
                 if g > have+4 and (best is None or g > best[0]): best = (g, k)
                 if g >= need: break
             s.drop(B[best[1] if best else -1]); gone += 1
+    def rib(s, n, gap): return max(gap, .115) if s.r['sty'] == 's' and shape(n)[2] > .95 and not n.startswith(('wardrobe', 'locker', 'screen', 'cubicle', 'sack', 'mail')) else gap      # tall things with an open back or a mirror stand in front of the wall stiffeners
     def near(s, n, px, py, walls='PSAF', gap=.02, far=False, pad=0, spread=0):  # free place at a wall closest to (or farthest from) a point
-        d, w = LIB[n][3]; C = []
+        d, w = LIB[n][3]; C = []; gap = s.rib(n, gap)
         for k in walls:
             lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1)
             for u in np.arange(lo+w/2+.02, hi-w/2-.01, .1): x, y, yaw = {'P': (u, s.y0+d/2+gap, 90), 'S': (u, s.y1-d/2-gap, 270), 'A': (s.x0+d/2+gap, u, 0), 'F': (s.x1-d/2-gap, u, 180)}[k]; C.append(((-1 if far else 1)*np.hypot(x-px, y-py)+spread*s.q.random(), x, y, yaw))
@@ -113,6 +115,7 @@ class Room:
         return False
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall
         d, w = LIB[n][3]
+        gap = s.rib(n, gap)
         if n.startswith('kentia') and min(s.L, s.W) > 3: gap = .32; w += .6    # room for the leaves
         for k in walls:
             lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1); c = np.arange(lo+w/2+.02, hi-w/2-.01, .1)
@@ -145,7 +148,7 @@ def trials(s, plan, n=9, area=1.1):
         AT.clear(); s.log, s.occ, s.kids, s.q = [], list(o0), {}, np.random.default_rng(s.r['id']*31+k); full = plan(s); f = f0.copy(); [f.__iand__(~box(e[2])) for e in s.log if e[3]]; lab, _ = label(f); hit = None
         for i, j in idx: w = lab[max(0, i-6):i+7, max(0, j-6):j+7]; v = set(np.unique(w[w > 0])); hit = v if hit is None else hit & v
         R_ = max(((lab == v) for v in hit or ()), key=lambda m: m.sum(), default=np.zeros_like(f)); A_ = R_.sum()*.01; sc = min(A_, 2.2)*2-(12 if A_ < area else 0)
-        for e in s.log: b = e[2]; g = R_ & (X > b[0]-.62) & (X < b[2]+.62) & (Y > b[1]-.62) & (Y < b[3]+.62); sc += WT.get(e[0], .4)*(1 if g.any() else -.3)
+        for e in s.log: b = e[2]; g = R_ & (X > b[0]-.62) & (X < b[2]+.62) & (Y > b[1]-.62) & (Y < b[3]+.62); sc += WT.get(BASE.get(e[0], e[0]), .4)*(1 if g.any() else -.3)
         if best is None or sc > best[0]: best = (sc, {n: list(v) for n, v in AT.items()}, s.log, s.occ, s.kids)
     AT.clear(); AT.update({n: list(v) for n, v in best[1].items()}); _, _, s.log, s.occ, s.kids = best; s.q = np.random.default_rng(s.r['id']+99)
     keep = {id(t) for v in AT.values() for t in v}; return keep
@@ -469,7 +472,7 @@ def lay(s, e, n, tries=7, jitter=35):                                  # somewhe
     return False
 TABLES = ('dressing_table', 'desk', 'table_tea', 'bedside', 'washstand', 'washstand1', 'table_card', 'writing_table'); SOFT = ('bed_brass', 'bed_single', 'berth_box', 'sofa', 'chaise', 'berth2', 'bunk', 'settee3')
 def belongings(s):                                                     # fourth set (details4): windows, brackets, table silver, what people left lying about
-    t, h, A_, q = s.r['type'], s.r['h'], s.L*s.W, np.random.default_rng(s.r['id']*13+5); s.q = q; P = q.random; has = lambda K: [e for e in s.log if e[0] in K]
+    t, h, A_, q = s.r['type'], s.r['h'], s.L*s.W, np.random.default_rng(s.r['id']*13+5); s.q = q; P = q.random; has = lambda K: [e for e in s.log if BASE.get(e[0], e[0]) in K]
     def put_on(K, items, p=1.):
         E = has(K)
         for n in items:
@@ -505,7 +508,8 @@ def belongings(s):                                                     # fourth 
         if t != 'captain' and P() < .12: loose(s, 'toy_train'); loose(s, 'blocks')
     elif t in ('cab2', 'engineer', 'officer'): put_on(TABLES, [k for k, p in (('watch', .3), ('medicine', .25), ('candle', .2), ('kodak', .06), ('cigar_box', .1)) if P() < p]); put_on(SOFT, [k for k, p in ((('hat_bowler', .3), ('hat_boater', .15), ('sewing', .2), ('violin_case', .06), ('hat_lady', .1)) if t == 'cab2' else (('cap', .7),)) if P() < p]); t == 'cab2' and P() < .2 and s.hang('gown3', 'AFPS', 1.86, 'any'); t == 'cab2' and P() < .08 and loose(s, 'blocks')
     elif t in ('cab3', 'berths3'): put_on(('washstand1', 'stool3', 'sea_chest'), [k for k, p in (('candle', .35), ('medicine', .15), ('watch', .1)) if P() < p]); put_on(SOFT, [k for k, p in (('cap', .4), ('lunch', .3), ('sewing', .3), ('violin_case', .07), ('cap', .3)) if P() < p]); P() < .45 and near_wall(s, 'chamber_pot'); A_ > 7 and P() < .16 and (near_wall(s, 'cradle') or s.at('cradle', s.cx, s.cy, 0)); P() < .14 and loose(s, 'blocks'); P() < .06 and loose(s, 'toy_train')
-    elif t in ('crew', 'crew_dorm'): put_on(('bunk',), ['cap']*(1+int(A_ > 25)*2)); put_on(('sea_chest', 'table_long'), ['candle', 'watch'], .4)
+    if t in ('cab2', 'cab3', 'berths3', 'crew', 'crew_dorm', 'engineer') and P() < .3: s.hang('vest_hung', 'AFPS', 1.62, 'any')
+    if t in ('crew', 'crew_dorm'): put_on(('bunk',), ['cap']*(1+int(A_ > 25)*2)); put_on(('sea_chest', 'table_long'), ['candle', 'watch'], .4)
     elif t in ('hall3', 'open_space3', 'general3') and A_ > 60:
         t == 'hall3' and s.grid('bench_double', 3.0, 3.1, lambda x, y: P() < .25 and lay(s, s.log[-1], 'cap'), 1.0); loose(s, 'blocks'); loose(s, 'toy_train'); [lay(s, e, ('lunch', 'cap', 'sewing', 'lunch')[q.integers(4)]) for e in has(('table_long', 'settee3', 'bench_long'))[:14] if P() < .55]; loose(s, 'violin_case')
 def one_room(k):
