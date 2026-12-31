@@ -75,7 +75,7 @@ void ATitanicGameMode::Tick(float Dt)
 {
 	Super::Tick(Dt); if (WalkClock >= 0) { TickWalkTest(Dt); return; } if (ExploreWait >= 0) { if (ExploreWait-- == 0) { Explore(ExploreFile); FPlatformMisc::RequestExit(false); } return; } if (!Shots.Num()) return;
 	if (Cur < 0) { NextShot(); return; }
-	if (Cur < Shots.Num() && Shots[Cur].Name.StartsWith(TEXT("sea_"))) if (APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) { const UShipSim* Q = GetWorld()->GetSubsystem<UShipSim>(); P->SetActorLocation(Q->SeaOrigin() + Q->SeaFrame().RotateVector(Shots[Cur].P) - Q->Up() * 76); }
+	if (Cur < Shots.Num() && Shots[Cur].Name.StartsWith(TEXT("sea_"))) if (ATitanicCharacter* P = Cast<ATitanicCharacter>(UGameplayStatics::GetPlayerPawn(this, 0))) { const UShipSim* Q = GetWorld()->GetSubsystem<UShipSim>(); P->SetActorLocation(Q->SeaOrigin() + Q->SeaFrame().RotateVector(Shots[Cur].P) - Q->Up() * 76); P->SetView(Shots[Cur].Yaw, Shots[Cur].Pitch); }
 	FrameMs = FMath::Lerp(FrameMs, FApp::GetDeltaTime() * 1000, .1);
 	if (--Wait == 8) { int32 Aw = 0, Mv = 0; if (Ship) Ship->LooseState(Aw, Mv); FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), FParse::Param(FCommandLine::Get(), TEXT("hud")), false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f loose=%d moved=%d frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), Aw, Mv, FrameMs); }
 	else if (Wait <= 0) NextShot();

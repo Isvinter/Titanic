@@ -1,5 +1,5 @@
 """Pattern textures of our own design for linoleum, carpets, wallpaper, silk and moulded ceilings -> Assets/gen/<name>_{c,n,r}.png. All tileable. SIZES: metres per tile (read by ue_materials.py)."""
-SIZES = dict(lino_hall2=.92, lino_smoke=1.1, lino_dining2=.76, axm_green=1.3, axm_red=1.3, axm_rose=1.15, paper_rose=.46, paper_green=.44, paper_blue=.44, paper_gold=.36, damask_red=.7, damask_green=.7, damask_gold=.7, ceil_orn=1.5, strapwork=1.2)
+SIZES = dict(lino_hall2=.92, lino_smoke=1.1, lino_dining2=.76, axm_green=1.3, axm_red=1.3, axm_rose=1.15, paper_rose=.46, paper_green=.44, paper_blue=.44, paper_gold=.36, damask_red=.7, damask_green=.7, damask_gold=.7, ceil_orn=1.5, strapwork=1.2, lino_red=.6, lino_green=.6, lino_blue=.6, lino_corr=.8)
 if __name__ == '__main__':
     import pathlib; import numpy as np; from PIL import Image; from scipy.ndimage import gaussian_filter as gf
     O = pathlib.Path(__file__).resolve().parent.parent/'Assets/gen'; O.mkdir(parents=True, exist_ok=True); M = 1024; rng = np.random.default_rng(21); C = lambda *a: np.array(a, float)
@@ -60,4 +60,20 @@ if __name__ == '__main__':
     h = gf(h, 1.4, mode='wrap'); ao = np.clip(1-(gf(h, 7, mode='wrap')-h)*26, .72, 1.05); save('ceil_orn', (C(.80, .78, .71)*np.ones((M, M, 3)))*ao[..., None], h, .72, .012)
     h = np.zeros((M, M)); f = trellis(.6); h = np.maximum(h, bead(np.clip(abs(f), 0, 1), .16, .012)); h = np.maximum(h, bead(np.clip(abs(abs(f)-.5), 0, 1), .07, .007))
     for ox, oy in ((0, 0), (.5, .5)): r, a, X, Y = polar(ox, oy); h = np.maximum(h, .012*on(r-.09*(1+.25*np.cos(6*a)), .012)); h = np.maximum(h, bead(r-.14, .010, .010))
-    h = gf(h, 1.6, mode='wrap'); ao = np.clip(1-(gf(h, 7, mode='wrap')-h)*26, .72, 1.05); save('strapwork', (C(.78, .76, .69)*np.ones((M, M, 3)))*ao[..., None], h, .72, .012); print(len(SIZES), 'patterns')
+    h = gf(h, 1.6, mode='wrap'); ao = np.clip(1-(gf(h, 7, mode='wrap')-h)*26, .72, 1.05); save('strapwork', (C(.78, .76, .69)*np.ones((M, M, 3)))*ao[..., None], h, .72, .012)
+    # inlaid linoleum of the cabins and corridors: mottled ground, fine lattice, small squares where the lines cross
+    def lino(n, g, line, dot, eye):
+        mt = np.clip(noise(3)*.5+noise(9)*.6, -2, 2)[..., None]; c = np.ones((M, M, 3))*g*(1+.09*mt); d1, d2 = abs(((x+y)*4+.5) % 1-.5), abs(((x-y)*4+.5) % 1-.5); c = lay(c, on(np.minimum(d1, d2)-.022, .02), line)
+        for i in range(8):
+            for j in range(8):
+                if (i+j) % 2 == 0: r, a, X, Y = polar(i/8, j/8); k = abs(X)+abs(Y); c = lay(c, on(k-.030), dot); c = lay(c, on(k-.014), eye)
+        for i in range(8):
+            for j in range(8):
+                if (i+j) % 2: r, a, X, Y = polar(i/8, j/8); c = lay(c, on(r-.016*(1+.35*np.cos(4*a))), line)
+        save(n, c, None, .40, .03)
+    lino('lino_red', C(.47, .20, .15), C(.33, .13, .10), C(.72, .62, .46), C(.26, .12, .09)); lino('lino_green', C(.31, .39, .29), C(.22, .28, .21), C(.70, .63, .47), C(.45, .17, .12)); lino('lino_blue', C(.32, .38, .45), C(.22, .26, .33), C(.74, .68, .54), C(.45, .18, .13))
+    c = np.ones((M, M, 3))*C(.76, .71, .58)*(1+.05*np.clip(noise(5), -2, 2))[..., None]                  # first-class corridors: cream squares, red and blue lozenges at the corners
+    for ox, oy, k in [(i/4, j/4, (i+j) % 2) for i in range(4) for j in range(4)]:
+        r, a, X, Y = polar(ox, oy); q = abs(X)+abs(Y); c = lay(c, on(q-.052), (C(.48, .17, .13), C(.20, .29, .42))[k]); c = lay(c, on(abs(q-.036)-.003), C(.80, .75, .62))
+        r, a, X, Y = polar(ox+.125, oy+.125); c = lay(c, on(np.maximum(abs(X), abs(Y))-.020), buf); c = lay(c, on(abs(X)+abs(Y)-.012), C(.40, .25, .15))
+    g_ = np.minimum(abs((x*4+.5) % 1-.5), abs((y*4+.5) % 1-.5)); c = lay(c, on(g_-.012, .01), buf*.8); save('lino_corr', c, None, .36); print(len(SIZES), 'patterns')

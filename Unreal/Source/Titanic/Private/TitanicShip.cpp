@@ -16,7 +16,7 @@
 #include "ShipSim.h"
 
 static constexpr double XBreak = -5;                        // metres, equals XB in Tools/gen_mesh.py
-static constexpr int32 NumLights = 160;
+static constexpr int32 NumLights = 288;
 ATitanicShip::ATitanicShip()
 {
 	PrimaryActorTick.bCanEverTick = true; PrimaryActorTick.TickGroup = TG_PrePhysics;
@@ -50,7 +50,8 @@ void ATitanicShip::BuildStructure()
 	for (const TSharedPtr<FJsonValue>& J : Sim->Level->GetArrayField(TEXT("meshes")))
 		if (UStaticMesh* M = Mesh(J->AsString()))
 		{
-			UStaticMeshComponent* C = AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity, !J->AsString().EndsWith(TEXT("_tread")));
+			UStaticMeshComponent* C = AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity, !J->AsString().EndsWith(TEXT("_tread")) && !J->AsString().EndsWith(TEXT("_pipe")) && !J->AsString().EndsWith(TEXT("_tear")));
+			if (J->AsString().EndsWith(TEXT("_tear"))) { C->SetVisibility(false); Torn.Add(C); }                      // only once the ship has broken
 			if (J->AsString().EndsWith(TEXT("_ramp"))) { C->SetVisibility(false); C->SetVisibleInRayTracing(false); }   // walking surfaces over the steps
 		}
 }
@@ -229,7 +230,8 @@ void ATitanicShip::TickLamps(float Dt)
 	if (LampClock <= 0)
 	{
 		LampClock = .25; const FVector View = ViewPoint(); TArray<TPair<double, int32>> Q;
-		for (int32 i = 0; i < Lamps.Num(); ++i) { const FVector D = Lamps[i].Pos - View; const double K = D.X * D.X + D.Y * D.Y + D.Z * D.Z * 5; if (K < 4500. * 4500) Q.Add({ K - (LampSlot.Contains(i) ? 200. * 200 : 0), i }); }
+		for (int32 i = 0; i < Lamps.Num(); ++i) { const FVector D = Lamps[i].Pos - View; const bool bRow = FMath::Abs(D.Z) < 260; const double Kx = bRow && FMath::Abs(D.Y) < 260 ? .22 : 1, Ky = bRow && FMath::Abs(D.X) < 260 ? .4 : 1;   // lamps down the same passage stay lit much further away
+			const double K = D.X * D.X * Kx + D.Y * D.Y * Ky + D.Z * D.Z * (bRow ? 5 : 12); if (K < 4500. * 4500) Q.Add({ K - (LampSlot.Contains(i) ? 200. * 200 : 0), i }); }
 		Q.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; }); if (Q.Num() > NumLights) Q.SetNum(NumLights);
 		TSet<int32> Want; for (const auto& K : Q) Want.Add(K.Value);
 		TArray<int32> Free; for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] < 0 || !Want.Contains(SlotLamp[s])) { if (SlotLamp[s] >= 0) LampSlot.Remove(SlotLamp[s]); SlotLamp[s] = -1; Free.Add(s); }
@@ -284,20 +286,57 @@ void ATitanicShip::BuildBoats()
 	for (const TSharedPtr<FJsonValue>& J : *A)
 	{
 		const TSharedPtr<FJsonObject> O = J->AsObject(); FBoat B; B.No = O->GetIntegerField(TEXT("no")); B.P = FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z"))) * 100; B.Side = O->GetNumberField(TEXT("side")); B.T = O->GetNumberField(TEXT("t")) * 60; B.PartIdx = B.P.X / 100 >= XBreak ? 0 : 1;
-		B.C = AddMesh(Mesh(O->GetStringField(TEXT("mesh"))), B.PartIdx, FTransform(B.P)); B.C->SetUsingAbsoluteLocation(true); B.C->SetUsingAbsoluteRotation(true); Boats.Add(B);
+		const FString Kind = O->GetStringField(TEXT("mesh")); const bool bCutter = Kind == TEXT("cutter"); const FQuat Out(FVector::UpVector, B.Side > 0 ? 0 : PI);
+		auto Free = [&](const FString& N, bool bHit) { UStaticMeshComponent* C = AddMesh(Mesh(N), B.PartIdx, FTransform(B.P), bHit); C->SetUsingAbsoluteLocation(true); C->SetUsingAbsoluteRotation(true); return C; };
+		B.C = Free(Kind, true);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const TArray<TSharedPtr<FJsonValue>>& D = O->GetArrayField(TEXT("dv"))[i]->AsArray(); B.Foot[i] = FVector(D[0]->AsNumber() * 100, B.Side * 1220, D[1]->AsNumber() * 100);
+			B.Arm[i] = AddMesh(Mesh(TEXT("davit_arm")), B.PartIdx, FTransform(Out, B.Foot[i]), false); B.Fall[i] = Free(TEXT("fall"), false); B.Block[i] = Free(TEXT("fall_block"), false);
+		}
+		for (int32 i = 0; i < (bCutter ? 2 : 4); ++i) { UStaticMeshComponent* C = AddMesh(Mesh(FString::Printf(TEXT("crowd_%s%d"), *Kind, i)), B.PartIdx, FTransform::Identity, false); C->AttachToComponent(B.C, FAttachmentTransformRules::KeepRelativeTransform); C->SetRelativeTransform(FTransform::Identity); C->SetVisibility(false); B.Crowd.Add(C); }
+		for (int32 i = 0; i < 6; ++i)
+		{
+			const double X = (i / 2 - 1) * 175 - 40, S = i % 2 ? 1 : -1; const FVector L(X, S * (bCutter ? 100 : 130), 130); UStaticMeshComponent* C = AddMesh(Mesh(TEXT("oar")), B.PartIdx, FTransform::Identity, false);
+			C->AttachToComponent(B.C, FAttachmentTransformRules::KeepRelativeTransform); C->SetRelativeTransform(FTransform(FQuat(FVector::UpVector, S > 0 ? 0 : PI), L)); C->SetVisibility(false); B.Oars.Add(C); B.Lock.Add(L);
+		}
+		Boats.Add(B);
 	}
+}
+bool ATitanicShip::Watched(const FVector& P, double Near) const
+{
+	const APlayerController* PC = GetWorld()->GetFirstPlayerController(); if (!PC || !PC->PlayerCameraManager) return false;
+	const FVector D = P - PC->PlayerCameraManager->GetCameraLocation(); return D.SizeSquared() < Near * Near && FVector::DotProduct(D.GetSafeNormal(), PC->PlayerCameraManager->GetCameraRotation().Vector()) > .35;
 }
 void ATitanicShip::TickBoats()
 {
 	// T is the moment the boat touches the water: swung out for a minute, lowered for four, then rowed clear.
 	const FQuat Sea = Sim->SeaFrame(); const FVector U = Sim->Up();
-	for (const FBoat& B : Boats)
+	for (FBoat& B : Boats)
 	{
 		const double T = Sim->Time - B.T; const double Swing = FMath::SmoothStep(0., 1., (T + 300) / 60), Low = FMath::Clamp((T + 240) / 240, 0., 1.), Away = FMath::Max(0., T - 20);
 		const FTransform Pt = Sim->PartTransform(B.PartIdx); FVector P = Pt.TransformPosition(B.P + FVector(0, B.Side * 290 * Swing, 70 * FMath::Sin(Swing * UE_PI))); FQuat R = Pt.GetRotation();
 		if (Low > 0) { const double H = Sim->Height(P) * 100 + 45; P -= U * H * Low; R = FQuat::Slerp(R, Sea, Low); }
-		if (Away > 0) { const double D = FMath::Min(Away * .55, 380.) * 100, Yaw = B.Side * FMath::Min(1.2, Away / 60); P += Sea.RotateVector(FVector(D * .25 * FMath::Sin(B.No * 1.7), B.Side * D, 0)); R = Sea * FQuat(FVector::UpVector, Yaw); }
+		// davit arms lean out on their quadrants, the tackles reach from the arm heads down to the boat
+		const double Lean = Swing * FMath::DegreesToRadians(43.5); const FQuat Out(FVector::UpVector, B.Side > 0 ? 0 : PI), Turn = Out * FQuat(FVector::ForwardVector, -Lean);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			const FVector Pivot = B.Foot[i] + FVector(0, B.Side * (-35 + 55 * Lean), 55), Head = Pt.TransformPosition(Pivot + Turn.RotateVector(FVector(0, 60, 382))); B.Arm[i]->SetRelativeLocationAndRotation(Pivot, Turn);
+			FVector Ring = P + R.RotateVector(FVector(B.Foot[i].X - B.P.X, 0, 165)); if (Away > 0) Ring = Head - U * B.Hang; else B.Hang = FVector::Dist(Head, Ring);
+			const FVector D = Head - Ring; const FQuat Q = FRotationMatrix::MakeFromZX(D, Pt.GetRotation().GetForwardVector()).ToQuat(); const double Len = FMath::Max(D.Size(), 1.);
+			B.Fall[i]->SetWorldTransform(FTransform(Q, Head, FVector(1, 1, Len / 100))); B.Block[i]->SetWorldLocationAndRotation(Ring + D / Len * 36, Q);
+		}
+		if (Away > 0)
+		{
+			const double D = FMath::Min(Away * .55, 380.) * 100, Yaw = B.Side * FMath::Min(1.2, Away / 60); P += Sea.RotateVector(FVector(D * .25 * FMath::Sin(B.No * 1.7), B.Side * D, 0)); R = Sea * FQuat(FVector::UpVector, Yaw);
+			const double S = Sim->Time * TWO_PI / 3.2 + B.No, Row = D < 38000 ? 1 : 0;
+			for (int32 k = 0; k < B.Oars.Num(); ++k) { const double Sd = B.Lock[k].Y > 0 ? 1 : -1; B.Oars[k]->SetRelativeRotation(FQuat(FVector::UpVector, (Sd > 0 ? 0 : PI) + Sd * .5 * Row * FMath::Sin(S)) * FQuat(FVector::ForwardVector, Row * (.05 + .10 * FMath::Cos(S)))); }
+		}
 		B.C->SetWorldLocationAndRotation(P, R);
+		// cover off a quarter of an hour before, people climb in while nobody looks, oars out once clear
+		if (!B.bOpen && T > -900 && (T > -330 || !Watched(P, 6000))) { B.bOpen = true; if (B.C->GetStaticMesh() == Mesh(TEXT("boat"))) B.C->SetStaticMesh(Mesh(TEXT("boat_open"))); else B.C->SetStaticMesh(Mesh(TEXT("cutter_open"))); }
+		const int32 Due = FMath::Clamp(FMath::FloorToInt((T + 540) / 300 * B.Crowd.Num()) + 1, 0, B.Crowd.Num()); if (B.Aboard < Due && (T > -240 || !Watched(P, 2500))) { B.Crowd[B.Aboard]->SetVisibility(true); ++B.Aboard; }
+		if (B.Oars.Num() && B.Oars[0]->IsVisible() != (Away > 0)) for (UStaticMeshComponent* C : B.Oars) C->SetVisibility(Away > 0);
 	}
 }
 int32 ATitanicShip::BoatAt(const FVector& P, double& Side, double& Left) const
@@ -318,5 +357,5 @@ void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
 	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); TickEngines(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
-	if (Sim->IsBroken()) SyncParts();
+	if (Sim->IsBroken()) SyncParts(); if (Torn.Num() && Torn[0]->IsVisible() != Sim->IsBroken()) for (UStaticMeshComponent* C : Torn) C->SetVisibility(Sim->IsBroken());
 }

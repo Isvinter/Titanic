@@ -222,11 +222,35 @@ def range_(w=2.6):                                                     # coal ra
         if i % 2 == 0: m.lathe([(0, 0), (.15, 0), (.155, .24), (.165, .245), (.15, .25), (.14, .02), (0, .02)], 'copper', (.28, -w/2+w*(i+.5)/n, .89), 20)
     m.tube([(-.62, -w/2, 1.0), (-.62, w/2, 1.0)], .016, 'brass', 8); m.tube([(.68, -w/2, .95), (.68, w/2, .95)], .016, 'brass', 8); return m
 def counter(w=2.0, top='steel'): m = Mesh(); rb(m, (-.35, -w/2, .08), (.33, w/2, .86), 'steel_white'); rb(m, (-.36, -w/2-.01, .86), (.37, w/2+.01, .90), top); [rb(m, (.325, -w/2+w*(i+.08)/max(1, round(w/.6)), .15), (.34, -w/2+w*(i+.92)/max(1, round(w/.6)), .80), 'steel_white', .005) for i in range(max(1, round(w/.6)))]; return m
-def shelf(w=1.6, goods=True):
-    m = Mesh(); q = np.random.default_rng(int(w*100)); [m.box((-.2, y-.02, 0), (.2, y+.02, 2.0), 'pine') for y in (-w/2, w/2)]
+def tin(m, x, y, z, r, h, mat, band): m.lathe([(0, 0), (r, 0), (r*1.03, .004), (r, .008), (r, h*.16)], mat, (x, y, z), 14); m.lathe([(r*1.004, h*.16), (r*1.004, h*.84)], band, (x, y, z), 14); m.lathe([(r, h*.84), (r, h-.006), (r*1.03, h-.003), (r*.97, h), (r*.94, h-.006), (0, h-.006)], mat, (x, y, z), 14)
+def shelf(w=1.6, goods=True, sd=0):
+    m = Mesh(); q = np.random.default_rng(int(w*100)+sd); [m.box((-.2, y-.02, 0), (.2, y+.02, 2.0), 'pine') for y in (-w/2, w/2)]; C = ('blanket_red', 'wool_green', 'paper', 'wool_navy', 'gold', 'canvas')
     for z in (.1, .55, 1.0, 1.45, 1.9):
-        m.box((-.2, -w/2, z), (.2, w/2, z+.025), 'pine'); y = -w/2+.05
-        while goods and y < w/2-.25 and z < 1.8: t = q.uniform(.1, .25); hh = q.uniform(.12, .33); (rb(m, (-.14, y, z+.025), (.15, y+t, z+.025+hh), ['paper', 'pine', 'linen', 'china'][q.integers(4)]) if q.random() > .4 else m.lathe([(0, 0), (t*.45, 0), (t*.45, hh*.8), (t*.3, hh), (0, hh)], ['copper', 'china', 'steel'][q.integers(3)], (0, y+t/2, z+.025), 14)); y += t+.02
+        m.box((-.2, -w/2, z), (.2, w/2, z+.025), 'pine'); y = -w/2+.06; z += .025
+        while goods and y < w/2-.16 and z < 1.8:                       # groups of the same ware side by side
+            k = q.integers(6); room = w/2-.05-y; b = C[q.integers(6)]
+            if k == 0:                                                 # tins, stacked
+                r, h = q.uniform(.035, .055), q.uniform(.09, .14); n = max(1, min(int(room/(2*r+.006)), q.integers(2, 6)))
+                for i in range(n):
+                    for x in (-.08, .06): [tin(m, x+q.uniform(-.008, .008), y+r+i*(2*r+.006), z+e*h, r, h, 'steel', b) for e in range(q.integers(1, 3))]
+                y += n*(2*r+.006)+.03
+            elif k == 1:                                               # bottles
+                n = max(1, min(int(room/.082), q.integers(3, 8))); bt = ('bottle', 'china', 'bottle')[q.integers(3)]
+                for i in range(n):
+                    for x in (-.10, 0, .10): q.random() < .85 and m.lathe([(0, 0), (.036, 0), (.037, .17), (.030, .205), (.013, .235), (.013, .285), (.016, .288), (.016, .300), (0, .302)], bt, (x, y+.04+i*.08, z), 12)
+                y += n*.08+.03
+            elif k == 2:                                               # flour and sugar bags
+                n = max(1, min(int(room/.17), q.integers(1, 4))); c = ('canvas', 'linen', 'paper')[q.integers(3)]
+                for i in range(n): p = y+.085+i*.165; cushion(m, (-.12, p-.078, z), (.11, p+.078, z+q.uniform(.2, .28)), c, n=8)
+                y += n*.165+.03
+            elif k == 3:                                               # small wooden boxes with battens and a stencilled mark
+                t = min(room, q.uniform(.22, .36)); hh = q.uniform(.16, .3); m.box((-.15, y, z), (.14, y+t, z+hh), 'pine'); [m.box((.14, y+e, z), (.15, y+e+.035, z+hh), 'pine') for e in (.01, t-.045)]; m.box((.1405, y+t*.3, z+hh*.4), (.1415, y+t*.7, z+hh*.6), 'black'); y += t+.03
+            elif k == 4:                                               # stoneware jars with cloth covers
+                r = q.uniform(.055, .085); n = max(1, min(int(room/(2*r+.012)), q.integers(1, 4))); c = ('china', 'walnut')[q.integers(2)]
+                for i in range(n): p = (q.uniform(-.05, .03), y+r+i*(2*r+.012), z); h = r*2.5; m.lathe([(0, 0), (r*.9, 0), (r, h*.1), (r, h*.72), (r*.72, h*.88), (r*.72, h*.95)], c, p, 18); m.lathe([(r*.86, h*.86), (r*.78, h*.93), (r*.74, h), (0, h*1.03)], 'linen', p, 18)
+                y += n*(2*r+.012)+.03
+            else:                                                      # paper parcels tied with string
+                t = min(room, q.uniform(.18, .30)); hh = q.uniform(.10, .2); rb(m, (-.14, y, z), (.13, y+t, z+hh), 'kraft', .012); m.box((-.142, y+t/2-.004, z), (.132, y+t/2+.004, z+hh+.002), 'rope'); m.box((-.008, y-.002, z), (0, y+t+.002, z+hh+.002), 'rope'); q.random() < .5 and rb(m, (-.12, y+.02, z+hh), (.11, y+t-.03, z+hh+.09), 'kraft', .012); y += t+.03
     return m
 def bench_long(w=2.4, mat='pine'): m = Mesh(); rb(m, (-.17, -w/2, .41), (.17, w/2, .45), mat); [rb(m, (-.15, y-.03, 0), (.15, y+.03, .41), mat) for y in (-w/2+.2, w/2-.2)]; return m
 def table_long(w=2.4, mat='pine'): m = Mesh(); rb(m, (-.38, -w/2, .72), (.38, w/2, .76), mat); [rb(m, (-.33, y-.035, 0), (.33, y+.035, .72), mat) for y in (-w/2+.3, w/2-.3)]; rb(m, (-.03, -w/2+.3, .3), (.03, w/2-.3, .36), mat); return m
@@ -273,7 +297,6 @@ def potted_palm():
 def painting(w=1.1, h=.8): m = Mesh(); [rb(m, a, b, 'gilt', .02) for a, b in (((-.02, -w/2, 0), (.05, w/2, .09)), ((-.02, -w/2, h-.09), (.05, w/2, h)), ((-.02, -w/2, 0), (.05, -w/2+.09, h)), ((-.02, w/2-.09, 0), (.05, w/2, h)))]; m.quad((.01, -w/2+.08, .08), (.01, w/2-.08, .08), (.01, w/2-.08, h-.08), (.01, -w/2+.08, h-.08), 'painting', U=[(0, 1), (1, 1), (1, 0), (0, 0)]); return m
 def hooks(w=1.): m = Mesh(); rb(m, (-.0, -w/2, 0), (.02, w/2, .1), 'pine'); [m.tube([(.02, y, .05), (.07, y, .03), (.08, y, .08)], .007, 'brass', 6) for y in np.linspace(-w/2+.1, w/2-.1, max(2, int(w/.2)))]; return m
 def radiator(): m = Mesh(); [cushion(m, (-.07, y-.03, .08), (.07, y+.03, .75), 'steel_white', n=5) for y in np.linspace(-.35, .35, 11)]; [m.cyl((0, -.38, z), (0, .38, z), .02, 'steel_white', 8) for z in (.15, .68)]; return m
-def pipes(l=3.0): m = Mesh(); [m.cyl((-l/2, y, z), (l/2, y, z), r, mt, 12, caps=False) for y, z, r, mt in ((0, 0, .07, 'canvas'), (.16, .02, .045, 'steel_white'), (.27, .03, .03, 'copper'), (.35, .035, .022, 'steel_white'))]; [m.box((x-.02, -.1, -.08), (x+.02, .4, -.072), 'iron') for x in (-l/4, l/4)]; return m
 # ---- machinery ------------------------------------------------------------------------------------------------------------
 def boiler(L=6.1, R=2.4, double=True):                                 # Scotch boiler, axis along x, three furnaces per end
     m = Mesh(); z = R+.75; m.lathe([(R, 0), (R, L)], 'steel_dark', n=48); m = Mesh().add(m, roty(PI/2), (-L/2, 0, z))
@@ -314,7 +337,7 @@ LIB = dict(chair_oak=(lambda: chair(), 8, .012, (.55, .5), 1), chair_leather=(sw
     bed_brass=(bed_brass, 0, 0, (2.05, 1.05), 1), bed_single=(lambda: bed_brass(.8, 1.95), 0, 0, (2.0, .85), 1), berth2=(berth, 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), washstand=(washstand, 0, 0, (.5, .95), 1), washstand1=(lambda: washstand('oak', False), 0, 0, (.5, .65), 1), basin=(basin, 0, 0, (.5, .5), 1), toilet=(toilet, 0, 0, (.6, .6), 1), bathtub=(bathtub, 0, 0, (1.9, .85), 1), wardrobe=(wardrobe, 0, 0, (.6, 1.06), 1), wardrobe1=(lambda: wardrobe(.7, 'oak'), 0, 0, (.6, .76), 1), desk=(desk, 0, 0, (.62, 1.22), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), piano=(piano, 0, 0, (.7, 1.56), 1), sideboard=(sideboard, 0, 0, (.62, 2.25), 1), fireplace=(fireplace, 0, 0, (.7, 1.85), 1), fireplace_dark=(lambda: fireplace('marble_dark', 2.0), 0, 0, (.7, 2.15), 1),
     column=(column, 0, 0, (.42, .42), 1), column_oak=(lambda: column(mat='oak'), 0, 0, (.42, .42), 1), pillar=(pillar, 0, 0, (.26, .26), 1), lamp_bowl=(lamp_bowl, 0, 0, (.3, .3), 0), lamp_crystal=(lamp_crystal, 0, 0, (.7, .7), 0), lamp_bulkhead=(lamp_bulkhead, 0, 0, (.2, .2), 0),
     suitcase=(suitcase, 12, .050, (.25, .66), 1), trunk=(trunk, 45, .28, (.58, 1.0), 1), crate=(crate, 60, .40, (.85, .85), 1), crate_big=(lambda: crate(1.3), 220, 1.7, (1.4, 1.4), 1), barrel=(barrel, 60, .22, (.7, .7), 1), sack=(sack, 22, .06, (.60, .52), 1), sack2=(lambda: sack(sd=5), 19, .06, (.60, .52), 1), sack3=(lambda: sack(sd=9, lying=True), 21, .06, (.86, .56), 1), vest=(vest, 2.5, .022, (.45, .46), 1), bucket=(bucket, 2.2, .0014, (.3, .3), 1), shovel=(shovel, 3, .002, (.3, 1.4), 1), barrow=(barrow, 38, .006, (1.9, .8), 1), coal1=(lambda: lump(1, .11), 2.6, .002, (.2, .2), 1), coal2=(lambda: lump(2, .08), 1.2, .0009, (.16, .16), 1), coal3=(lambda: lump(5, .15), 5, .0038, (.3, .3), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
-    bench=(bench, 0, 0, (.7, 1.6), 1), deckchair=(deckchair, 8, .012, (1.7, .62), 1), range=(range_, 0, 0, (1.4, 2.7), 1), counter=(counter, 0, 0, (.75, 2.05), 1), counter_oak=(lambda: counter(1.8, 'oak'), 0, 0, (.75, 1.85), 1), shelf=(shelf, 0, 0, (.42, 1.65), 1), gymbike=(gymbike, 0, 0, (1.3, .6), 1), gymhorse=(gymhorse, 0, 0, (1.1, .7), 1), rower=(rower, 0, 0, (2.3, 1.3), 1), telegraph=(telegraph, 0, 0, (.5, .5), 1), wheel=(wheel, 0, 0, (.8, 1.2), 1), binnacle=(binnacle, 0, 0, (.6, .9), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), hooks=(hooks, 0, 0, (.1, 1.), 0), radiator=(radiator, 0, 0, (.2, .8), 1), pipes=(pipes, 0, 0, (3., .5), 0),
+    bench=(bench, 0, 0, (.7, 1.6), 1), deckchair=(deckchair, 8, .012, (1.7, .62), 1), range=(range_, 0, 0, (1.4, 2.7), 1), counter=(counter, 0, 0, (.75, 2.05), 1), counter_oak=(lambda: counter(1.8, 'oak'), 0, 0, (.75, 1.85), 1), shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), gymbike=(gymbike, 0, 0, (1.3, .6), 1), gymhorse=(gymhorse, 0, 0, (1.1, .7), 1), rower=(rower, 0, 0, (2.3, 1.3), 1), telegraph=(telegraph, 0, 0, (.5, .5), 1), wheel=(wheel, 0, 0, (.8, 1.2), 1), binnacle=(binnacle, 0, 0, (.6, .9), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), hooks=(hooks, 0, 0, (.1, 1.), 0), radiator=(radiator, 0, 0, (.2, .8), 1),
     boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), switchboard=(switchboard, 0, 0, (.3, 5.), 1), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), renault=(renault, 0, 0, (4., 1.7), 1))
 def write(lib):
     import pathlib, sys
