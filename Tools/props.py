@@ -68,21 +68,6 @@ def bookcase(w=1.4, h=2.1, wood='mahogany', sd=5):                    # cupboard
         m.box((-.18, -w/2, z), (.14, w/2, z+.02), wood); m.box((.14, -w/2+.03, z+.002), (.143, w/2-.03, z+.018), 'gilt')
         for y0, y1 in ((-w/2+.034, -.019), (.019, w/2-.034)): row(m, y0, y1, z+.02, .085, q)
     return m
-def pillar(h=2.3): m = Mesh(); m.cyl((0, 0, 0), (0, 0, h), .07, 'steel_white', 14); m.lathe([(.13, 0), (.13, .02), (.07, .06)], 'steel_white', n=14); m.lathe([(.07, -.06), (.13, -.02), (.13, 0)], 'steel_white', (0, 0, h), 14); return m
-def trunk():
-    m = Mesh(); rb(m, (-.27, -.48, 0), (.27, .48, .56), 'canvas', .015)
-    for y in (-.47, -.16, .16, .47): m.box((-.278, y-.025, -.004), (.278, y+.025, .566), 'oak')
-    for x in (-.27, .27):
-        for z in (0, .56): m.box((x-.018, -.49, z-.014), (x+.018, .49, z+.014), 'brass')
-    m.box((.272, -.05, .33), (.29, .05, .44), 'brass'); return m
-def crate(s=.8):
-    m = Mesh(); h = s*.8; m.box((-s/2+.02, -s/2+.02, .02), (s/2-.02, s/2-.02, h-.02), 'pine')
-    for z in np.linspace(.06, h-.06, 5):
-        for sg in (-1, 1): m.box((-s/2, min(sg*s/2, sg*(s/2-.02)), z-.055), (s/2, max(sg*s/2, sg*(s/2-.02)), z+.055), 'pine'); m.box((min(sg*s/2, sg*(s/2-.02)), -s/2, z-.055), (max(sg*s/2, sg*(s/2-.02)), s/2, z+.055), 'pine')
-    for x in (-s/2+.05, s/2-.05):
-        for y in (-s/2-.012, s/2+.012): m.box((x-.05, y-.012, 0), (x+.05, y+.012, h), 'pine')
-    for x in np.linspace(-s/2+.07, s/2-.07, 5): m.box((x-.055, -s/2-.02, h-.02), (x+.055, s/2+.02, h), 'pine')
-    return m
 def sack(mat='canvas', sd=1, lying=False):                             # full mail or flour sack, tied at the neck, sagging a little
     m = Mesh(); r = np.random.default_rng(sd); a = np.linspace(0, 2*PI, 41); f1, f2, f3 = r.uniform(0, 6.3, 3); prof = ((0, .012), (.15, .0), (.235, .02), (.275, .10), (.285, .22), (.275, .36), (.262, .48), (.225, .59), (.15, .67), (.075, .715), (.040, .735), (.048, .76), (.085, .80), (.105, .84), (.07, .835), (0, .80)); G = []
     for q, z in prof:
@@ -122,18 +107,10 @@ def shelf(w=1.6, goods=True, sd=0):
             else:                                                      # paper parcels tied with string
                 t = min(room, q.uniform(.18, .30)); hh = q.uniform(.10, .2); rb(m, (-.14, y, z), (.13, y+t, z+hh), 'kraft', .012); m.box((-.142, y+t/2-.004, z), (.132, y+t/2+.004, z+hh+.002), 'rope'); m.box((-.008, y-.002, z), (0, y+t+.002, z+hh+.002), 'rope'); q.random() < .5 and rb(m, (-.12, y+.02, z+hh), (.11, y+t-.03, z+hh+.09), 'kraft', .012); y += t+.03
     return m
-def barrow():
-    m = Mesh(); P = [(-.3, -.28, .35), (.45, -.22, .35), (.45, .22, .35), (-.3, .28, .35)]; T = [(-.5, -.38, .75), (.7, -.34, .75), (.7, .34, .75), (-.5, .38, .75)]
-    for a, b, c, d in ((P[0], P[1], P[2], P[3]), *[(T[i], T[(i+1) % 4], P[(i+1) % 4], P[i]) for i in range(4)]): m.quad(a, b, c, d, 'iron'); m.quad(d, c, b, a, 'iron')
-    for y in (-.25, .25): m.tube([(-1.15, y, .62), (-.4, y, .36), (.62, y*.4, .2)], .02, 'iron', 8); m.tube([(-.35, y, .36), (-.4, y, 0)], .02, 'iron', 8)
-    m.cyl((.62, -.03, .2), (.62, .03, .2), .2, 'iron', 24); return m
-def lump(sd=1, s=.1):
-    q = np.random.default_rng(sd); P = q.normal(size=(14, 3)); P = P/np.linalg.norm(P, axis=1, keepdims=True)*q.uniform(.7, 1, (14, 1))*[1, .8, .7]*s; from scipy.spatial import ConvexHull; h = ConvexHull(P); m = Mesh(); z0 = P[:, 2].min(); T = P[h.simplices]; n = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); f = (n*T.mean(1)).sum(1) < 0; T[f] = T[f][:, ::-1]; m.tris(T-[0, 0, z0], 'coal'); return m
 def pile(w=2., d=1.2, h=.8, sd=2):
     q = np.random.default_rng(sd); n = 60; x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); r = np.clip(1-np.hypot(x, y), 0, 1); from scipy.ndimage import gaussian_filter as gf; z = h*(r**.8)+gf(q.random((n, n)), 1.1)*.35*np.clip(r*5, 0, 1)-.08; m = Mesh(); P = np.stack([x*d, y*w/2, z], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); m.quads(Q, 'coal'); return m
 def marconi():
     m = Mesh(); rb(m, (-.4, -.9, .72), (.4, .9, .76), 'mahogany'); legs(m, 1.8, .8, .72, .03, 'mahogany', turned=False); rb(m, (-.35, -.8, .76), (-.05, -.3, 1.15), 'mahogany'); [m.lathe([(0, 0), (.06, 0), (.06, .2), (.03, .24), (0, .24)], 'copper', (-.2, y, 1.15), 16) for y in (-.7, -.55, -.4)]; rb(m, (-.35, -.2, .76), (-.08, .3, .98), 'oak'); m.cyl((-.2, -.15, 1.04), (-.2, .25, 1.04), .06, 'copper', 20); rb(m, (.05, .1, .76), (.2, .22, .78), 'mahogany'); m.tube([(.05, .16, .80), (.2, .16, .80)], .008, 'brass', 6); m.lathe([(0, 0), (.02, .004), (0, .02)], 'black', (.21, .16, .8), 10); rb(m, (.1, -.3, .762), (.32, -.05, .768), 'paper'); [m.tube([(.1+.04*np.cos(t), .55+.08*np.sin(t)*s, .8+.03*np.cos(t)) for t in np.linspace(0, 2*PI, 17)], .012, 'black', 8, closed=True) for s in (1,)]; rb(m, (-.42, .4, 1.2), (-.38, .85, 1.7), 'marble_dark'); [m.disc((-.375, y, 1.5), .07, 'china', 20, 1, 0) for y in (.52, .72)]; return m
-def post_rack(w=2.0): m = Mesh(); m.box((-.2, -w/2, .7), (-.18, w/2, 2.0), 'pine'); [m.box((-.2, y-.008, .7), (.15, y+.008, 2.0), 'pine') for y in np.linspace(-w/2, w/2, 11)]; [m.box((-.2, -w/2, z-.008), (.15, w/2, z+.008), 'pine') for z in np.linspace(.7, 2.0, 7)]; rb(m, (-.2, -w/2, .66), (.4, w/2, .7), 'pine'); [m.box((x, y-.03, 0), (x+.05, y+.03, .66), 'pine') for x in (-.18, .3) for y in (-w/2+.05, w/2-.05)]; return m
 def potted_palm():
     m = Mesh(); m.lathe([(.0, .0), (.16, 0), (.21, .3), (.23, .32), (.2, .33), (0, .28)], 'gilt', n=20); m.tube([(0, 0, .28), (.02, 0, .8), (0, .02, 1.1)], [.04, .03, .02], 'rope', 8); q = np.random.default_rng(3)
     for i in range(16):
@@ -165,11 +142,10 @@ def pool(l=9.1, w=4.3, h=.95):
     m.quad((-l/2, -w/2, .15), (l/2, -w/2, .15), (l/2, w/2, .15), (-l/2, w/2, .15), 'tile_blue')
     for i in range(4): rb(m, (-l/2-t-.3*(4-i), -.7, -.2), (-l/2-t-.3*(3-i), .7, .22*(i+1)), 'marble', .01)
     return m
-def coldpipes(w=2.0): m = Mesh(); [m.cyl((0, -w/2, z), (0, w/2, z), .02, 'paint_white', 8, caps=False) for z in np.arange(.3, 2.1, .11)]; [m.box((-.03, y-.02, .2), (.03, y+.02, 2.1), 'paint_white') for y in (-w/2+.05, w/2-.05)]; return m
 # name -> (factory, mass kg or 0 = fixed, displaced volume m3, footprint depth x width, collides)
 LIB = dict(bed_brass=(lambda: bed_brass(quilt='curtain_red'), 0, 0, (2.05, 1.05), 1), bed_brass2=(lambda: bed_brass(made=False, sd=2), 0, 0, (2.05, 1.05), 1), bed_brass3=(lambda: bed_brass(made=False, quilt='curtain_green', sd=5), 0, 0, (2.05, 1.05), 1), bed_single=(lambda: bed_brass(.8, 1.95, True, 'blanket_red'), 0, 0, (2.0, .85), 1), bed_single2=(lambda: bed_brass(.8, 1.95, False, 'blanket_red', None, 3), 0, 0, (2.0, .85), 1),
-    berth2=(berth, 0, 0, (1.97, .78), 1), berth3=(lambda: berth(made=(False, True), sd=2), 0, 0, (1.97, .78), 1), berth4=(lambda: berth(made=(False, False), sd=3), 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), berth_box2=(lambda: berth(up=False, made=(False,), sd=4), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), bunk2=(lambda: bunk_iron(made=(False, True), sd=2), 0, 0, (1.92, .74), 1), bunk3=(lambda: bunk_iron(made=(False, False), sd=3), 0, 0, (1.92, .74), 1), bunk4=(lambda: bunk_iron(made=(True, False), sd=4), 0, 0, (1.92, .74), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), bookcase2=(lambda: bookcase(sd=8), 0, 0, (.45, 1.5), 1), bookcase3=(lambda: bookcase(sd=13), 0, 0, (.45, 1.5), 1), pillar=(pillar, 0, 0, (.26, .26), 1), trunk=(trunk, 45, .28, (.58, 1.0), 1), crate=(crate, 60, .40, (.85, .85), 1), crate_big=(lambda: crate(1.3), 220, 1.7, (1.4, 1.4), 1), sack=(sack, 22, .06, (.60, .52), 1), sack2=(lambda: sack(sd=5), 19, .06, (.60, .52), 1), sack3=(lambda: sack(sd=9, lying=True), 21, .06, (.86, .56), 1), barrow=(barrow, 38, .006, (1.9, .8), 1), coal1=(lambda: lump(1, .11), 2.6, .002, (.2, .2), 1), coal2=(lambda: lump(2, .08), 1.2, .0009, (.16, .16), 1), coal3=(lambda: lump(5, .15), 5, .0038, (.3, .3), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
-    shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), )
+    berth2=(berth, 0, 0, (1.97, .78), 1), berth3=(lambda: berth(made=(False, True), sd=2), 0, 0, (1.97, .78), 1), berth4=(lambda: berth(made=(False, False), sd=3), 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), berth_box2=(lambda: berth(up=False, made=(False,), sd=4), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), bunk2=(lambda: bunk_iron(made=(False, True), sd=2), 0, 0, (1.92, .74), 1), bunk3=(lambda: bunk_iron(made=(False, False), sd=3), 0, 0, (1.92, .74), 1), bunk4=(lambda: bunk_iron(made=(True, False), sd=4), 0, 0, (1.92, .74), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), bookcase2=(lambda: bookcase(sd=8), 0, 0, (.45, 1.5), 1), bookcase3=(lambda: bookcase(sd=13), 0, 0, (.45, 1.5), 1), sack=(sack, 22, .06, (.60, .52), 1), sack2=(lambda: sack(sd=5), 19, .06, (.60, .52), 1), sack3=(lambda: sack(sd=9, lying=True), 21, .06, (.86, .56), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
+    shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), pool=(pool, 0, 0, (11.4, 5.0), 1), )
 def write(lib):
     import pathlib, sys
     O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; O.mkdir(parents=True, exist_ok=True); mats = set(); tot = 0
