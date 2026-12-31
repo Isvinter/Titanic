@@ -23,7 +23,11 @@ WASD gehen, Umschalt laufen, E benutzen, F Lampe, Leertaste springen und auftauc
 ## Prüfen
 ```bash
 Tools/test.sh                                              # Simulationskern und Raumplan, ohne Unreal
-Tools/shots.sh build/none.txt -walktest                    # Kapsel durch alle Türen, Läufer auf alle Treppen und Leitern
+Tools/walk.sh                                              # Kapsel durch alle Türen, Läufer von Tür zu Tür über alle Treppen und Leitern, auf und ab
+Tools/explore.sh                                           # läuft das ganze Schiff zu Fuß ab: welche Räume sind erreichbar, was steht im Weg
+Tools/look.sh 1 cab1@C#5 lounge smoking_room               # Bilder von Räumen (Minute, Raum@Deck#Nummer) nach build/look1.jpg, look2.jpg
+python3 Tools/gallery.py bell camel steering_engine        # Kontaktabzug einzelner Gegenstände nach build/gallery/sheet.jpg
+python3 Tools/empty.py                                     # Räume mit wenig Einrichtung
 Tools/shots.sh build/none.txt -runtest                     # Ziellogik aller Rollen, per Teleport
 Tools/shots.sh build/none.txt -waterdump=$PWD/build/water.txt && python3 Tools/routes.py build/water.txt   # sind die Ziele zu Fuß rechtzeitig erreichbar?
 ```
