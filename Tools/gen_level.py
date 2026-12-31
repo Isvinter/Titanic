@@ -20,6 +20,7 @@ def lamps():
                 if abs(y) > hw: y = float(np.sign(y)*max(hw, 0))          # inside the plating where the ship narrows
                 if any(r['deck'] == v[0] and abs(x-v[1]) < v[3]/2+.3 and abs(y-v[2]) < v[4]/2+.3 for v in DOMES.values()): continue
                 if any(abs(x-q[0]) < .3 and abs(y-q[1]) < .9 and abs(z-q[2]) < 1 for q in L[-ny-1:]): continue
+                if r['type'] == 'grand_stair' and r['deck'] == 'A' and abs(y) < 2 and abs(x-32.5) < 4.5: continue        # nothing between the eye and the clock on the landing
                 L.append([r3(x), r3(y), r3(z-.05), lum, 14 if big else 9 if r['sty'] == 'p' else 7])
     for d, x, y, l, w, h, up in DOMES.values(): z = Z[d]+float(G.sheer(x))+3.3; L += [[r3(x+a), r3(y+b), r3(z), 650, 12, 0] for a in (-l/4, l/4) for b in (-w/4, w/4)]
     return L

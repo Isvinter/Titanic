@@ -5,6 +5,7 @@
 #include <sstream>
 
 namespace tsim {
+static constexpr double kMunk = 0.6;                          // (k2 - k1) of the hull form, reduced for flow separation at large angles
 static double clampd(double v, double a, double b) { return v < a ? a : (v > b ? b : v); }
 static double lerpTable(const std::vector<double>& X, const std::vector<double>& Y, double x) {
     if (X.empty()) return 0;
@@ -257,6 +258,10 @@ void Simulation::rigid(Body& b, int idx) {
         F += B; Mp -= B*(dx*f.x + dy*f.y + dz*f.z); Mr -= B*(dy*s.y + dz*s.z);
         if (fr < 1) Aw += e.hx*e.hy*4;
     }
+    if (bodies.size() > 1) {                                   // timber and plating of the houses above the envelope, about 500 m3 a part; afloat they are dry and part of the weight
+        const double dx = (idx ? -40.0 : 32.0) - b.G.x, dz = 26.0 - b.G.z, B = 500*kRho*kG*clampd(.5 - (b.pose.heave + u.x*dx + u.z*dz)/6, 0, 1);
+        F += B; Mp -= B*(dx*f.x + dz*f.z); Mr -= B*dz*s.z;
+    }
     double fm = 0;
     for (auto& n : nodes) if (n.body == idx && n.volume > 0) {
         double W = n.volume*kRho*kG, dx = n.centroid.x-b.G.x, dy = n.centroid.y-b.G.y, dz = n.centroid.z-b.G.z;
@@ -265,11 +270,18 @@ void Simulation::rigid(Body& b, int idx) {
     F -= b.mass*kG; double m = 2*b.mass + fm, k = std::max(Aw, 200.0)*kRho*kG;
     double Ip = b.Ipitch + fm*3000, kp = k*3500, kr = b.mass*kG*1.0;
     double cz = 2*0.35*std::sqrt(k*m), cp = 2*0.35*std::sqrt(kp*Ip), cr = 2*0.12*std::sqrt(kr*b.Iroll);
+    if (bodies.size() > 1) {                                   // the drag of the fall acts at half the height of the hull with its houses, well above G: it holds the sinking parts upright
+        const double D = -cz*b.vHeave, dx = .5*(std::min(b.xMax, 130.0) + std::max(b.xMin, -130.0)) - b.G.x, dz = 14.0 - b.G.z;
+        Mp -= D*(dx*f.x + dz*f.z); Mr -= D*dz*s.z;
+    }
     b.vHeave = (b.vHeave + F/m*P.dt) / (1 + cz/m*P.dt);
     b.vPitch = (b.vPitch + Mp/Ip*P.dt) / (1 + cp/Ip*P.dt);
     double Ir = b.Iroll;
     if (bodies.size() > 1) {                                   // broken off: entrained water turns with the hull, the plating drags broadside (Cd 1.2)
         const double L = std::min(b.xMax, 130.0) - std::max(b.xMin, -130.0), q = 0.5*kRho*1.2;
+        double sub = 0; for (auto& e : hullEl_) if (e.x >= b.xMin && e.x <= b.xMax) sub += e.vol*fractionAt(e, u, base, 0);
+        const double munk = kMunk*0.5*kRho*sub*b.vHeave*b.vHeave;    // a sinking hull is turned broadside to its path: that is what kept the bow gliding down at a slant instead of standing on its nose
+        b.vPitch -= munk*2*f.x*std::sin(b.pose.pitch)/Ip*P.dt;
         Ir += fm*70; cr = 2*0.35*std::sqrt(kr*Ir) + q*L*1.0e5*std::fabs(b.vRoll); b.vPitch /= 1 + q*28*std::pow(L/2, 4)/2*std::fabs(b.vPitch)/Ip*P.dt;
         Mr *= std::max(0.0, f.x);                              // standing on end, righting and heeling levers about the long axis vanish
     }
@@ -303,7 +315,7 @@ void Simulation::breakHull(double x) {
         Node& n = nodes[i]; n.body = 0.5*(n.x0 + n.x1) >= x ? 0 : 1;
         if (n.x0 < x + 3 && n.x1 > x - 3) {
             Link l; l.name = "fracture_" + n.name; l.a = -1; l.b = int(i); l.pos = {clampd(x, n.x0, n.x1), 0, n.z0 + sheer(x)};
-            l.width = std::min(20.0, n.y1 - n.y0); l.height = n.z1 - n.z0; links.push_back(l);
+            l.width = n.name.rfind("DB_", 0) == 0 ? 3.0 : std::min(20.0, n.y1 - n.y0); l.height = n.z1 - n.z0; links.push_back(l);   // double bottom: only through the lightening holes of the floors
         }
     }
     links.erase(std::remove_if(links.begin(), links.end(), [&](const Link& l) { return l.a >= 0 && l.b >= 0 && nodes[l.a].body != nodes[l.b].body; }), links.end());

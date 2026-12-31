@@ -61,6 +61,13 @@ static void sinking() {                                       // historical run:
     double trim75 = 0, heel = 0; while (s.time < 200*60 && !s.gone()) { s.step(); if (s.time < 75*60) trim75 = s.bodies[0].pose.pitch*57.2958; if (s.breakTime < 0) heel = std::max(heel, std::fabs(s.bodies[0].pose.roll*57.2958)); }
     near("foundered after min", s.time/60, 160, 16); near("broke after min", s.breakTime/60, 157, 8); near("trim at 75 min deg", trim75, 3.2, .8); near("largest heel before break deg", heel, 0, 10);
 }
+static void plunge() {                                        // after the break neither part turns turtle: the stern settles back, then stands up with a list to port; the bow ends in an upright glide
+    Simulation s; std::ifstream h(dir + "/hull.txt"), f(dir + "/ship.txt"); s.loadHull(h); s.loadShip(f); s.initialise(); while (s.time < 200*60 && s.breakTime < 0) s.step(); if (s.breakTime < 0) { near("broke", 0, 1, 0); return; }
+    double low = 99, high = 0, list = 0, turn = 0, gone = -1;
+    while (s.time < s.breakTime + 420) { s.step(); const auto& b = s.bodies[1].pose; const double t = s.time - s.breakTime, p = b.pitch*57.2958; if (t < 30) low = std::min(low, p); if (gone < 0) { high = std::max(high, p); list = std::max(list, std::fabs(b.roll*57.2958)); } turn = std::max(turn, std::fabs(s.bodies[0].pose.roll*57.2958)); if (gone < 0 && s.gone()) gone = t; }
+    near("stern settles back to deg", low, 6, 4); near("stern stands up to deg", high, 80, 20); near("largest list of the stern deg", list, 45, 40); near("stern under after s", gone, 200, 100);
+    near("largest roll of the bow deg", turn, 45, 44); near("bow glides upright, roll deg", s.bodies[0].pose.roll*57.2958, 0, 5); near("bow glides at a slant, pitch deg", s.bodies[0].pose.pitch*57.2958, 35, 20);
+}
 static void iceberg() {                                       // leak areas after Hackett & Bedford, m2
     Simulation s; std::ifstream h(dir + "/hull.txt"); s.loadHull(h); std::vector<double> b{130.7}; for (double x : {46., 91., 142., 193., 247., 304., 361., 418.}) b.push_back((425 - x)*FT);
     CollisionSetup c; auto r = collide(s.hull, c, b); const double want[] = {.139, .288, .307, .260}; const char* n[] = {"hold 1", "hold 2", "hold 3", "boiler room 6"};
@@ -83,7 +90,7 @@ static void breakup() {
     auto s = make(""); double m = s.bodies[0].mass; s.breakHull(-15); near("bodies", s.bodies.size(), 2, 0); near("mass conserved t", s.bodies[0].mass + s.bodies[1].mass, m, 1);
 }
 int main(int c, char** v) {
-    dir = v[1]; struct { const char* n; void (*f)(); } T[] = {{"intact", intact}, {"sinkage", parallelSinkage}, {"heel", heelSign}, {"orifice", orifice}, {"communicate", communicate}, {"pressurised", pressurised}, {"balance", balance}, {"sinking", sinking}, {"iceberg", iceberg}, {"breakup", breakup}, {"roomflow", roomflow}, {"roomship", roomship}};
+    dir = v[1]; struct { const char* n; void (*f)(); } T[] = {{"intact", intact}, {"sinkage", parallelSinkage}, {"heel", heelSign}, {"orifice", orifice}, {"communicate", communicate}, {"pressurised", pressurised}, {"balance", balance}, {"sinking", sinking}, {"plunge", plunge}, {"iceberg", iceberg}, {"breakup", breakup}, {"roomflow", roomflow}, {"roomship", roomship}};
     for (auto& t : T) if (c < 3 || !std::strcmp(v[2], t.n)) { std::printf("[%s]\n", t.n); t.f(); }
     return fails ? 1 : 0;
 }

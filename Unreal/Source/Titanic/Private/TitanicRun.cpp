@@ -144,6 +144,7 @@ void ATitanicRun::Tick(float Dt)
 	}
 	if (Phase != EPhase::Live) return;
 	if (S.By > 0 && M > S.By && At < Steps.Num() && Steps[At].By == S.By) { End(false, TEXT("Zu spät"), S.Text + FString::Printf(TEXT(" – bis %d Minuten nach dem Aufprall."), int32(S.By))); return; }
+	if (Ship && !bTest && Ship->Crushed(P->GetActorLocation())) { End(false, TEXT("Erschlagen"), TEXT("Die Abspannung riss, und der Schornstein kam über das Deck.")); return; }
 	if (P->bFell) End(false, TEXT("Gestürzt"), TEXT("Das Deck war steiler, als du dachtest.")); else if (P->Breath <= 0) End(false, TEXT("Ertrunken"), FString::Printf(TEXT("%s Uhr, %s."), *Clock(), *Place())); else if (P->Warmth <= 0) End(false, TEXT("Erfroren"), TEXT("Zwei Grad unter null hat das Meer in dieser Nacht."));
 	else if (M > 215) End(false, TEXT("Stille"), TEXT("Die Boote kehren nicht um."));
 }
