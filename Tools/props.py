@@ -28,11 +28,6 @@ def legs(m, w, d, h, r, mat, inset=.04, turned=True):
         for y in (-w/2+inset, w/2-inset):
             if turned: __import__('cabinet').turned(m, x, y, h, r, mat, 14)
             else: m.box((x-r, y-r, 0), (x+r, y+r, h), mat)
-def wicker_chair():
-    m = Mesh(); a = np.linspace(PI*.5-.2, PI*1.5+.2, 21); r = .33; G = [[(r*f*np.cos(t)*.95, r*f*np.sin(t), z) for t in a] for f, z in ((.85, .02), (1, .4), (1.02, .62))]; G.append([(r*1.06*np.cos(t)*.95, r*1.06*np.sin(t), .64+.32*max(0, -np.cos(t))**1.5) for t in a])
-    m.grid(G, 'wicker', flip=True); m.grid(np.array(G)*[.95, .95, 1], 'wicker'); m.disc((0, 0, .4), .32, 'wicker'); m.disc((0, 0, .36), .32, 'wicker', up=-1); cushion(m, (-.24, -.25, .39), (.25, .25, .47), 'linen'); m.tube(A(G[3]), .02, 'wicker', 6); m.tube([(.0+.3*np.cos(t), .3*np.sin(t), .02) for t in np.linspace(0, 2*PI, 25)], .018, 'wicker', 6, closed=True); 
-    for t in (-.5, .5): m.tube([(.29*np.cos(t), .31*np.sin(t), .0), (.29*np.cos(t), .31*np.sin(t), .4)], .018, 'wicker', 6)
-    return m
 def bed_brass(w=1.0, l=2.0, made=True, bl='blanket', quilt=None, sd=1):
     from bedding import bedding
     m = Mesh(); H = 1.25
@@ -73,8 +68,6 @@ def bookcase(w=1.4, h=2.1, wood='mahogany', sd=5):                    # cupboard
         m.box((-.18, -w/2, z), (.14, w/2, z+.02), wood); m.box((.14, -w/2+.03, z+.002), (.143, w/2-.03, z+.018), 'gilt')
         for y0, y1 in ((-w/2+.034, -.019), (.019, w/2-.034)): row(m, y0, y1, z+.02, .085, q)
     return m
-def column(h=2.6, mat='panel_white', r=.13):
-    m = Mesh(); m.lathe([(0, 0), (r*1.5, 0), (r*1.5, .12), (r*1.25, .15), (r*1.1, .2), (r, .24), (r*.92, h-.3), (r*1.05, h-.28), (r*.95, h-.24), (r*1.3, h-.1), (r*1.6, h-.08), (r*1.6, h)], mat, n=24); m.lathe([(r*1.0, 0), (r*1.12, .02), (r*1.0, .04)], 'gilt', (0, 0, h-.27), 24); return m
 def pillar(h=2.3): m = Mesh(); m.cyl((0, 0, 0), (0, 0, h), .07, 'steel_white', 14); m.lathe([(.13, 0), (.13, .02), (.07, .06)], 'steel_white', n=14); m.lathe([(.07, -.06), (.13, -.02), (.13, 0)], 'steel_white', (0, 0, h), 14); return m
 def trunk():
     m = Mesh(); rb(m, (-.27, -.48, 0), (.27, .48, .56), 'canvas', .015)
@@ -89,10 +82,6 @@ def crate(s=.8):
     for x in (-s/2+.05, s/2-.05):
         for y in (-s/2-.012, s/2+.012): m.box((x-.05, y-.012, 0), (x+.05, y+.012, h), 'pine')
     for x in np.linspace(-s/2+.07, s/2-.07, 5): m.box((x-.055, -s/2-.02, h-.02), (x+.055, s/2+.02, h), 'pine')
-    return m
-def barrel():
-    m = Mesh(); m.lathe([(0, .03), (.24, .03), (.245, 0), (.26, 0), (.32, .25), (.335, .43), (.32, .61), (.26, .86), (.245, .86), (.24, .83), (0, .83)], 'oak', n=24)
-    for z, r in ((.06, .276), (.24, .322), (.62, .322), (.8, .276)): m.lathe([(r-.004, -.022), (r+.004, -.02), (r+.004, .02), (r-.004, .022)], 'iron', (0, 0, z), 24)
     return m
 def sack(mat='canvas', sd=1, lying=False):                             # full mail or flour sack, tied at the neck, sagging a little
     m = Mesh(); r = np.random.default_rng(sd); a = np.linspace(0, 2*PI, 41); f1, f2, f3 = r.uniform(0, 6.3, 3); prof = ((0, .012), (.15, .0), (.235, .02), (.275, .10), (.285, .22), (.275, .36), (.262, .48), (.225, .59), (.15, .67), (.075, .715), (.040, .735), (.048, .76), (.085, .80), (.105, .84), (.07, .835), (0, .80)); G = []
@@ -133,8 +122,6 @@ def shelf(w=1.6, goods=True, sd=0):
             else:                                                      # paper parcels tied with string
                 t = min(room, q.uniform(.18, .30)); hh = q.uniform(.10, .2); rb(m, (-.14, y, z), (.13, y+t, z+hh), 'kraft', .012); m.box((-.142, y+t/2-.004, z), (.132, y+t/2+.004, z+hh+.002), 'rope'); m.box((-.008, y-.002, z), (0, y+t+.002, z+hh+.002), 'rope'); q.random() < .5 and rb(m, (-.12, y+.02, z+hh), (.11, y+t-.03, z+hh+.09), 'kraft', .012); y += t+.03
     return m
-def bucket(): m = Mesh(); m.lathe([(0, .01), (.1, 0), (.14, .27), (.146, .275), (.134, .27), (.095, .02), (0, .02)], 'iron', n=20); m.tube([(.14*np.cos(t), 0, .27+.16*np.sin(t)) for t in np.linspace(0, PI, 12)], .004, 'iron', 6); return m
-def shovel(): m = Mesh(); m.tube([(0, -.65, .03), (0, .35, .03)], .017, 'oak', 8); m.tube([(-.07, -.65, .03), (.07, -.65, .03)], .015, 'oak', 8); rb(m, (-.14, .35, .01), (.14, .72, .02), 'steel', .004); return m
 def barrow():
     m = Mesh(); P = [(-.3, -.28, .35), (.45, -.22, .35), (.45, .22, .35), (-.3, .28, .35)]; T = [(-.5, -.38, .75), (.7, -.34, .75), (.7, .34, .75), (-.5, .38, .75)]
     for a, b, c, d in ((P[0], P[1], P[2], P[3]), *[(T[i], T[(i+1) % 4], P[(i+1) % 4], P[i]) for i in range(4)]): m.quad(a, b, c, d, 'iron'); m.quad(d, c, b, a, 'iron')
@@ -153,7 +140,6 @@ def potted_palm():
         a = i*2.4; l = q.uniform(.6, .95); up = q.uniform(.15, .6); t = np.linspace(0, 1, 8); P = np.stack([l*t*np.cos(a), l*t*np.sin(a), 1.08+up*np.sin(t*2.2)-.35*t**3], 1); w = .09*np.sin(np.clip(t*.95+.05, 0, 1)*PI)[:, None]*A([-np.sin(a), np.cos(a), 0]); Q = np.stack([P[:-1]-w[:-1], P[1:]-w[1:], P[1:]+w[1:], P[:-1]+w[:-1]], 1); m.quads(Q, 'leaf'); m.quads(Q[:, ::-1]-[0, 0, .002], 'leaf')
     return m
 def painting(w=1.1, h=.8): m = Mesh(); [rb(m, a, b, 'gilt', .02) for a, b in (((-.02, -w/2, 0), (.05, w/2, .09)), ((-.02, -w/2, h-.09), (.05, w/2, h)), ((-.02, -w/2, 0), (.05, -w/2+.09, h)), ((-.02, w/2-.09, 0), (.05, w/2, h)))]; m.quad((.01, -w/2+.08, .08), (.01, w/2-.08, .08), (.01, w/2-.08, h-.08), (.01, -w/2+.08, h-.08), 'painting', U=[(0, 1), (1, 1), (1, 0), (0, 0)]); return m
-def hooks(w=1.): m = Mesh(); rb(m, (-.0, -w/2, 0), (.02, w/2, .1), 'pine'); [m.tube([(.02, y, .05), (.07, y, .03), (.08, y, .08)], .007, 'brass', 6) for y in np.linspace(-w/2+.1, w/2-.1, max(2, int(w/.2)))]; return m
 # ---- machinery ------------------------------------------------------------------------------------------------------------
 def boiler(L=6.1, R=2.4, double=True):                                 # Scotch boiler, axis along x, three furnaces per end
     m = Mesh(); z = R+.75; m.lathe([(R, 0), (R, L)], 'steel_dark', n=48); m = Mesh().add(m, roty(PI/2), (-L/2, 0, z))
@@ -181,10 +167,9 @@ def pool(l=9.1, w=4.3, h=.95):
     return m
 def coldpipes(w=2.0): m = Mesh(); [m.cyl((0, -w/2, z), (0, w/2, z), .02, 'paint_white', 8, caps=False) for z in np.arange(.3, 2.1, .11)]; [m.box((-.03, y-.02, .2), (.03, y+.02, 2.1), 'paint_white') for y in (-w/2+.05, w/2-.05)]; return m
 # name -> (factory, mass kg or 0 = fixed, displaced volume m3, footprint depth x width, collides)
-LIB = dict(wicker=(wicker_chair, 5, .02, (.72, .72), 1),
-    bed_brass=(lambda: bed_brass(quilt='curtain_red'), 0, 0, (2.05, 1.05), 1), bed_brass2=(lambda: bed_brass(made=False, sd=2), 0, 0, (2.05, 1.05), 1), bed_brass3=(lambda: bed_brass(made=False, quilt='curtain_green', sd=5), 0, 0, (2.05, 1.05), 1), bed_single=(lambda: bed_brass(.8, 1.95, True, 'blanket_red'), 0, 0, (2.0, .85), 1), bed_single2=(lambda: bed_brass(.8, 1.95, False, 'blanket_red', None, 3), 0, 0, (2.0, .85), 1),
-    berth2=(berth, 0, 0, (1.97, .78), 1), berth3=(lambda: berth(made=(False, True), sd=2), 0, 0, (1.97, .78), 1), berth4=(lambda: berth(made=(False, False), sd=3), 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), berth_box2=(lambda: berth(up=False, made=(False,), sd=4), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), bunk2=(lambda: bunk_iron(made=(False, True), sd=2), 0, 0, (1.92, .74), 1), bunk3=(lambda: bunk_iron(made=(False, False), sd=3), 0, 0, (1.92, .74), 1), bunk4=(lambda: bunk_iron(made=(True, False), sd=4), 0, 0, (1.92, .74), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), bookcase2=(lambda: bookcase(sd=8), 0, 0, (.45, 1.5), 1), bookcase3=(lambda: bookcase(sd=13), 0, 0, (.45, 1.5), 1), column=(column, 0, 0, (.42, .42), 1), column_oak=(lambda: column(mat='oak'), 0, 0, (.42, .42), 1), pillar=(pillar, 0, 0, (.26, .26), 1), trunk=(trunk, 45, .28, (.58, 1.0), 1), crate=(crate, 60, .40, (.85, .85), 1), crate_big=(lambda: crate(1.3), 220, 1.7, (1.4, 1.4), 1), barrel=(barrel, 60, .22, (.7, .7), 1), sack=(sack, 22, .06, (.60, .52), 1), sack2=(lambda: sack(sd=5), 19, .06, (.60, .52), 1), sack3=(lambda: sack(sd=9, lying=True), 21, .06, (.86, .56), 1), bucket=(bucket, 2.2, .0014, (.3, .3), 1), shovel=(shovel, 3, .002, (.3, 1.4), 1), barrow=(barrow, 38, .006, (1.9, .8), 1), coal1=(lambda: lump(1, .11), 2.6, .002, (.2, .2), 1), coal2=(lambda: lump(2, .08), 1.2, .0009, (.16, .16), 1), coal3=(lambda: lump(5, .15), 5, .0038, (.3, .3), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
-    shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), hooks=(hooks, 0, 0, (.1, 1.), 0), boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), )
+LIB = dict(bed_brass=(lambda: bed_brass(quilt='curtain_red'), 0, 0, (2.05, 1.05), 1), bed_brass2=(lambda: bed_brass(made=False, sd=2), 0, 0, (2.05, 1.05), 1), bed_brass3=(lambda: bed_brass(made=False, quilt='curtain_green', sd=5), 0, 0, (2.05, 1.05), 1), bed_single=(lambda: bed_brass(.8, 1.95, True, 'blanket_red'), 0, 0, (2.0, .85), 1), bed_single2=(lambda: bed_brass(.8, 1.95, False, 'blanket_red', None, 3), 0, 0, (2.0, .85), 1),
+    berth2=(berth, 0, 0, (1.97, .78), 1), berth3=(lambda: berth(made=(False, True), sd=2), 0, 0, (1.97, .78), 1), berth4=(lambda: berth(made=(False, False), sd=3), 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), berth_box2=(lambda: berth(up=False, made=(False,), sd=4), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), bunk2=(lambda: bunk_iron(made=(False, True), sd=2), 0, 0, (1.92, .74), 1), bunk3=(lambda: bunk_iron(made=(False, False), sd=3), 0, 0, (1.92, .74), 1), bunk4=(lambda: bunk_iron(made=(True, False), sd=4), 0, 0, (1.92, .74), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), bookcase2=(lambda: bookcase(sd=8), 0, 0, (.45, 1.5), 1), bookcase3=(lambda: bookcase(sd=13), 0, 0, (.45, 1.5), 1), pillar=(pillar, 0, 0, (.26, .26), 1), trunk=(trunk, 45, .28, (.58, 1.0), 1), crate=(crate, 60, .40, (.85, .85), 1), crate_big=(lambda: crate(1.3), 220, 1.7, (1.4, 1.4), 1), sack=(sack, 22, .06, (.60, .52), 1), sack2=(lambda: sack(sd=5), 19, .06, (.60, .52), 1), sack3=(lambda: sack(sd=9, lying=True), 21, .06, (.86, .56), 1), barrow=(barrow, 38, .006, (1.9, .8), 1), coal1=(lambda: lump(1, .11), 2.6, .002, (.2, .2), 1), coal2=(lambda: lump(2, .08), 1.2, .0009, (.16, .16), 1), coal3=(lambda: lump(5, .15), 5, .0038, (.3, .3), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
+    shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), )
 def write(lib):
     import pathlib, sys
     O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; O.mkdir(parents=True, exist_ok=True); mats = set(); tot = 0

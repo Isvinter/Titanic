@@ -35,6 +35,7 @@
 **Nicht geprüft:** Einen ganzen Durchgang hat noch niemand gespielt; ein erster kurzer Spieltest führte zu den Korrekturen an Treppen und Leitern. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige samt Hinweisen (Tür, Leiter, Boot) ist nur auf Testbildern geprüft; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
 
 ## Bekannte Schwächen
+- Startabstürze: Der Trace-Thread der Engine stürzte selten beim Start ab (1 von 36 Starts); alle Startskripte schalten ihn jetzt aus, danach 32 von 32 Starts mit leerem Shader-Cache ohne Fehler. Einmal stürzte außerdem der NVIDIA-Treiber beim ersten Bild ab; das ließ sich nicht nachstellen, die Ursache ist offen.
 - Trimm zwischen Minute 100 und 145 um 0,5 bis 2,5 Grad unter den Zeugenwerten; beim Bruch 11,6 statt etwa 14 bis 17 Grad.
 - Keine eingeschlossene Luft. Für die Sekunden nach dem Bruch (Doppelboden, Auftrieb der Aufbauten, Angriffspunkt des Widerstands) sind die Werte geschätzt; der Bug steht dabei kurz fast senkrecht, vermutlich steiler als in Wirklichkeit.
 - Stürzende Schornsteine zerstören nichts, was unter ihnen steht.
