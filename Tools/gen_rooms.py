@@ -1,5 +1,6 @@
 """Walkable room plan of every deck -> Data/rooms.json (+ optional PNG preview: gen_rooms.py preview.png).
 Input coordinates: x = feet aft of the forward perpendicular, y = feet to starboard. Traced from the 1911 Shipbuilder plates."""
+import numpy as np
 import json, pathlib, sys
 from collections import defaultdict, deque
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import gen_ship as G
@@ -102,9 +103,9 @@ STAIRS = [('grand_fwd', 308, 328, -9, 9, ['E', 'D', 'C', 'B', 'A', 'BOAT'], 'gra
     ('second_fwd', 647, 662, -7, 7, ['G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT'], 'stair'), ('second_aft', 716, 732, -7, 7, ['G', 'F', 'E', 'D', 'C', 'B'], 'stair'), ('third_aft', 789, 802, -8, 8, ['G', 'F', 'E', 'D', 'C'], 'stair'),
     ('third_dining', 419, 429, -9, 9, ['F', 'E'], 'stair'), ('baths', 309, 318, 11, 15, ['F', 'E'], 'stair'), *[(f'third_fwd1_{s}', 103, 113, y, y+4, ['G', 'F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))],
     *[(f'third_fwd2_{s}', 158, 168, y, y+4, ['G', 'F', 'E', 'D'] if s == 'p' else ['F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))], ('firemen_p', 82, 88, -6, -1, ['TT', 'G', 'F', 'E', 'D'], 'spiral'), ('firemen_s', 82, 88, 1, 6, ['TT', 'G', 'F', 'E', 'D'], 'spiral'),
-    ('forepeak', 36, 39, .8, 3, ['G', 'F', 'E', 'D'], 'ladder'), ('mail', 176, 184, 14, 18, ['O', 'G'], 'stair'), ('crew_fc', 80, 88, 11, 13.5, ['D', 'C'], 'stair'), *[(f'well_{s}', 160, 170, y, y+4, ['D', 'C'], 'stair') for s, y in (('p', -28), ('s', 24))],
+    ('forepeak', 36, 39, .8, 3, ['G', 'F', 'E', 'D'], 'ladder'), ('mail', 176, 184, 14, 18, ['O', 'G'], 'stair'), ('crew_fc', 84, 87, 10.8, 13.5, ['D', 'C'], 'ladder'), *[(f'well_{s}', 160, 170, y, y+4, ['D', 'C'], 'stair') for s, y in (('p', -28), ('s', 24))],
     ('fc_ladder_p', 121, 125, -13.5, -10.5, ['C', 'B'], 'ladder'), ('poop_ladder', 806, 814, -4, 4, ['C', 'B'], 'ladder'), ('well_aft_b', 735.5, 739, -9, -6, ['C', 'B'], 'ladder'), ('well_fwd_b', 175, 181, -20, -17, ['C', 'B'], 'ladder_out'),
-    ('stewards', 477.5, 486.5, 24, 26.8, ['D', 'C'], 'stair'), ('a_boat_fwd', 208, 218, -40, -36, ['B', 'A', 'BOAT'], 'stair_out'), ('a_boat_aft', 660, 670, 36, 40, ['B', 'A', 'BOAT'], 'stair_out'),
+    ('stewards', 502, 513, 14, 18, ['D', 'C'], 'stair'), ('a_boat_fwd', 208, 218, -36.6, -33.2, ['B', 'A', 'BOAT'], 'stair_out'), ('a_boat_aft', 660, 670, 36, 40, ['B', 'A', 'BOAT'], 'stair_out'),
     *[(f'escape_br{n}', x, x+3, -15, -12, ['TT', 'E'], 'ladder') for n, x in ((6, 235), (5, 293), (4, 350), (3, 409), (2, 466), (1, 503))], ('engine_ladder', 520, 526, -15, -12, ['TT', 'E'], 'ladder'), ('turbine_ladder', 588, 594, -28, -25, ['TT', 'G', 'F'], 'ladder'),
     ('electric_ladder', 641, 645, 10, 13, ['TT', 'O', 'G'], 'ladder'), ('tunnel_escape', 750, 754, -13.5, -10.5, ['TT', 'O', 'G'], 'ladder'), *[(f'hold_{i}', x, x+3, y, y+(2 if i == 6 else 3), d, 'ladder') for i, x, y, d in ((1, 60, -3, ['TT', 'O', 'G']), (2, 96, 6, ['TT', 'O', 'G']), (3, 146, 6, ['TT', 'O', 'G']), (4, 146, -9, ['TT', 'O']), (5, 96, -9, ['TT', 'O']), (6, 775, -12.1, ['O', 'G']))]]
 BULK = {k: 425-v for k, v in json.loads((ROOT/'Data/bulkheads.json').read_text())['ft_from_amidships'].items()}
@@ -164,7 +165,7 @@ def doors(rooms):
             if bk and 'firemens_tunnel' in (a['type'], b['type']) and 'cargo' in (a['type'], b['type']): return
             done.add(key); small = a['type'] in SMALL or b['type'] in SMALL; n = 1 if small or hi-lo < 24 else 2
             for k in range(n):
-                c = lo+(hi-lo)*(k+.5)/n if not bk else min(max(8, lo+1.6), hi-1.6)
+                c = lo+(hi-lo)*(k+.5)/n if not bk else 0 if bk == 'E' and d == 'TT' else min(max(8, lo+1.6), hi-1.6)
                 w = 2.4 if small else 3.2 if hi-lo < 8 else 5.0; same = a['type'] == b['type'] and not small and not bk or {a['type'], b['type']} <= {'corr', 'scotland_road'} and not bk
                 out.append(dict(a=a['id'], b=b['id'], deck=d, axis=ax, x=at if ax == 'x' else c, y=c if ax == 'x' else at, w=round(min(w, hi-lo-.4) if not same else hi-lo-.4, 2), kind='wtd' if bk else 'open' if same else 'door', bulkhead=bk))
                 if bk or same: break
@@ -178,6 +179,38 @@ def doors(rooms):
                 if r['type'] == 'private_promenade':
                     for n in adj[r['id']]: add(r, *n)
     return out
+def clear_doors(out, q):
+    """Slides doors that open onto the side of a staircase along their wall; drops them where no free place exists and the way round stays open."""
+    od = ['TT', 'O', 'G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT']; moved = 0; drop = []
+    def hit(e, c, w):
+        n, o = .7, w/2+.05
+        bx = (e['x']-n, c-o, e['x']+n, c+o) if e['axis'] == 'x' else (c-o, e['y']-n, c+o, e['y']+n)
+        return any(od.index(s['lo']) <= od.index(e['deck']) <= od.index(s['hi']) and bx[0] < s['x1'] and bx[2] > s['x0'] and bx[1] < s['y1'] and bx[3] > s['y0'] for s in out['stairs'])
+    for e in out['doors']:
+        v = 'y' if e['axis'] == 'x' else 'x'; w = min(e['w'], .8)
+        if e['kind'] == 'open' and any(not hit(e, e[v]+t*(e['w']-.8)/2, .8) for t in np.linspace(-1, 1, 9)): continue
+        if not hit(e, e[v], e['w']): continue
+        a, b = q[e['a']], q[e['b']]; lo, hi = max(a[v+'0'], b[v+'0'])+e['w']/2+.15, min(a[v+'1'], b[v+'1'])-e['w']/2-.15
+        same = [f for f in out['doors'] if f is not e and f['deck'] == e['deck'] and f['axis'] == e['axis'] and abs(f['x' if v == 'y' else 'y']-e['x' if v == 'y' else 'y']) < .1]
+        C = [c for c in np.arange(lo, hi, .1) if not hit(e, c, e['w']) and all(abs(f[v]-c) > (f['w']+e['w'])/2+.15 for f in same)]
+        if not C and e['w'] > .8:                          # a narrower door may fit beside the stairs
+            lo, hi = max(a[v+'0'], b[v+'0'])+.5, min(a[v+'1'], b[v+'1'])-.5; C = [c for c in np.arange(lo, hi, .1) if not hit(e, c, .8) and all(abs(f[v]-c) > (f['w']+.8)/2+.15 for f in same)]
+            if C: e['w'] = .8
+        if C: e[v] = round(float(min(C, key=lambda c: abs(c-e[v]))), 3); moved += 1
+        else: drop.append(e)
+    def parts(D):
+        up = {}
+        def f(i):
+            while up.setdefault(i, i) != i: i = up[i]
+            return i
+        for x in D+out['stairs']: up[f(x['a'])] = f(x['b'])
+        return len({f(i) for i in list(up)}), len(up)
+    kept = []
+    for e in drop:
+        rest = [f for f in out['doors'] if f is not e]
+        if parts(rest) == parts(out['doors']): out['doors'] = rest
+        else: kept.append((e['deck'], q[e['a']]['type'], q[e['b']]['type'], e['x'], e['y']))
+    print('doors at stairs: moved', moved, 'dropped', len(drop)-len(kept), 'still blocked', kept)
 def host(rooms, d, x, y): return next((r for r in rooms if r['deck'] == d and r['x0'] <= x <= r['x1'] and r['y0'] <= y <= r['y1']), None)
 def stairs(rooms):
     res, bad = [], []
@@ -217,6 +250,13 @@ if __name__ == '__main__':
         rooms=[dict(id=r['id'], deck=r['deck'], type=r['type'], node=r['node'], x0=m(r['x1']), x1=m(r['x0']), y0=round(r['y0']*FT, 3), y1=round(r['y1']*FT, 3), hullP=r['hullP'], hullS=r['hullS'], ceil=TALL.get(r['type']) or (ORDER[ORDER.index(r['deck'])+1] if r['deck'] != 'BOAT' else None)) for r in R],
         doors=[dict(a=e['a'], b=e['b'], deck=e['deck'], axis=e['axis'], x=m(e['x']), y=round(e['y']*FT, 3), w=round(e['w']*FT, 3), kind=e['kind'], bulkhead=e['bulkhead']) for e in D],
         stairs=[dict(name=s['name'], kind=s['kind'], lo=s['lo'], hi=s['hi'], a=s['a'], b=s['b'], x0=m(s['x1']), x1=m(s['x0']), y0=round(s['y0']*FT, 3), y1=round(s['y1']*FT, 3)) for s in T])
+    q = {r['id']: r for r in out['rooms']}                              # leave .75 m of standing room before the first and behind the last step, same for a whole stack
+    for n in {s['name'] for s in out['stairs'] if s['kind'] in ('stair', 'grand', 'stair_out', 'spiral')}:
+        K = [s for s in out['stairs'] if s['name'] == n]; x0, x1 = K[0]['x0'], K[0]['x1']; straight = K[0]['kind'] == 'stair_out' or (K[0]['kind'] == 'stair' and K[0]['y1']-K[0]['y0'] <= 1.7)
+        a = max([x0]+[q[s[e]]['x0']+.75 for s in K for e in (('a',) if straight else ('a', 'b'))]); b = min([x1]+([q[s['b']]['x1']-.75 for s in K] if straight else []))
+        if (a, b) != (x0, x1): print(f'stair {n}: {x0:.2f}..{x1:.2f} -> {a:.2f}..{b:.2f}')
+        for s in K: s['x0'], s['x1'] = round(a, 3), round(b, 3)
+    clear_doors(out, q)
     (ROOT/'Data/rooms.json').write_text(json.dumps(out, separators=(',', ':')))
     cnt = defaultdict(int)
     for r in R: cnt[r['type']] += 1

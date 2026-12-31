@@ -1,0 +1,142 @@
+"""Triangle mesh builder. Metres; x forward, y starboard, z up. Triangles are counter-clockwise seen from outside in a
+right-handed sense of (x, y, z) cross products; write() converts to Unreal (cm, clockwise)."""
+import struct
+import numpy as np
+A = np.asarray
+def norm(v): v = A(v, float); return v/np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
+class Mesh:
+    def __init__(s): s.P, s.N, s.U, s.M, s.mats = [], [], [], [], []
+    def mat(s, m):
+        if m not in s.mats: s.mats.append(m)
+        return s.mats.index(m)
+    def tris(s, P, m, N=None, U=None):                                  # P (n,3,3)
+        P = A(P, float).reshape(-1, 3, 3)
+        if not len(P): return s
+        G = np.cross(P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]); keep = np.linalg.norm(G, axis=1) > 1e-9; g = norm(G)
+        N = np.repeat(g[:, None], 3, 1) if N is None else A(N, float).reshape(-1, 3, 3)
+        U = planar(P, g) if U is None else A(U, float).reshape(-1, 3, 2)
+        s.P.append(P[keep]); s.N.append(N[keep]); s.U.append(U[keep]); s.M.append(np.full(keep.sum(), s.mat(m))); return s
+    def quads(s, Q, m, N=None, U=None):                                 # Q (n,4,3)
+        Q = A(Q, float).reshape(-1, 4, 3); i = [0, 1, 2, 0, 2, 3]
+        N = None if N is None else np.repeat(A(N, float).reshape(-1, 1, 3), 4, 1)[:, i] if A(N).size == 3*len(Q) else A(N, float).reshape(-1, 4, 3)[:, i]
+        if U is None:
+            g = norm(np.cross(Q[:, 2]-Q[:, 0], Q[:, 3]-Q[:, 1])); U = planar(Q, g)
+        return s.tris(Q[:, i].reshape(-1, 3, 3), m, N, A(U).reshape(-1, 4, 2)[:, i])
+    def quad(s, a, b, c, d, m, **k): return s.quads([[a, b, c, d]], m, **k)
+    def box(s, lo, hi, m, skip=''):
+        (a, b, c), (d, e, f) = lo, hi
+        F = {'-z': [(a,b,c),(a,e,c),(d,e,c),(d,b,c)], '+z': [(a,b,f),(d,b,f),(d,e,f),(a,e,f)], '-y': [(a,b,c),(d,b,c),(d,b,f),(a,b,f)], '+y': [(a,e,c),(a,e,f),(d,e,f),(d,e,c)], '-x': [(a,b,c),(a,b,f),(a,e,f),(a,e,c)], '+x': [(d,b,c),(d,e,c),(d,e,f),(d,b,f)]}
+        return s.quads([q for k, q in F.items() if k not in skip], m)
+    def boxes(s, B, m):                                                 # B (n,6) lo+hi, vectorised
+        B = A(B, float).reshape(-1, 6)
+        if not len(B): return s
+        a, b, c, d, e, f = B.T; q = lambda *v: np.stack([np.stack(t, -1) for t in v], 1)
+        return s.quads(np.concatenate([q((a,b,c),(a,e,c),(d,e,c),(d,b,c)), q((a,b,f),(d,b,f),(d,e,f),(a,e,f)), q((a,b,c),(d,b,c),(d,b,f),(a,b,f)), q((a,e,c),(a,e,f),(d,e,f),(d,e,c)), q((a,b,c),(a,b,f),(a,e,f),(a,e,c)), q((d,b,c),(d,e,c),(d,e,f),(d,b,f))]), m)
+    def grid(s, G, m, U=None, flip=False, closed=False):                # G (r,c,3), smooth normals
+        G = A(G, float); du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0)
+        if closed: du[:, 0] = du[:, -1] = (G[:, 1]-G[:, -2])/2
+        for ax, d in ((1, du), (0, dv)):                                # repair collapsed rows (poles)
+            z = np.linalg.norm(d, axis=-1) < 1e-9
+            if z.any(): d[z] = 0
+        N = np.cross(du, dv); bad = np.linalg.norm(N, axis=-1) < 1e-10
+        if bad.any():
+            for r in range(len(N)):
+                if bad[r].all(): o = r+1 if r+1 < len(N) and not bad[r+1].all() else r-1; N[r] = N[o]
+        N = norm(N)*(-1 if flip else 1)
+        if U is None:
+            lu = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G[len(G)//2], axis=0), axis=1))]); lv = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(G[:, 0], axis=0), axis=1))]); U = np.stack(np.meshgrid(lu, lv), -1)
+        q = lambda T: np.stack([T[:-1, :-1], T[:-1, 1:], T[1:, 1:], T[1:, :-1]], 2).reshape(-1, 4, T.shape[-1])
+        Q, NN, UU = q(G), q(N), q(A(U, float))
+        if flip: Q, NN, UU = Q[:, ::-1], NN[:, ::-1], UU[:, ::-1]
+        return s.quads(Q, m, NN, UU)
+    def tube(s, path, r, m, n=8, closed=False, caps=True):
+        p = A(path, float); r = np.broadcast_to(A(r, float), len(p)); t = norm(np.gradient(p, axis=0) if len(p) > 2 else np.repeat((p[1]-p[0])[None], len(p), 0))
+        if closed: t[0] = t[-1] = norm(p[1]-p[-2])
+        ref = A([0, 0, 1.]) if abs(t[0][2]) < .9 else A([1., 0, 0]); u = norm(np.cross(t[0], ref)); R = []
+        for i in range(len(p)):
+            u = norm(u-t[i]*np.dot(u, t[i])); v = np.cross(t[i], u); a = np.linspace(0, 2*np.pi, n+1); R.append(p[i]+r[i]*(np.cos(a)[:, None]*u+np.sin(a)[:, None]*v))
+        s.grid(R, m, closed=True)
+        if caps and not closed:
+            for i, f in ((0, 1), (-1, 0)):
+                if r[i] > 1e-6: c = R[i]; T = [[p[i], c[k+1], c[k]] if f else [p[i], c[k], c[k+1]] for k in range(n)]; s.tris(T, m)
+        return s
+    def cyl(s, a, b, r, m, n=16, r2=None, caps=True): return s.tube([a, b], [r, r if r2 is None else r2], m, n, caps=caps)
+    def lathe(s, prof, m, c=(0, 0, 0), n=24, arc=(0, 2*np.pi)):         # prof [(r, z)], from bottom to top = outside
+        a = np.linspace(*arc, n+1); G = [[(c[0]+r*np.cos(t), c[1]+r*np.sin(t), c[2]+z) for t in a] for r, z in prof]; return s.grid(G, m, closed=abs(arc[1]-arc[0]-2*np.pi) < 1e-6)
+    def disc(s, c, r, m, n=24, up=1, axis=2):
+        a = np.linspace(0, 2*np.pi, n+1); e = np.eye(3); u, v = e[(axis+1) % 3], e[(axis+2) % 3]; R = A(c)+r*(np.cos(a)[:, None]*u+np.sin(a)[:, None]*v)
+        return s.tris([[c, R[k], R[k+1]] if up > 0 else [c, R[k+1], R[k]] for k in range(n)], m)
+    def add(s, o, M=None, t=(0, 0, 0)):                                 # append another mesh, transformed
+        M = np.eye(3) if M is None else A(M, float); f = np.linalg.det(M) < 0; W = np.linalg.inv(M).T
+        for P, N, U, K in zip(o.P, o.N, o.U, o.M):
+            for k in np.unique(K):
+                i = K == k; p, q, u = P[i]@M.T+A(t, float), norm(N[i]@W.T), U[i]
+                if f: p, q, u = p[:, ::-1], q[:, ::-1], u[:, ::-1]
+                s.tris(p, o.mats[k], q, u)
+        return s
+    def arrays(s):
+        if not s.P: return [np.zeros((0, 3, 3))]*2+[np.zeros((0, 3, 2)), np.zeros(0, int)]
+        return [np.concatenate(x) for x in (s.P, s.N, s.U, s.M)]
+    @classmethod
+    def of(c, mats, P, N, U, M): m = c(); m.mats = list(mats); m.P, m.N, m.U, m.M = [P], [N], [U], [M]; return m
+    def ntri(s): return sum(map(len, s.P))
+    def clip(s, g):                                                     # keep the part with g(points) >= 0
+        P, N, U, M = s.arrays(); d = g(P.reshape(-1, 3)).reshape(-1, 3); inn = (d >= 0).sum(1); full = inn == 3; O = [[P[full]], [N[full]], [U[full]], [M[full]]]
+        for cnt in (1, 2):
+            i = np.where(inn == cnt)[0]
+            if not len(i): continue
+            lone = np.argmax((d[i] >= 0) == (cnt == 1), axis=1); r = np.stack([(lone+k) % 3 for k in range(3)], 1); X = [np.take_along_axis(T[i], r[..., None], 1) for T in (P, N, U)]; e = np.take_along_axis(d[i], r, 1)
+            t1, t2 = (e[:, 0]/(e[:, 0]-e[:, 1]))[:, None], (e[:, 0]/(e[:, 0]-e[:, 2]))[:, None]; L = [(T[:, 0]+(T[:, 1]-T[:, 0])*t1, T[:, 0]+(T[:, 2]-T[:, 0])*t2) for T in X]
+            for j, T in enumerate(X):
+                if cnt == 1: O[j].append(np.stack([T[:, 0], L[j][0], L[j][1]], 1))
+                else: O[j].append(np.stack([L[j][0], T[:, 1], T[:, 2]], 1)); O[j].append(np.stack([L[j][0], T[:, 2], L[j][1]], 1))
+            O[3] += [M[i]]*(1 if cnt == 1 else 2)
+        return Mesh.of(s.mats, *[np.concatenate(o) for o in O])
+    def write(s, path, nanite=True, convex=False, nocoll=False):
+        P, N, U, M = s.arrays(); V, idx = np.unique(np.round(P.reshape(-1, 3)*100, 3), axis=0, return_inverse=True); T = idx.reshape(-1, 3)
+        ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T, N, U, M = T[ok][:, ::-1], N[ok][:, ::-1], U[ok][:, ::-1], M[ok]
+        with open(path, 'wb') as f:
+            f.write(b'TMSH'+struct.pack('<ii', nanite+2*convex+4*nocoll, len(s.mats)))
+            for m in s.mats: f.write(struct.pack('<i', len(m))+m.encode())
+            f.write(struct.pack('<i', len(V))+V.astype('<f4').tobytes()+struct.pack('<i', len(T))+T.astype('<i4').tobytes()+N.astype('<f4').tobytes()+U.astype('<f4').tobytes()+M.astype('<i4').tobytes())
+        return len(T)
+def planar(P, g):                                                       # box projection in metres, v = up on walls
+    ax = np.argmax(np.abs(g)-A([0, 0, .15])*0, axis=1); U = np.empty(P.shape[:-1]+(2,))
+    for k, (u, v) in enumerate(((1, 2), (0, 2), (0, 1))):
+        i = ax == k; U[i, :, 0] = P[i][..., u]; U[i, :, 1] = -P[i][..., v] if k < 2 else P[i][..., v]
+    return U
+def rotz(a): c, s = np.cos(a), np.sin(a); return A([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
+def rotx(a): c, s = np.cos(a), np.sin(a); return A([[1., 0, 0], [0, c, -s], [0, s, c]])
+def roty(a): c, s = np.cos(a), np.sin(a); return A([[c, 0, s], [0, 1., 0], [-s, 0, c]])
+def rect_minus(r, holes):                                               # rectangles (x0,y0,x1,y1)
+    out = [r]
+    for h in holes:
+        nxt = []
+        for a, b, c, d in out:
+            x0, y0, x1, y1 = max(a, h[0]), max(b, h[1]), min(c, h[2]), min(d, h[3])
+            if x1-x0 < 1e-4 or y1-y0 < 1e-4: nxt.append((a, b, c, d)); continue
+            for q in ((a, b, x0, d), (x1, b, c, d), (x0, b, x1, y0), (x0, y1, x1, d)):
+                if q[2]-q[0] > 1e-3 and q[3]-q[1] > 1e-3: nxt.append(q)
+        out = nxt
+    return out
+def holes_grid(us, vs, holes, fmap, mesh, m, flip=False, seg=16, uv=None):
+    """Surface over us x vs. holes: (u, v, ru, rv, round) each strictly inside one cell. fmap(u, v) -> xyz arrays."""
+    us, vs = np.unique(np.round(us, 5)), np.unique(np.round(vs, 5)); H = {}
+    for h in holes: H[(np.searchsorted(us, h[0])-1, np.searchsorted(vs, h[1])-1)] = h
+    Q = []
+    for j in range(len(vs)-1):
+        for i in range(len(us)-1):
+            u0, u1, v0, v1 = us[i], us[i+1], vs[j], vs[j+1]; h = H.get((i, j))
+            if h is None: Q.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)]); continue
+            cu, cv, ru, rv, rd = h; n = seg if rd else 4; k = np.arange(n+1)
+            if rd:
+                a = k/n*2*np.pi-3*np.pi/4; c, s = np.cos(a), np.sin(a); f = 1/np.maximum(abs(c), abs(s)); I = np.stack([cu+ru*c, cv+rv*s], 1)
+                O = np.stack([np.where(c > 0, cu+(u1-cu)*np.clip(c*f, 0, 1), cu+(cu-u0)*np.clip(c*f, -1, 0)), np.where(s > 0, cv+(v1-cv)*np.clip(s*f, 0, 1), cv+(cv-v0)*np.clip(s*f, -1, 0))], 1)
+            else: q = A([(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]); I = np.stack([cu+ru*q[:, 0], cv+rv*q[:, 1]], 1); O = A([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)])
+            for t in range(n): Q.append([O[t], O[t+1], I[t+1], I[t]])
+    Q = A(Q, float)
+    if not len(Q): return
+    e = 1e-3; f = lambda u, v: np.stack(fmap(u, v), -1); u, v = Q[..., 0], Q[..., 1]; P = f(u, v); N = norm(np.cross(f(u+e, v)-f(u-e, v), f(u, v+e)-f(u, v-e)))
+    U = np.stack([u, -v], -1) if uv is None else uv(u, v)
+    if flip: P, N, U = P[:, ::-1], -N[:, ::-1], U[:, ::-1]
+    mesh.quads(P, m, N, U)

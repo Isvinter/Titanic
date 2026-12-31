@@ -1,14 +1,32 @@
 # Titanic
 
-Begehbare, möglichst akkurate RMS Titanic mit physikalischer Flutung, gedacht als Umgebung für ein Roguelite (Unreal Engine 5.9, C++).
+Begehbare RMS Titanic in der Nacht vom 14. auf den 15. April 1912: Eisberg, Flutung Raum für Raum, Bruch und Untergang laufen als Physik, nicht als Animation. Gedacht als Umgebung für ein Roguelite. Unreal Engine 5.9, C++, alles aus Daten erzeugt.
 
-- Entwurf: [docs/DESIGN.md](docs/DESIGN.md), aktueller Stand: [docs/STATUS.md](docs/STATUS.md)
-- Quellen und Maße: [docs/research](docs/research)
+![Übersicht](docs/bilder/uebersicht.jpg)
 
-Der Simulationskern (`SimCore`) braucht kein Unreal, nur `g++`, `python3`, `numpy` und `scipy`:
+## Starten
+Voraussetzung: Linux, Unreal 5.9 (`UE_ROOT`, Vorgabe `~/UnrealEngine`), `g++`, `python3` mit `numpy`, `scipy`, `Pillow`, Grafikkarte mit Raytracing.
 
 ```bash
-Tools/test.sh                                   # baut und prüft den Kern
-mkdir -p build && g++ -std=c++17 -O3 -ISimCore/include SimCore/src/TitanicSim.cpp SimCore/src/run_main.cpp -o build/sim_run
-build/sim_run Data/hull.txt Data/ship.txt       # kompletter Untergang, dauert etwa 1 s
+Tools/setup.sh                      # einmalig: Texturen (CC0), Geometrie, Klänge, Bau, Import
+Tools/play.sh                       # eine zufällige Rolle spielen
+Tools/play.sh -role=heizer -seed=5  # bestimmte Rolle, wiederholbar
+Tools/play.sh -free                 # nur umsehen, ohne Aufgabe; Beginn eine Minute vor dem Eisberg
+Tools/play.sh -t=100 -at=E:scotland_road   # Minute 100 nach dem Aufprall, bestimmter Raum
+Tools/play.sh -free -lead=28        # Ruder 28 statt 25 s vor dem Berg; -turn=0 hält Kurs
 ```
+WASD gehen, Umschalt laufen, E benutzen, F Lampe, Leertaste springen und auftauchen, Strg ducken, T Zeit raffen.
+
+## Rollen
+`Data/runs.json` beschreibt zehn Rollen mit Startraum, Startzeit und Zielen (Heizer, Auswanderer, Steward, Postbeamter, Reisende der ersten Klasse, Funker, Ingenieur, blinder Passagier, Bäcker, Wachoffizier). Neue Rollen brauchen nur einen Eintrag dort. Vier sind von Anfang an offen, die übrigen nach ein bis drei geretteten Nächten.
+
+## Prüfen
+```bash
+Tools/test.sh                                              # Simulationskern und Raumplan, ohne Unreal
+Tools/shots.sh build/none.txt -walktest                    # Kapsel durch alle Türen, Läufer auf alle Treppen und Leitern
+Tools/shots.sh build/none.txt -runtest                     # Ziellogik aller Rollen, per Teleport
+Tools/shots.sh build/none.txt -waterdump=$PWD/build/water.txt && python3 Tools/routes.py build/water.txt   # sind die Ziele zu Fuß rechtzeitig erreichbar?
+```
+
+- Entwurf: [docs/DESIGN.md](docs/DESIGN.md), Stand und bekannte Schwächen: [docs/STATUS.md](docs/STATUS.md), Quellen: [docs/research](docs/research)
+- Texturen: ambientCG (CC0). Geometrie, Klänge und Code sind eigene Arbeit.

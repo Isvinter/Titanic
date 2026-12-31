@@ -1,0 +1,20 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "TitanicSea.generated.h"
+class UShipSim; class UStaticMeshComponent; class UMaterialInstanceDynamic; class UPostProcessComponent; class UDirectionalLightComponent; class USkyLightComponent; class UExponentialHeightFogComponent;
+/** Flat calm sea, starlit sky and the iceberg. Everything outside the ship turns with the sea frame. */
+UCLASS()
+class TITANIC_API ATitanicSea : public AActor
+{
+	GENERATED_BODY()
+public:
+	ATitanicSea(); virtual void BeginPlay() override; virtual void Tick(float Dt) override;
+	/** Distance run along the ship's heading, metres; moves water pattern and iceberg. */
+	double Run = 0;
+	UPROPERTY() TObjectPtr<UPostProcessComponent> Post;
+private:
+	UPROPERTY() TObjectPtr<USceneComponent> Frame; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sea; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sky; UPROPERTY() TObjectPtr<UStaticMeshComponent> Berg;
+	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SeaMat; UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight; UPROPERTY() TObjectPtr<UDirectionalLightComponent> Stars; UPROPERTY() TObjectPtr<UShipSim> Sim; bool bUnder = false;
+	UPROPERTY() class UExponentialHeightFogComponent* Fog;
+};

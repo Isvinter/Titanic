@@ -1,0 +1,61 @@
+#include "TitanicSea.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/PostProcessComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/TextureCube.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
+#include "ShipSim.h"
+ATitanicSea::ATitanicSea()
+{
+	PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); Frame = CreateDefaultSubobject<USceneComponent>(TEXT("Frame")); Frame->SetupAttachment(RootComponent);
+	auto Mk = [this](const TCHAR* N) { UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(N); C->SetupAttachment(Frame); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->SetMobility(EComponentMobility::Movable); return C; };
+	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg"));
+	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.02f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable);
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(1.f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
+	// Sea water by night: lamps fade out within some fifteen metres.
+	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Murk")); Fog->SetupAttachment(RootComponent); Fog->FogDensity = 1.6f; Fog->FogHeightFalloff = .001f; Fog->SetFogInscatteringColor(FLinearColor(.002f, .009f, .010f)); Fog->FogMaxOpacity = 1; Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor::Black; Fog->SetVisibility(false);
+	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post")); Post->SetupAttachment(RootComponent); Post->bUnbound = true;
+	FPostProcessSettings& S = Post->Settings;
+	S.bOverride_AutoExposureMinBrightness = S.bOverride_AutoExposureMaxBrightness = S.bOverride_AutoExposureBias = S.bOverride_AutoExposureSpeedUp = S.bOverride_AutoExposureSpeedDown = S.bOverride_AutoExposureMethod = true;
+	S.AutoExposureMethod = AEM_Histogram; S.AutoExposureMinBrightness = -3.5f; S.AutoExposureMaxBrightness = 10; S.AutoExposureBias = -.25f; S.AutoExposureSpeedUp = 2.5f; S.AutoExposureSpeedDown = .9f;
+	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = .35f; S.bOverride_BloomIntensity = true; S.BloomIntensity = .55f; S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = .12f; S.bOverride_MotionBlurAmount = true; S.MotionBlurAmount = 0;
+	S.bOverride_LumenMaxTraceDistance = false;
+}
+void ATitanicSea::BeginPlay()
+{
+	Super::BeginPlay(); Sim = GetWorld()->GetSubsystem<UShipSim>();
+	auto Load = [](const TCHAR* N) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/SM_%s.SM_%s"), N, N)); };
+	Sea->SetStaticMesh(Load(TEXT("env_sea"))); Sky->SetStaticMesh(Load(TEXT("env_sky"))); Berg->SetStaticMesh(Load(TEXT("env_iceberg")));
+	if (Sea->GetStaticMesh()) SeaMat = Sea->CreateAndSetMaterialInstanceDynamic(0);
+	Sky->SetVisibleInRayTracing(false); Berg->SetCastShadow(true);
+	Tick(0);
+}
+void ATitanicSea::Tick(float Dt)
+{
+	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
+	const double T = Sim->Time, V0 = 22.5 * .5144;                                      // way before the impact, coasting afterwards
+	Run = T < 0 ? V0 * T : 0; const double Tau = 210; if (T >= 0) Run = V0 * .92 * Tau * (1 - FMath::Exp(-T / Tau));
+	SetActorLocationAndRotation(Sim->SeaOrigin(), Sim->SeaFrame());
+	FVector View = FVector::ZeroVector; FRotator R; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(View, R);
+	const FVector L = GetActorTransform().InverseTransformPosition(View); Sky->SetRelativeLocation(FVector(L.X, L.Y, 0)); Sea->SetRelativeLocation(FVector(FMath::GridSnap(L.X, 3000.), FMath::GridSnap(L.Y, 3000.), 0));
+	const double Bx = 88 - Run, By = Sim->bHeadOn ? 0 : 47 + 3 * FMath::Clamp(-T / 30, 0., 6.) + (Sim->bHit ? 0 : 25);
+	Berg->SetRelativeLocation(FVector(Bx * 100, By * 100, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
+	if (SeaMat)
+	{
+		SeaMat->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(Run, 2400.))); SeaMat->SetVectorParameterValue(TEXT("Origin"), FLinearColor(Sim->SeaOrigin()));
+		const FTransform O = Sim->PartTransform(Sim->RefPart ^ 1).Inverse(); const FMatrix M = O.ToMatrixNoScale(); SeaMat->SetScalarParameterValue(TEXT("Broken"), Sim->IsBroken() ? 1.f : 0.f); SeaMat->SetScalarParameterValue(TEXT("Ref"), Sim->RefPart ? -1.f : 1.f);
+		for (int32 i = 0; i < 3; ++i) SeaMat->SetVectorParameterValue(*FString::Printf(TEXT("Other%d"), i), FLinearColor(M.M[0][i], M.M[1][i], M.M[2][i], M.M[3][i]));
+	}
+	const bool bU = Sim->DepthAt(View) > 0;
+	if (bU != bUnder)
+	{
+		bUnder = bU; FPostProcessSettings& S = Post->Settings; S.bOverride_SceneColorTint = S.bOverride_VignetteIntensity = S.bOverride_ColorSaturation = true; S.SceneColorTint = bU ? FLinearColor(.45f, .85f, .85f) : FLinearColor::White; S.VignetteIntensity = bU ? 1.1f : .35f;
+		Fog->SetVisibility(bU);
+	}
+}
