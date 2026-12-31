@@ -134,6 +134,7 @@ def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels,
                 for e in (-1, 1): vbox(m, ax, at, n, u+e*(pw/2-.015), .03, z0+lo, z0+hi, .014, trim)
     if k == 's' and L > .6:
         for u in np.arange(np.ceil((a+.08)/.9)*.9, b-.05, .9): z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
+WINS = []                                                               # inside of the deckhouse windows: room, wall axis, wall position, side the room lies on, place along the wall, height
 PORTS = []                                                              # (x, v above floor, rx, rz, round, deck, side)
 def ports(r):
     d, t, L = r['deck'], r['type'], r['x1']-r['x0']
@@ -298,6 +299,10 @@ def structure():
                             for dz0, dz1, du, th, mt in ((0, 1.0, .42, .03, 'teak'), (.06, .94, .36, .034, 'port_out')): vbox(m, ax, c, n, u, 2*du, z0+dz0, z0+dz1, th, mt)
                             for w_, a_, b_, th in ((.030, .06, .94, .045), (.72, .635, .66, .045), (.98, -.05, .0, .075), (.92, 1.0, 1.05, .05)): vbox(m, ax, c, n, u, w_, z0+a_, z0+b_, th, 'teak')
                             for e_ in (-.19, .19): vbox(m, ax, c, n, u+e_, .018, z0+.66, z0+.94, .042, 'teak')
+                            if q['type'] in OUT or q['s']['k'] == 's' and q['type'] in ('casing', 'machinery_void'): continue
+                            ci, fr = at-n*T, 'mahogany' if q['s']['w'] in ('mahogany', 'walnut') else 'oak' if q['s']['w'] == 'oak' else 'trim_white'; WINS.append((q['id'], ax, round(at, 3), -n, round(u, 3), round(z0, 3)))
+                            for w_, a_, b_, th, mt in ((.94, -.05, 1.05, .032, fr), (.72, .06, .94, .036, 'port_in'), (.030, .06, .94, .048, fr), (.72, .635, .66, .048, fr), (1.02, -.08, -.04, .085, fr), (.98, 1.03, 1.08, .06, fr)): vbox(m, ax, ci, -n, u, w_, z0+a_, z0+b_, th, mt)
+                            for e_ in (-.40, .40): vbox(m, ax, ci, -n, u+e_, .08, z0-.04, z0+1.03, .05, fr)
                     if o[2] < 90 and o[1]-o[0] > .1 and not outdoor and s['k'] in 'pn': strip(m, ax, at+n*T, n, o[0], o[1], lambda x: zb(x)+min(H, ht)-.12, .12, .05, 'trim_white' if s['w'].startswith(('panel', 'steel', 'tile')) or (s['w'].startswith(('paper', 'damask')) and s['d'] == 'panel_white') else s['d'] if s['w'].startswith('damask') else s['w'])   # cornice runs on over doors
                     if o[2] == -1: face(o[0], o[1], 0, 1.0); face(o[0], o[1], 1.95, H)      # window between wheelhouse and bridge
                     if o[3] is not None and o[2] < 90: face(o[0], o[1], o[2], H)
@@ -495,5 +500,5 @@ if __name__ == '__main__':
     import tear
     for n, c in tear.build(globals(), jag).items(): tot += c.write(OUTD/f'{n}.tmesh', nanite=True, nocoll=True); names.append(n)
     rooms = [dict(id=r['id'], h=round(r.get('ht', 0), 3), out=r['type'] in OUT or r['type'] == 'promenade2', open=bool(r.get('open')), sty=r['s']['k'], wall=r['s']['w']) for r in R]
-    (ROOT/'build/struct.json').write_text(json.dumps(dict(meshes=names, doors=DR, ladders=CL, rooms=rooms, xb=XB)))
-    print(len(names), 'meshes', tot, 'triangles', len(PORTS), 'ports', len(DR), 'doors', len(CL), 'ladders', sorted({x for m in CH.values() for x in m.mats}))
+    (ROOT/'build/struct.json').write_text(json.dumps(dict(meshes=names, doors=DR, ladders=CL, rooms=rooms, xb=XB, wins=WINS)))
+    print(len(names), 'meshes', tot, 'triangles', len(PORTS), 'ports', len(WINS), 'windows', len(DR), 'doors', len(CL), 'ladders', sorted({x for m in CH.values() for x in m.mats}))
