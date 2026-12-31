@@ -69,6 +69,12 @@ CUT = collections.defaultdict(list)                                     # deck -
 for s in D['stairs']:
     if s['kind'] == 'lift' or s['kind'].startswith('edge'): continue
     for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]+1]: CUT[d].append((s['x0']-front(s), s['y0'], s['x1'], s['y1']))
+DOMES = dict(dome=('BOAT', 31.0, 0., 9.0, 8.0, 1.9, 2.62), dome_aft=('A', -39.6, 0., 6.2, 6.5, 1.5, None))     # deck of the room below, centre x y, length, width, height, roof above that deck (None: 1 m house on the deck above)
+def vault(m, q, zfun, mat, up, d, inset=0., lo='x'):                    # slab with the round openings of the stair domes left out
+    H = [v for v in DOMES.values() if lo == v[0] and q[0] < v[1] < q[2] and q[1] < v[2] < q[3]]
+    if not H: slab(m, q, zfun, mat, up, d, inset); return
+    _, x, y, l, w = H[0][:5]; B = (x-l/2-.1, y-w/2-.1, x+l/2+.1, y+w/2+.1); [slab(m, p, zfun, mat, up, d, inset) for p in rect_minus(q, [B])]
+    a = np.linspace(0, 2*np.pi, 65); sq = lambda t: np.sign(t)*abs(t)**.55; u, v = sq(np.cos(a)), sq(np.sin(a)); k = 1/np.maximum(abs(u), abs(v)); P = lambda X, Y: np.stack([X, Y, zfun(X)], 1); I, O = P(x+l/2*u, y+w/2*v), P(x+(l/2+.1)*u*k, y+(w/2+.1)*v*k); Q = np.stack([I[:-1], O[:-1], O[1:], I[1:]], 1); m.quads(Q if up else Q[:, ::-1], mat)
 CH = {}
 def ch(r_or_x, deck, extra=''):
     x = r_or_x; k = f"{deck}_{int((x+140)//24):02d}{extra}"; return CH.setdefault(k, Mesh())
@@ -185,7 +191,7 @@ def structure():
             if d in ('BOAT',) or t == 'hatch':
                 h = HOUSE.get(t, .9); top = column(r)[2] if t == 'hatch' else None
                 if t == 'hatch' and top and d != 'C': continue
-                slab(m, rect(r), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d)
+                vault(m, rect(r), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d, lo='A' if t == 'roof' else 'x')
             continue
         cover, bare, first = column(r); outdoor = t in OUT
         # floor and ceiling
@@ -195,10 +201,10 @@ def structure():
         for q, e in cover:
             hh = float(zf(e, cx)-zf(d, cx))-CEIL
             hsm = min(hsm, hh)
-            for p in rect_minus(q, CUT[e] if IDX[e] == IDX[d]+1 or t in VOID or r['ceil'] == e else []): slab(m, p, lambda x: zf(e, x)-CEIL, s['c'], False, d, .1)
+            for p in rect_minus(q, CUT[e] if IDX[e] == IDX[d]+1 or t in VOID or r['ceil'] == e else []): vault(m, p, lambda x: zf(e, x)-CEIL, s['c'], False, d, .1, d if e == 'BOAT' else 'x')
         house = 2.42 if d == 'BOAT' else float(ZD[ORDER[min(IDX[d]+1, 9)]]-ZD[d])-CEIL
         if not outdoor:
-            for q in bare: slab(m, q, lambda x: fl(x)+house, s['c'], False, d, .1); slab(m, q, lambda x: fl(x)+house+.2, 'roof', True, d)
+            for q in bare: vault(m, q, lambda x: fl(x)+house, s['c'], False, d, .1, d); vault(m, q, lambda x: fl(x)+house+.2, 'roof', True, d, 0., d)
         ht = hsm if hsm < 90 else house; top = ht+.05
         if t in VOID or t.endswith(('engine_room', 'turbine_room')): top = ht = float(ZD[first]-ZD[d]) if first else ht
         r['ht'] = ht; ar = lambda Q: sum((q[2]-q[0])*(min(q[3], 14)-max(q[1], -14)) for q in Q); r['open'] = ar(bare) > ar([q for q, _ in cover])
@@ -211,8 +217,8 @@ def structure():
                     if b-a > .3: m.box((x-.006, a, z-.16), (x+.006, b, z), s['c'], '+z'); m.box((x-.045, a, z-.17), (x+.045, b, z-.158), s['c'])
         if s['k'] == 'p' and t not in ('corr',) and (r['x1']-r['x0']) > 5 and ht < 5:
             for x in np.linspace(r['x0'], r['x1'], round((r['x1']-r['x0'])/2.6)+1)[1:-1]:
-                z = float(fl(x))+ht
-                for p in rect_minus((x-.1, max(r['y0'], -float(bw(d, x))+.25), x+.1, min(r['y1'], float(bw(d, x))-.25)), CUT[ORDER[min(9, IDX[d]+1)]]):
+                z = float(fl(x))+ht; V = [(v[1]-v[3]/2-.1, v[2]-v[4]/2-.1, v[1]+v[3]/2+.1, v[2]+v[4]/2+.1) for v in DOMES.values() if v[0] == d]
+                for p in rect_minus((x-.1, max(r['y0'], -float(bw(d, x))+.25), x+.1, min(r['y1'], float(bw(d, x))-.25)), CUT[ORDER[min(9, IDX[d]+1)]]+V):
                     if p[2]-p[0] > .19: m.box((p[0], p[1], z-.12), (p[2], p[3], z), s['c'], '+z')
         # walls
         for side in ('x0', 'x1', 'y0', 'y1'):

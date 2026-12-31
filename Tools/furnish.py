@@ -343,7 +343,7 @@ def outside(lamps):
         for sg in (-1, 1): put('cowl_big' if h == 0 else 'cowl', ft(a), sg*b, zb(ft(a))+h, 0 if (a//2) % 2 else 180)
     for f, l in ((405, 1), (432, 1), (458, 1), (535, 1), (590, 1), (628, 1)): put('skylight', ft(f), 0, zb(ft(f))+l)
     for f, y in ((372, 4), (350, -4), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
-    put('dome', ft(318), 0, zb(ft(318))+rf+.02); put('dome_aft', ft(556.5), 0, zb(ft(556.5))+1.02); put('bridge', ft(185), 0, zb(ft(185)))
+    put('dome', 31.0, 0, zb(31.0)+rf+.02); put('dome_aft', -39.6, 0, zb(-39.6)+1.02); put('bridge', ft(185), 0, zb(ft(185)))
     # clock and cherub of the forward grand staircase, on the landing between A and boat deck
     x = ft(308); za, zq = Z['A']+float(G_sheer(x)), zb(x); zm = (za+zq)/2; put('clock', x-.12, 0, zm+.02, 180); put('cherub', 29.70-.1, 0, za)
     cz = lambda d, x: Z[d]+float(G_sheer(x)); fx = ft(120); put('foremast', fx, 0, cz('B', fx)); mx = ft(690); put('mainmast', mx, 0, zb(mx)-3)
@@ -445,6 +445,7 @@ def build(R, S, L, ends={}):
     door_signs(R); print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
     from bisect import bisect
     for l in L:                                                        # visible fitting for every lamp
+        if len(l) > 5: continue                                        # light only, no fixture
         x, y, z, lum, rad = l[:5]; kind = 'lamp_bulkhead'; best = None
         for r in R:
             if r['x0'] <= x <= r['x1'] and r['y0'] <= y <= r['y1'] and r['z']+.5 < z < r['z']+max(r['h'], 2)+1 and (best is None or r['z'] > best['z']): best = r
