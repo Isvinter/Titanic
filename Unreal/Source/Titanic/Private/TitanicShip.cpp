@@ -121,6 +121,7 @@ void ATitanicShip::BuildProps()
 		{
 			UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this); I->SetupAttachment(Part[P]); I->SetMobility(EComponentMobility::Movable); I->SetStaticMesh(M);
 			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
+			if (Key.EndsWith(TEXT("_water"))) I->SetCastShadow(false);
 			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false);
 			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
 		}

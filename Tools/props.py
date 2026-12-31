@@ -305,9 +305,9 @@ def shaft(l=10.): m = Mesh(); m.cyl((-l/2, 0, 1.3), (l/2, 0, 1.3), .33, 'steel',
 def pump(): m = Mesh(); rb(m, (-.5, -.35, 0), (.5, .35, .2), 'steel_grey', .03); [m.lathe([(.2, .2), (.24, .25), (.24, .9), (.27, .95), (.27, 1.0), (.1, 1.1), (.1, 1.3), (.2, 1.35), (.2, 1.8), (0, 1.9)], 'steel_grey', (x, 0, 0), 18) for x in (-.25, .25)]; m.tube([(-.7, 0, .3), (-.7, 0, .6), (.7, 0, .6), (.7, 0, 1.5)], .06, 'copper', 10); return m
 def pool(l=9.1, w=4.3, h=.95):
     m = Mesh(); t = .28
-    for a, b in (((-l/2-t, -w/2-t), (l/2+t, -w/2)), ((-l/2-t, w/2), (l/2+t, w/2+t)), ((-l/2-t, -w/2), (-l/2, w/2)), ((l/2, -w/2), (l/2+t, w/2))): m.box((*a, 0), (*b, h-.06), 'tile_blue'); rb(m, (a[0]-.03, a[1]-.03, h-.06), (b[0]+.03, b[1]+.03, h), 'marble', .015)
-    m.quad((-l/2, -w/2, .02), (l/2, -w/2, .02), (l/2, w/2, .02), (-l/2, w/2, .02), 'tile_blue'); m.quad((-l/2, -w/2, h-.16), (l/2, -w/2, h-.16), (l/2, w/2, h-.16), (-l/2, w/2, h-.16), 'room_water')
-    for i in range(4): rb(m, (-l/2-t-.3*(4-i), -.7, 0), (-l/2-t-.3*(3-i), .7, .22*(i+1)), 'marble', .01)
+    for a, b in (((-l/2-t, -w/2-t), (l/2+t, -w/2)), ((-l/2-t, w/2), (l/2+t, w/2+t)), ((-l/2-t, -w/2), (-l/2, w/2)), ((l/2, -w/2), (l/2+t, w/2))): m.box((*a, -.2), (*b, h-.06), 'tile_blue'); rb(m, (a[0]-.03, a[1]-.03, h-.06), (b[0]+.03, b[1]+.03, h), 'marble', .015)
+    m.quad((-l/2, -w/2, .15), (l/2, -w/2, .15), (l/2, w/2, .15), (-l/2, w/2, .15), 'tile_blue')
+    for i in range(4): rb(m, (-l/2-t-.3*(4-i), -.7, -.2), (-l/2-t-.3*(3-i), .7, .22*(i+1)), 'marble', .01)
     return m
 def coldpipes(w=2.0): m = Mesh(); [m.cyl((0, -w/2, z), (0, w/2, z), .02, 'paint_white', 8, caps=False) for z in np.arange(.3, 2.1, .11)]; [m.box((-.03, y-.02, .2), (.03, y+.02, 2.1), 'paint_white') for y in (-w/2+.05, w/2-.05)]; return m
 def renault():                                                         # Carter's crated Renault town car, simplified coachwork

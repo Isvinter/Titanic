@@ -14,6 +14,7 @@ def half(x, z):
     x, z = np.broadcast_arrays(A(x, float), A(z, float)); i = np.clip(np.searchsorted(hx, x), 1, len(hx)-1); j = np.clip(np.searchsorted(hz, z), 1, len(hz)-1)
     t = np.clip((x-hx[i-1])/(hx[i]-hx[i-1]), 0, 1); s = np.clip((z-hz[j-1])/(hz[j]-hz[j-1]), 0, 1); return (1-t)*((1-s)*hy[i-1, j-1]+s*hy[i-1, j])+t*((1-s)*hy[i, j-1]+s*hy[i, j])
 def zf(d, x): return ZD[d]+sheer(x)
+def hin(x, z): return np.where(A(x, float) < -126, np.minimum(half(x, z), half(x, A(z)-.5)), half(x, z))   # for inner parts: clear of the flat counter plating
 def bw(d, x): return np.minimum(half(x, zf(d, x)+.6), 14.1) if d in ('A', 'BOAT') else half(x, zf(d, x))
 # ---- styles: wall, dado, floor, ceiling, kind (p panelled, n plain, s bare steel, o outdoors)
 def st(w, dado, f, c, k): return dict(w=w, d=dado, f=f, c=c, k=k)
@@ -69,11 +70,12 @@ CH = {}
 def ch(r_or_x, deck, extra=''):
     x = r_or_x; k = f"{deck}_{int((x+140)//24):02d}{extra}"; return CH.setdefault(k, Mesh())
 def xs(a, b, step=2.4):                                                 # stations; close together at the round stern
+    if b > 98 or a < -108: step = min(step, .7)                         # hollow waterlines near the ends
     n = max(1, int(np.ceil((b-a)/step-1e-6))); x = np.linspace(a, b, n+1); return x if a > -128 else np.unique(np.concatenate([x[(x > -128) | (x == a) | (x == b)], hx[(hx > a+.02) & (hx < b-.02) & (hx < -127)]]))
 def slab(m, rc, zfun, mat, up, d, inset=.0):                           # horizontal patch following the sheer, clipped to the hull
-    x0, y0, x1, y1 = rc; x = xs(x0, x1); z = zfun(x); w = np.maximum(half(x, z)-inset, .02) if d not in ('A', 'BOAT') else bw(d, x)-inset*0
+    x0, y0, x1, y1 = rc; x = xs(x0, x1); z = zfun(x); w = np.maximum(hin(x, z)-inset, .02) if d not in ('A', 'BOAT') else bw(d, x)-inset*0
     a, b = np.clip(np.full_like(x, y0), -w, w), np.clip(np.full_like(x, y1), -w, w); L, H = np.stack([x, a, z], 1), np.stack([x, b, z], 1)
-    Q = np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1); keep = (b-a)[:-1]+(b-a)[1:] > .02; Q = Q[keep]; m.quads(Q if up else Q[:, ::-1], mat)
+    Q = np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1); keep = (b-a)[:-1]+(b-a)[1:] > (.02 if x0 > -126 else .1); Q = Q[keep]; m.quads(Q if up else Q[:, ::-1], mat)
 # ---- wall runs -------------------------------------------------------------------------------------------------------
 DOORS = collections.defaultdict(list)
 for i, e in enumerate(D['doors']): e['id'] = i; DOORS[e['a']].append(e); DOORS[e['b']].append(e)
@@ -129,7 +131,8 @@ def ports(r):
     if d == 'B' or t == 'promenade2': c = max(1, round(L/1.9)); s = (.36, .55, 0) if t != 'private_promenade' else (.55, .6, 0); v = 1.45
     else: c = max(1, round(L/(2.6 if t not in ('store', 'windlass', 'steering_gear', 'crew_dorm') else 4))); s = (.17, .17, 1) if d in 'EF' else (.2, .2, 1); v = 1.55
     if t in ('store',): return []
-    return [(r['x0']+(i+.5)*L/c, v, *s) for i in range(c)]
+    X = [r['x0']+(i+.5)*L/c for i in range(c)]; ok = lambda x: abs(half(x+.35, zf(d, x)+v)-half(x-.35, zf(d, x)+v)) < .42 and abs(half(x, zf(d, x)+v+.3)-half(x, zf(d, x)+v-.3)) < .5   # none where the plating turns away sharply
+    return [(x, v, *s) for x in X if ok(x)]
 def lining(m, r, sgn, top):                                            # inner face of the shell plating
     d = r['deck']; s = r['s']; P = ports(r); zb = lambda x: zf(d, x); y_in = (r['y1'] if sgn > 0 else -r['y0'])
     P = [p for p in P if half(p[0], zb(p[0])+p[1]) > 1.2]; ins = .24
@@ -138,8 +141,12 @@ def lining(m, r, sgn, top):                                            # inner f
     if zt < 90: vs = sorted({0., .92, *[P[0][1]+k*P[0][3]*1.3 for k in (-1, 1)]} if P else {0., .92})+[zt]
     vs = [v for v in vs if v <= zt+1e-6]
     if zt > 3.6: vs += list(np.arange(2.6, zt, 1.2))
-    f = lambda u, v: (u, sgn*np.maximum(half(u, zb(u)+v)-ins, .03), zb(u)+v)
-    holes_grid(us, vs, [(p[0], p[1], *p[2:]) for p in P], f, m, s['w'], flip=sgn < 0)
+    f = lambda u, v: (u, sgn*np.maximum(hin(u, zb(u)+v)-ins, .03), zb(u)+v)
+    if r['x0'] < -126:                                                 # round stern: finer grid, nothing on the centre line, a bulkhead where the room ends
+        us = us+[u for u in xs(r['x0'], r['x1']) if all(abs(u-p[0]) > p[2]*1.32 for p in P)]; g = Mesh(); holes_grid(us, sorted(vs), [(p[0], p[1], *p[2:]) for p in P], f, g, s['w'], flip=sgn < 0); p_, n_, u_, m_ = g.arrays(); k = np.abs(p_[..., 1]).max(1) > .05; m.tris(p_[k], s['w'], n_[k], u_[k])
+        if sgn > 0 and not any(q['x1'] > r['x0']-.3 and q['x0'] < r['x0']-.3 and q['deck'] == d for q in R):
+            v = np.linspace(0, zt, 9); w = np.maximum(hin(r['x0']+.02, zb(r['x0'])+v)-ins, 0); q = [np.stack([np.full(9, r['x0']+.02), e*w, float(zb(r['x0']))+v], 1) for e in (-1, 1)]; Q = np.stack([q[0][:-1], q[1][:-1], q[1][1:], q[0][1:]], 1); w.max() > .1 and m.quads(Q, s['w'])
+    else: holes_grid(us, vs, [(p[0], p[1], *p[2:]) for p in P], f, m, s['w'], flip=sgn < 0)
     for p in P:
         PORTS.append((p[0], p[1], p[2], p[3], p[4], d, sgn)); y = float(half(p[0], zb(p[0])+p[1])); zc = float(zb(p[0]))+p[1]; e = .05
         yaw = float(half(p[0]+e, zc)-half(p[0]-e, zc))/(2*e); fl = float(half(p[0], zc+e)-half(p[0], zc-e))/(2*e); nrm = norm([-yaw, 1, -fl]); tx = norm([1, yaw, 0]); tz = np.cross(tx, nrm); C = A([p[0], y, zc]); n = 20 if p[4] else 4; an = np.linspace(0, 2*np.pi, n+1)+(0 if p[4] else np.pi/4)
@@ -150,8 +157,8 @@ def lining(m, r, sgn, top):                                            # inner f
     if s['k'] == 's':
         for u in np.arange(r['x0']+.45, r['x1'], .9):
             if any(abs(u-p[0]) < p[2]+.12 for p in P): continue
-            v = np.linspace(0, zt, max(3, int(zt/1.2)+2)); yy = np.maximum(half(u, zb(u)+v)-ins, .05); z = float(zb(u))+v; q = lambda x, o: np.stack([np.full_like(v, x), sgn*(yy-o), z], 1)
-            for a, b in ((q(u, 0), q(u, .16)), (q(u-.05, .16), q(u+.05, .16))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); m.quads(np.concatenate([Q, Q[:, ::-1]]), s['w'])
+            v = np.linspace(0, zt, max(3, int(zt/1.2)+2) if u > -110 else 11); yy = np.maximum(hin(u, zb(u)+v)-ins, .05); z = float(zb(u))+v; q = lambda x, o: np.stack([np.full_like(v, x), sgn*(yy-o), z], 1)
+            for a, b in ((q(u, 0), q(u, .16)), (q(u-.05, .16), q(u+.05, .16))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1)[yy[:-1] > .3]; m.quads(np.concatenate([Q, Q[:, ::-1]]), s['w'])
     elif s['k'] in 'pn' and y_in > 1:
         for v, h, t in ((0, .14, .02), (.92, .06, .03)): 
             x = xs(r['x0'], r['x1'], 1.2); q = lambda o, dv: np.stack([x, sgn*np.maximum(half(x, zb(x)+v)-ins-o, .03), zb(x)+v+dv], 1)
@@ -196,7 +203,7 @@ def structure():
         if s['k'] in 'so' and cover and t not in VOID and ht < 9:
             for x in np.arange(r['x0']+.45, r['x1']-.1, .9):
                 if outdoor and not any(q[0] < x < q[2] for q, _ in cover): continue
-                z = float(fl(x))+ht; w = float(half(x, z))-.12 if d not in ('A', 'BOAT') else 14.0; a, b = max(r['y0'] if not r['hullP'] else -99, -w), min(r['y1'] if not r['hullS'] else 99, w)
+                z = float(fl(x))+ht; w = float(min(half(x+e, z-k) for e in (-.05, .05) for k in (0, .18)))-.1 if d not in ('A', 'BOAT') else 14.0; a, b = max(r['y0'] if not r['hullP'] else -99, -w), min(r['y1'] if not r['hullS'] else 99, w)
                 for a, b in [(p[1], p[3]) for p in rect_minus((x-.05, a, x+.05, b), CUT[ORDER[min(9, IDX[d]+1)]])]:
                     if b-a > .3: m.box((x-.006, a, z-.16), (x+.006, b, z), s['c'], '+z'); m.box((x-.045, a, z-.17), (x+.045, b, z-.158), s['c'])
         if s['k'] == 'p' and t not in ('corr',) and (r['x1']-r['x0']) > 5 and ht < 5:
@@ -257,10 +264,10 @@ def structure():
                             zz = float(fl(at)); c = at+n*T; y0b, y1b, y0t, y1t = u0, u1, u0, u1
                             if r['hullP'] and u0 <= lo+.03: y0b, y0t = -float(half(at, zz+za))+.01, -float(half(at, zz+zc))+.01
                             if r['hullS'] and u1 >= hi-.03: y1b, y1t = float(half(at, zz+za))-.01, float(half(at, zz+zc))-.01
-                            steps = np.linspace(za, zc, 1+max(1, int((zc-za)/1.5))) if zc-za > 3 else [za, zc]
+                            fine = (r['hullP'] or r['hullS']) and (zc-za > 3 or at < -110 and zc-za > .3); steps = np.linspace(za, zc, 1+max(1, int((zc-za)/(1.5 if at > -110 else .22)))) if fine else [za, zc]; hw = lambda z: float(half(at, z))-(.01 if at > -110 else .05)
                             for k0, k1 in zip(steps, steps[1:]):
                                 f = lambda v, a_, b_: a_+(b_-a_)*(v-za)/(zc-za)
-                                if zc-za > 3 and (r['hullP'] or r['hullS']): w0, w1 = float(half(at, zz+k0))-.01, float(half(at, zz+k1))-.01; Y = (-w0 if r['hullP'] and u0 <= lo+.03 else u0, w0 if r['hullS'] and u1 >= hi-.03 else u1, w1 if r['hullS'] and u1 >= hi-.03 else u1, -w1 if r['hullP'] and u0 <= lo+.03 else u0)
+                                if fine: w0, w1 = max(0, hw(zz+k0)), max(0, hw(zz+k1)); Y = (-w0 if r['hullP'] and u0 <= lo+.03 else u0, w0 if r['hullS'] and u1 >= hi-.03 else u1, w1 if r['hullS'] and u1 >= hi-.03 else u1, -w1 if r['hullP'] and u0 <= lo+.03 else u0)
                                 else: Y = (f(k0, y0b, y0t), f(k0, y1b, y1t), f(k1, y1b, y1t), f(k1, y0b, y0t))
                                 Q = [(c, Y[0], zz+k0), (c, Y[1], zz+k0), (c, Y[2], zz+k1), (c, Y[3], zz+k1)]; m.quads([Q if n > 0 else Q[::-1]], mt)
                         else: wallq(m, ax, at, n, u0, u1, lambda x: fl(x)+za, lambda x: fl(x)+zc, mt, T)
@@ -315,6 +322,8 @@ def shell():
                 mat = 'hull_side' if v1 <= C-.42+1e-6 else 'gold' if v1 <= C-.24+1e-6 else 'hull_side' if v1 <= C+1e-6 else 'hull_white'; g = Mesh()
                 holes_grid(us, [v0, v1], [(p[0], Z[sg[3]]+p[1], p[2], p[3], p[4]) for p in ps], lambda u, v: (f(u, v)[0], sgn*f(u, v)[1], f(u, v)[2]), g, mat, flip=sgn > 0, uv=lambda u, v: np.stack([u*sgn, -v], -1))
                 P, N, U, M = g.arrays(); k = np.abs(P[..., 1]).max(1) > 2e-3; m.tris(P[k], mat, N[k], U[k])
+    zz = np.arange(8., float(ZD['B']+sheer(-138.))-.02, .3); X_ = np.linspace(-141, -124, 681); tip = [X_[np.argmax(half(X_, z) > .02)] for z in zz]                     # plating lap on the centre line of the counter
+    for i in range(len(zz)-1): zc = float(ZD['C']+sheer(tip[i])); m.tube([(tip[i]-.02, 0, zz[i]), (tip[i+1]-.02, 0, zz[i+1])], .06, 'hull_white' if zz[i] > zc else 'hull_side', 8)
     x = np.arange(hx[0], hx[-1], 1.5); w = half(x, 0); L, H = np.stack([x, -w, w*0], 1), np.stack([x, w, w*0], 1); k = w[:-1]+w[1:] > .02; m.quads(np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1)[k][:, ::-1], 'hull_side')
     for a, b in ((a_(178), a_(127)), (a_(774), a_(735))):             # inside of the well-deck bulwarks
         for sgn in (-1, 1):

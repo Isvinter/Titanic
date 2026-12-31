@@ -142,5 +142,5 @@ def holes_grid(us, vs, holes, fmap, mesh, m, flip=False, seg=16, uv=None):
     if not len(Q): return
     e = 1e-3; f = lambda u, v: np.stack(fmap(u, v), -1); u, v = Q[..., 0], Q[..., 1]; P = f(u, v); N = norm(np.cross(f(u+e, v)-f(u-e, v), f(u, v+e)-f(u, v-e)))
     U = np.stack([u, -v], -1) if uv is None else uv(u, v)
-    if flip: P, N, U = P[:, ::-1], -N[:, ::-1], U[:, ::-1]
+    if flip: o = [0, 3, 2, 1]; P, N, U = P[:, o], -N[:, o], U[:, o]           # keeps the diagonal, so that mirrored halves meet on the centre line
     mesh.quads(P, m, N, U)

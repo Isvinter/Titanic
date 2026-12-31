@@ -183,6 +183,68 @@ def picture(i, w, h, fr='gilt', t=.07):                                # framed 
     return atlas(m, (.012, -w/2+k, k), (.012, w/2-k, k), (.012, w/2-k, h-k), (.012, -w/2+k, h-k), 'prints', (c+.004)/4, (r+.004)/4, (c+.996)/4, (r+.996)/4)
 import signs as SG
 def door_no(): m = Mesh(); m.lathe([(0, 0), (.03, 0), (.028, .004), (0, .005)], 'porcelain', n=16); o = Mesh(); o.add(m, roty(PI/2)); return o
+# ---- machinery of the ship's ends, gymnasium, squash court
+def slab(m, top, bot, mat):                                            # convex plate, faces turned outwards
+    t, b = A(top, float), A(bot, float); c = (t.mean(0)+b.mean(0))/2; n = len(t)
+    for q in [t, b]+[A([t[i], t[(i+1) % n], b[(i+1) % n], b[i]]) for i in range(n)]:
+        if len(q) == 3: q = A([q[0], q[1], (q[1]+q[2])/2, q[2]])
+        m.quad(*(q if np.dot(np.cross(q[2]-q[0], q[3]-q[1]), q.mean(0)-c) > 0 else q[::-1]), mat)
+def gear(m, c, r, w, n, mat='steel', ax='z', a0=0, a1=2*PI, r0=None):   # toothed wheel or sector
+    g = Mesh(); r0 = r-.09 if r0 is None else r0; full = a1-a0 > 6.2; A_ = np.linspace(a0, a1, 2*n+1); R = lambda i: r if i % 2 else r-.045
+    for i in range(2*n):
+        p = lambda a, q, z: (q*np.cos(a), q*np.sin(a), z); a, b = A_[i], A_[i+1]; q = R(i)
+        g.quads([[p(a, r0, w), p(a, q, w), p(b, q, w), p(b, r0, w)], [p(a, r0, 0), p(b, r0, 0), p(b, q, 0), p(a, q, 0)], [p(a, q, 0), p(b, q, 0), p(b, q, w), p(a, q, w)], [p(b, r0, 0), p(a, r0, 0), p(a, r0, w), p(b, r0, w)]], mat)
+        q2 = R(i+1); lo, hi = min(q, q2), max(q, q2); s = [p(b, lo, 0), p(b, hi, 0), p(b, hi, w), p(b, lo, w)]; g.quads([s if q > q2 else s[::-1]], mat)
+    if full:
+        for t in np.linspace(0, 2*PI, 6, endpoint=False): g.tube([(0, 0, w/2), (r0*np.cos(t), r0*np.sin(t), w/2)], w*.22, mat, 8)
+        g.cyl((0, 0, -.03), (0, 0, w+.03), .12*min(1.5, r/.5), mat, 18)
+    m.add(g, {'z': None, 'x': roty(PI/2), 'y': rotx(PI/2)}[ax], c)
+def steam_engine(m, x0, y0, n=3, s=1.):                                # small vertical engine, crankshaft along x
+    f = lambda x, y, z: (x0+x*s, y0+y*s, z*s); L_ = .62*n
+    rb(m, f(-.1, -.5, 0), f(L_+.1, .5, .22), 'steel_grey', .03); m.cyl(f(-.35, 0, .5), f(L_+.35, 0, .5), .055*s, 'steel', 14)
+    for i in range(n):
+        x = .31+i*.62; [m.tube([f(x-.2, y, .2), f(x-.16, y*.55, 1.15)], .035*s, 'steel_grey', 8) for y in (-.42, .42)]; [m.tube([f(x+.2, y, .2), f(x+.16, y*.55, 1.15)], .035*s, 'steel_grey', 8) for y in (-.42, .42)]
+        rb(m, f(x-.26, -.27, 1.13), f(x+.26, .27, 1.2), 'steel_grey', .01); m.lathe([(.2*s, 0), (.235*s, .03), (.235*s, .5*s), (.26*s, .52*s), (.26*s, .57*s), (.1*s, .62*s), (0, .62*s)], 'enamel_green', f(x, 0, 1.2), 24); a = i*2*PI/n; c = f(x, .13*np.cos(a), .5+.13*np.sin(a))
+        m.cyl((c[0]-.06*s, c[1], c[2]), (c[0]+.06*s, c[1], c[2]), .09*s, 'steel', 14); m.tube([c, f(x, 0, 1.05)], .03*s, 'steel', 8); m.cyl(f(x, 0, 1.0), f(x, 0, 1.22), .028*s, 'steel', 8); [m.cyl(f(x+dx, 0, .5), f(x+dx+.05, 0, .5), .19*s, 'steel_grey', 20) for dx in (-.14, .09)]
+    m.tube([f(-.15, .33, 1.55), f(L_/2, .36, 1.62), f(L_+.15, .33, 1.55)], .06*s, 'copper', 10); m.lathe([(0, 0), (.14*s, 0), (.02*s, .04*s)], 'brass', f(L_+.2, .33, 1.6), 12)
+def steering_engine():                                                 # quadrant on the rudder stock, two engines, spring buffers
+    m = Mesh(); m.cyl((0, 0, 0), (0, 0, 1.55), .34, 'steel', 28); m.lathe([(.36, 0), (.78, 0), (.78, .12), (.5, .2), (.46, .75), (.36, .8)], 'steel_grey', n=36); m.lathe([(.35, 0), (.55, 0), (.55, .38), (.35, .38)], 'steel_grey', (0, 0, .92), 32)
+    gear(m, (0, 0, 1.0), 3.3, .2, 34, 'steel', 'z', -.86, .86, 3.02)
+    for a in (-.84, -.42, 0, .42, .84): c, s = np.cos(a), np.sin(a); n = A([-s, c, 0]); d = A([c, s, 0]); P = [d*.5-n*.12, d*3.04-n*.08, d*3.04+n*.08, d*.5+n*.12]; slab(m, [(*p[:2], 1.17) for p in P], [(*p[:2], 1.03) for p in P], 'steel_grey')
+    for y in (-1.45, 1.45): gear(m, (3.36*np.cos(np.arcsin(y/3.6))+.02, y*1.02, .98), .33, .26, 12); m.cyl((3.36*np.cos(np.arcsin(y/3.6))+.02, y*1.02, 0), (3.36*np.cos(np.arcsin(y/3.6))+.02, y*1.02, 1.5), .07, 'steel', 14); steam_engine(m, 3.9, y*1.35, 3, .92)
+    for y in (-1, 1): m.tube([(.2, y*.62, 1.1), (1.1, y*2.4, 1.1)], .05, 'steel', 10); [m.lathe([(.08, 0), (.11, .02), (.11, .05), (.08, .07)], 'iron', (.55+i*.05, y*(1.32+i*.10), 1.03), 14) for i in range(6)]
+    [m.cyl((3.9, y, 1.9), (6.4, y, 1.9), .05, 'copper', 10) for y in (-.35, .35)]; o = Mesh(); o.add(m, None, (-2.9, 0, 0)); return o
+def capstan_gear(h=2.45):                                              # below the forecastle: engine, worm and spur wheels, shafts to the capstans and cable holders
+    m = Mesh(); rb(m, (-1.5, -2.7, 0), (1.3, 2.7, .16), 'steel_grey', .03)
+    for y in (-1.6, 1.6): m.cyl((-.3, y, .1), (-.3, y, h), .15, 'steel', 20); gear(m, (-.3, y, .62), 1.02, .24, 34, 'steel_grey'); m.lathe([(.16, 0), (.42, 0), (.36, .3), (.2, .42), (.16, .42)], 'steel_grey', (-.3, y, .16), 24); m.lathe([(.16, 0), (.4, .02), (.4, .14), (.16, .2)], 'steel_grey', (-.3, y, h-.24), 24); gear(m, (.86, y*.86, .60), .24, .28, 10); m.cyl((.86, y*.86, .16), (.86, y*.86, 1.1), .06, 'steel', 12)
+    steam_engine(m, -.95, 0, 3, .8); return m
+def chain_pipe(h=2.45):                                                # anchor cable from the deck down into the locker
+    m = Mesh(); m.lathe([(.26, 0), (.36, 0), (.36, .1), (.29, .18), (.26, .18)], 'steel_grey', n=24); m.lathe([(.26, 0), (.32, .1), (.36, .2), (.26, .2)], 'steel_grey', (0, 0, h-.2), 24)
+    for i, z in enumerate(np.arange(.02, h+.1, .27)):
+        t = np.linspace(0, 2*PI, 21)[:-1]; e = [(.10*np.cos(a), 0, .19*np.sin(a)) for a in t]; m.tube([(x, 0, z+w) if i % 2 else (0, x, z+w) for x, _, w in e], .038, 'iron', 8, closed=True)
+    return m
+def camel():                                                           # electric camel of the gymnasium: saddle on a rocking pedestal
+    m = Mesh(); rb(m, (-.62, -.36, 0), (.62, .36, .1), 'iron', .02); rb(m, (-.34, -.2, .1), (.34, .2, .52), 'mahogany', .03); m.lathe([(.12, 0), (.1, .05), (.08, .3), (.13, .4)], 'steel', (0, 0, .5), 18); cushion(m, (-.42, -.2, .88), (.42, .2, 1.12), 'leather_brown'); cushion(m, (-.5, -.17, 1.05), (-.3, .17, 1.42), 'leather_brown'); cushion(m, (.32, -.15, 1.05), (.5, .15, 1.34), 'leather_brown')
+    m.tube([(.40, -.22, 1.36), (.44, 0, 1.40), (.40, .22, 1.36)], .018, 'brass', 8); [m.tube([(.05, s*.19, 1.0), (.10, s*.28, .7), (.10, s*.28, .5)], .012, 'leather_brown', 6) for s in (-1, 1)]; [m.tube([(.04, s*.28, .49), (.10, s*.33, .46), (.16, s*.28, .49)], .010, 'steel', 6) for s in (-1, 1)]; m.lathe([(0, 0), (.05, 0), (.05, .03), (0, .04)], 'brass', (.36, 0, .52), 12); return m
+def punchball():
+    m = Mesh(); m.lathe([(0, 0), (.30, 0), (.30, .05), (.1, .11), (.05, .2), (0, .2)], 'iron', n=28); z = np.linspace(.18, .55, 60); m.tube([(.045*np.cos(i*.9), .045*np.sin(i*.9), h) for i, h in enumerate(z)], .008, 'steel', 6); m.cyl((0, 0, .5), (0, 0, 1.35), .014, 'steel', 10); t = np.linspace(-PI/2, PI/2, 13); m.lathe([(.15*np.cos(a), .19*np.sin(a)) for a in t], 'leather_red', (0, 0, 1.52), 24); m.lathe([(.152, 0), (.157, .01), (.152, .02)], 'leather_brown', (0, 0, 1.51), 24); return m
+def wallbars(w=.95, h=2.15): m = Mesh(); [rb(m, (0, s*w/2-.03, 0), (.1, s*w/2+.03, h), 'oak', .006) for s in (-1, 1)]; [m.cyl((.07, -w/2, z), (.07, w/2, z), .018, 'oak', 10, caps=False) for z in np.arange(.15, h-.05, .16)]; return m
+def pulleys():                                                         # weight and pulley machine against the wall
+    m = Mesh(); rb(m, (0, -.36, .05), (.04, .36, 2.05), 'mahogany', .008)
+    for y in (-.22, .22): m.cyl((.10, y, .12), (.10, y, 1.95), .010, 'steel', 8); [rb(m, (.05, y-.09, .22+i*.065), (.15, y+.09, .28+i*.065), 'iron', .006) for i in range(6)]; m.cyl((.10, y-.015, 1.86), (.10, y+.015, 1.86), .06, 'brass', 18); m.tube([(.16, y, 1.86), (.17, y, 1.3), (.19, y*.9, 1.02)], .006, 'rope', 6); m.cyl((.19, y*.9-.06, 1.0), (.19, y*.9+.06, 1.0), .014, 'oak', 10)
+    return m
+def racedial():                                                        # dial for the cycle race, red and blue hand
+    m = Mesh(); g = Mesh(); g.lathe([(0, .02), (.46, .02), (.46, .05), (.5, .055), (.52, .03), (.52, 0)], 'mahogany', n=48); g.lathe([(0, .022), (.45, .022)], 'china', n=48); [g.box((.36*np.cos(a)-.008, .36*np.sin(a)-.008, .022), (.36*np.cos(a)+.008, .36*np.sin(a)+.008, .026), 'black') for a in np.linspace(0, 2*PI, 44, endpoint=False)]
+    for a, c in ((.7, 'enamel_red'), (1.5, 'enamel_blue')): d = A([np.cos(a), np.sin(a), 0]); n = A([-d[1], d[0], 0]); slab(g, [d*.33+A([0, 0, .034]), -d*.06+n*.022+A([0, 0, .034]), -d*.06-n*.022+A([0, 0, .034])], [d*.33+A([0, 0, .029]), -d*.06+n*.022+A([0, 0, .029]), -d*.06-n*.022+A([0, 0, .029])], c)
+    g.lathe([(0, .03), (.03, .03), (.02, .045), (0, .05)], 'brass', n=14); m.add(g, roty(PI/2)); return m
+def courtlines(w=5.6, h=2.0):                                          # squash: service line, tin and side lines on the front wall
+    m = Mesh(); [m.box((0, a, z), (.006, b, z+t), c) for a, b, z, t, c in ((-w/2, w/2, .48, .05, 'enamel_red'), (-w/2, w/2, 1.72, .05, 'enamel_red'))]; m.box((0, -w/2, 0), (.012, w/2, .48), 'steel_grey'); return m
+def courtfloor(l=9.4, w=5.6): m = Mesh(); m.box((-l*.1, -w/2, 0), (-l*.1+.05, w/2, .004), 'enamel_red'); m.box((-l/2, -.025, 0), (-l*.1, .025, .004), 'enamel_red'); [m.box((-l*.1-1.6, s*w/2-(1.6 if s > 0 else 0), 0), (-l*.1-1.55, s*w/2+(0 if s > 0 else 1.6), .004), 'enamel_red') for s in (-1, 1)]; [m.box((-l*.1-1.6, s*(w/2-1.6)-.025, 0), (-l*.1, s*(w/2-1.6)+.025, .004), 'enamel_red') for s in (-1, 1)]; return m
+def pool_water(l=9.1, w=4.3): m = Mesh(); m.quad((-l/2, -w/2, .79), (l/2, -w/2, .79), (l/2, w/2, .79), (-l/2, w/2, .79), 'pool_water'); return m   # own piece: casts no shadow
+def rackets():
+    m = Mesh(); rb(m, (0, -.35, .0), (.03, .35, .08), 'oak', .006)
+    for y in (-.2, 0, .2): t = np.linspace(0, 2*PI, 25)[:-1]; m.tube([(.045, y+.10*np.cos(a), -.05+.13*np.sin(a)) for a in t], .008, 'oak', 6, closed=True); [m.tube([(.045, y+u, -.05-.12*np.sqrt(max(0, 1-(u/.1)**2))), (.045, y+u, -.05+.12*np.sqrt(max(0, 1-(u/.1)**2)))], .0012, 'china', 4) for u in np.linspace(-.08, .08, 7)]; m.cyl((.045, y, -.18), (.045, y, -.55), .012, 'leather_brown', 8)
+    return m
 L = lambda f, *a, **k: (lambda: f(*a, **k))
 # name: builder, mass kg (0 = fixed), volume m3, footprint (depth, width), collides
 LIB = dict(jug=(jug, 2.6, .0035, (.38, .38), 1), carafe=(carafe, .9, .0009, (.16, .3), 1), table_lamp=(table_lamp, 1.6, .0008, (.3, .3), 1), books=(books, 1.7, .0045, (.2, .24), 1), books2=(L(books, 2, 7), .8, .002, (.2, .24), 1), letters=(letters, .5, .0008, (.35, .5), 0), flowers=(flowers, .9, .0012, (.25, .25), 1), tea_tray=(tea_tray, 2.2, .0012, (.4, .56), 1), bottle=(bottle, 1.2, .0011, (.08, .08), 1), cooler=(cooler, 3.5, .003, (.22, .22), 1), glasses=(glasses, .4, .0002, (.2, .26), 1), ashtray=(ashtray, .5, .0002, (.14, .14), 1), cards=(cards, 0, 0, (.6, .6), 0), frame=(frame, .4, .0004, (.14, .14), 1), plates=(plates, 5, .0025, (.26, .26), 1), cups=(cups, 2, .0015, (.28, .38), 1),
@@ -192,6 +254,8 @@ LIB = dict(jug=(jug, 2.6, .0035, (.38, .38), 1), carafe=(carafe, .9, .0009, (.16
     fire_buckets=(fire_buckets, 0, 0, (.32, 1.3), 0), hose=(hose, 0, 0, (.24, .74), 0), lifebuoy=(lifebuoy, 2.5, .03, (.12, .8), 0), sea_chest=(sea_chest, 26, .15, (.54, .98), 1), lantern=(lantern, 1.4, .003, (.18, .18), 1), mess=(mess, 0, 0, (.6, 1.5), 0), laundry=(laundry, 9, .1, (.85, .72), 1), linen_stack=(linen_stack, 6, .05, (.36, .5), 1), broom=(broom, 0, 0, (.4, .36), 0),
     gauges=(gauges, 0, 0, (.1, 1.4), 0), valve=(valve, 0, 0, (.44, .44), 1), workbench=(workbench, 0, 0, (.82, 2.25), 1), fire_irons=(fire_irons, 0, 0, (.18, 1.0), 0), oilcan=(oilcan, 1.1, .001, (.28, .14), 1), lathe=(lathe_, 0, 0, (.6, 2.45), 1), condenser=(condenser, 0, 0, (5.1, 2.95), 1), evaporator=(evaporator, 0, 0, (1.1, 1.0), 1),
     rope_coil=(rope_coil, 24, .03, (.85, .7), 1), locker=(locker, 0, 0, (.74, 1.7), 1), mushroom=(mushroom, 0, 0, (.62, .62), 1), bell=(bell, 0, 0, (.42, .72), 1), fairlead=(fairlead, 0, 0, (.34, 1.22), 1), deck_lamp=(deck_lamp, 0, 0, (.3, .25), 0), quoits=(quoits, 0, 0, (.8, .8), 0), panel_floor=(lambda: M_(lambda m: rb(m, (-3, -3, -.05), (3, 3, 0), 'oak')), 0, 0, (6, 6), 0), door_no=(door_no, 0, 0, (.02, .06), 0))
+LIB.update(steering_engine=(steering_engine, 0, 0, (7.4, 5.0), 1), capstan_gear=(capstan_gear, 0, 0, (3.0, 5.5), 1), chain_pipe=(chain_pipe, 0, 0, (.75, .75), 1), camel=(camel, 0, 0, (1.3, .75), 1), punchball=(punchball, 0, 0, (.62, .62), 1), wallbars=(wallbars, 0, 0, (.12, 1.02), 1), pulleys=(pulleys, 0, 0, (.25, .74), 1),
+    racedial=(racedial, 0, 0, (.08, 1.05), 0), courtlines=(courtlines, 0, 0, (.03, 5.7), 0), courtfloor=(courtfloor, 0, 0, (9.4, 5.7), 0), rackets=(rackets, 0, 0, (.08, .72), 0), pool_water=(pool_water, 0, 0, (9.1, 4.3), 0))
 LIB.update({'sg_'+k: (L(sign, i), 0, 0, (.03, .52), 0) for i, k in enumerate(SG.SIGNS)}); LIB.update({f'pic{i}': (L(picture, i, *((.62, .82) if i in SG.TALL else (1.5, .62, 'oak', .05) if i in SG.WIDE else (1.0, .76))), 0, 0, (.06, 1.52 if i in SG.WIDE else 1.02 if i not in SG.TALL else .64), 0) for i in range(16)})
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
