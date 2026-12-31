@@ -1,12 +1,13 @@
 # Stand
 ## Was läuft
-- **Rumpf, Raumplan**: 1320 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 31 700 Gegenständen aus 450 Arten, dazu Emailleschilder, Bilder, Deckspläne und Bleiglasfenster. Friseursalon, Funkraum mit Löschfunkensender und Magnetdetektor, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
+- **Rumpf, Raumplan**: 1320 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 31 500 Gegenständen aus 480 Arten, dazu Emailleschilder, Bilder, Deckspläne und Bleiglasfenster. Friseursalon, Funkraum mit Löschfunkensender und Magnetdetektor, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
 - **Kollision**: Fahrdynamik und Kontakt mit dem Eis ergeben die Leckflächen je Abteilung. Ein anderer Ruderbefehl ergibt andere Schäden, auch einen Fehlschuss oder Frontalstoß.
 - **Flutung**: 83 Knoten im Kern, darunter Verteilung auf Räume durch Türen, Ritzen, Treppen. Türen klemmen ab 0,35 m Druckunterschied.
 - **Untergang**: Bruch nach 155 min, Heck fort nach 159 min (Vorgabe 160 ± 10 %). Schlagseite erst 3,5 Grad nach Steuerbord, ab Minute 60 nach Backbord bis 7 Grad. Das Heck sackt nach dem Bruch zurück, richtet sich auf und legt sich dabei bis 50 Grad nach Backbord; der Bug gleitet aufrecht und schräg in die Tiefe.
 - **Schornsteine**: stürzen, wenn das Wasser den Fuß erreicht, der Rumpf daneben reißt oder die Neigung zu groß wird, in Richtung der Schwerkraft; sie können den Spieler erschlagen.
 - **Einrichtung**: Starrkörper mit Auftrieb; rutscht ab etwa 20 Grad, Holz schwimmt auf. Lose Möbel haben gestufte Kollisionskörper, damit Dinge auf Sitzflächen liegen bleiben.
-- **Möbel und Hausrat**: Sofas, Sessel und Stühle mit Knopfheftung, Keder und Ziernägeln; Betten mit Laken, Kissen und Decke, gemacht oder verlassen; Tischdecken mit Faltenwurf, Bücherschränke, Flaschen, beschriftete Koffer, Kisten und Postsäcke. Häufige Dinge kommen in mehreren Ausführungen vor (`VAR` in `Tools/furnish.py`). Stiefel, Mäntel, Putto und Uhrenfiguren entstehen aus Abstandsfunktionen (`Tools/sculpt.py`).
+- **Möbel und Hausrat**: Sofas, Sessel und Stühle mit Knopfheftung, Keder und Ziernägeln; Betten mit Laken, Kissen und Decke, gemacht oder verlassen; Tischdecken mit Faltenwurf, Bücherschränke, Flaschen, beschriftete Koffer, Kisten und Postsäcke. Schränke, Waschtische und Schreibtische sind aus Brettern, Füllungen und Profilen gebaut (`Tools/cabinet.py`), Waschbecken, Wannen, Heizöfen, Bänke, Kamine und Klaviere in `Tools/fittings.py`, Brücke, Küchen, Turnraum und Hospital in `Tools/workplaces.py`. Häufige Dinge kommen in mehreren Ausführungen vor (`VAR` in `Tools/furnish.py`). Stiefel, Mäntel, Putto und Uhrenfiguren entstehen aus Abstandsfunktionen (`Tools/sculpt.py`).
+- **Gedrucktes**: Bordzeitung, Speisekarten vom 14. April, Briefe, Funktelegramme mit Eiswarnungen, Logbuch, Kalender, Noten, Zifferblatt des Maschinentelegrafen und Kompassrose sind lesbar (`Tools/gen_papers.py`). Speisekarten und Eiswarnungen folgen den historischen Texten, Zeitung und Briefe sind erfunden.
 - **Stahl und Planken**: genietete Schotten und verlegte Decksplanken mit eigenen Texturen; Rettungsboote in Klinkerbauweise mit Namen.
 - **Maschinen**: Kurbeln, Pleuel, Kreuzköpfe, Schieber, Wellen und Dynamos laufen mit der Drehzahl, die die Brücke befiehlt; die genauen Befehle jener Nacht sind umstritten.
 - **Muster**: Linoleum, Teppiche, Tapeten, Seide und Stuckdecken sind eigene Entwürfe im Stil der Zeit (`Tools/gen_pat.py`), keine Kopien der Originale.
@@ -31,7 +32,7 @@
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
 
-**Nicht geprüft:** Kein Mensch hat bisher einen Durchgang gespielt. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige samt Hinweisen (Tür, Leiter, Boot) ist nur auf Testbildern geprüft; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
+**Nicht geprüft:** Einen ganzen Durchgang hat noch niemand gespielt; ein erster kurzer Spieltest führte zu den Korrekturen an Treppen und Leitern. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige samt Hinweisen (Tür, Leiter, Boot) ist nur auf Testbildern geprüft; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
 
 ## Bekannte Schwächen
 - Trimm zwischen Minute 100 und 145 um 0,5 bis 2,5 Grad unter den Zeugenwerten; beim Bruch 11,6 statt etwa 14 bis 17 Grad.

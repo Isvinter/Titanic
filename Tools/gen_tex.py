@@ -14,7 +14,6 @@ N = 2048
 W, H = 9., 3.6; y, x = np.mgrid[0:N, 0:N]; X, Y = x/N*W, y/N*H; sx, sy = W/N, H/N
 h = np.where((Y % 3.6) < 1.8, .014, 0.); h = gf(h, (1.2, 0), mode='wrap')
 for yo, xo in ((0, 0.), (1.8, 4.5)): h += np.where((abs(((X-xo+W/2) % W)-W/2) < .11) & ((Y-yo) % 3.6 < 1.8), .008, 0)
-def riv(cx, cy): dx, dy = abs(((X-cx+W/2) % W)-W/2), abs(((Y-cy+H/2) % H)-H/2); i = (dx < .03) & (dy < .03); h[i] += .006*np.sqrt(np.clip(1-(dx[i]**2+dy[i]**2)/.018**2, 0, 1))
 P = [(px, yr) for yr in (.05, .13, 1.67, 1.75, 1.85, 1.93, 3.47, 3.55) for px in np.arange(.045, W, .09)]+[(xo+o, yo+q) for yo, xo in ((0, 0.), (1.8, 4.5)) for o in (-.07, .07) for q in np.arange(.2, 1.65, .09)]
 for cx, cy in P:
     i0, i1, j0, j1 = int((cy-.03)/sy), int((cy+.03)/sy)+2, int((cx-.03)/sx), int((cx+.03)/sx)+2; ii, jj = np.arange(i0, i1) % N, np.arange(j0, j1) % N; yy, xx = np.meshgrid(np.arange(i0, i1)*sy-cy, np.arange(j0, j1)*sx-cx, indexing='ij'); h[np.ix_(ii, jj)] += .006*np.sqrt(np.clip(1-(xx**2+yy**2)/.018**2, 0, 1))

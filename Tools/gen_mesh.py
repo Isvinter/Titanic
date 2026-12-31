@@ -35,8 +35,6 @@ R = D['rooms']; BY = collections.defaultdict(list)
 CAB1 = [S1, S1, S1]+[st(f'paper_{n}', 'panel_white', f, 'ceil_white', 'p') for n, f in (('rose', 'axm_rose'), ('green', 'carpet_green'), ('blue', 'carpet_blue'), ('gold', 'axm_red'))]
 SUITE = [st('damask_red', 'mahogany', 'axm_red', 'ceil_orn', 'p'), st('damask_green', 'oak', 'axm_green', 'strapwork', 'p'), st('damask_gold', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('oak', 'oak', 'axm_green', 'strapwork', 'p'), st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('paper_blue', 'panel_white', 'carpet_blue', 'ceil_white', 'p'), st('walnut', 'walnut', 'axm_red', 'ceil_white', 'p')]
 for r in R: BY[r['deck']].append(r); r['s'] = CAB1[r['id']*5 % len(CAB1)] if r['type'] == 'cab1' else {**S2, 'f': ('lino_red', 'lino_green', 'lino_red', 'lino_blue')[r['id']*7 % 4]} if r['type'] == 'cab2' else SUITE[r['id']*3 % len(SUITE)] if r['type'] == 'suite' else STY.get(r['type']) or CORR.get(r['deck'], SC)
-def zone(d, x):                                                        # 3rd-class corridors at the ends use the plain style
-    return None
 for r in R:
     if r['type'] == 'corr':
         near = [q for q in BY[r['deck']] if q['type'] not in ('corr',) and q['type'] not in SOLID and abs((q['x0']+q['x1'])/2-(r['x0']+r['x1'])/2) < (q['x1']-q['x0']+r['x1']-r['x0'])/2 and min(abs(q['y0']-r['y1']), abs(q['y1']-r['y0'])) < .1]

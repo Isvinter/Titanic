@@ -12,8 +12,6 @@ def L(d, *r, n=9): return dict(d=d, r=r, n=n)                     # strip filled
 DECKS = {k: [] for k in ORDER}
 def S(deck, x0, x1, *strips): DECKS[deck].append((x0, x1, strips))
 def full(deck, x0, x1, t): S(deck, x0, x1, (-H, H, t))
-def sym(o, c, mid, od, mt, ot2=None):                             # outer strips, corridors o..c on both sides, middle
-    return [(-H, -o, od), (-o, -c, 'corr'), *mid, (c, o, 'corr'), (c + o - c, H, ot2 or od)]
 # ---- boat deck
 dk = lambda h, *m: [(-H, -h, 'deck'), *m, (h, H, 'deck')]
 full('BOAT', 185, 200, 'bridge'); S('BOAT', 200, 221, *dk(15, (-15, 15, L(None, (200, 211, 'wheelhouse'))), *[(a, b, L(None, (211, 221, t))) for a, b, t in ((-15, -5, 'chart_room'), (-5, 5, 'navigating_room'), (5, 15, 'officer'))]))

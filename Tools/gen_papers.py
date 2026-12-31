@@ -85,7 +85,21 @@ def calendar(w, h):
     return I
 def log(w, h):
     I = paper(w, h, (230, 220, 194), .02); d = ImageDraw.Draw(I); mid(d, 20, 'LOG BOOK', font('bold', 26), w); [d.line((20, 70+30*i, w-20, 70+30*i), (120, 130, 170), 1) for i in range(27)]; [d.line((x, 56, x, h-20), (170, 60, 60), 1) for x in (80, 160, 240)]; f = font('hand', 24); [d.text((26, 74+30*i), f'{(i % 12)+1}     {21.5+.25*(i % 5):.1f}    S 86 W    {("Calm, clear", "Smooth sea", "Fine", "Temp. falling", "Ice reported")[int(r.integers(5))]}', font=f, fill=(34, 36, 74)) for i in range(26)]; return I
-F = dict(news=news, menu1=menu1, menu3=menu3, letter1=lambda w, h: letter(w, h, 0), letter2=lambda w, h: letter(w, h, 1), tele=tele, telegram2=lambda w, h: tele(w, h, True), music=music, envelope=envelope, postcard=postcard, ship=postcard, calendar=calendar, log=log, **{f'sil{k}': (lambda w, h, k=k: sil(w, h, k)) for k in range(4)})
+def orders(w, h):                                                      # enamel dial of the engine telegraph
+    S = 2; I = Image.new('RGB', (w*S, h*S), (238, 236, 228)); d = ImageDraw.Draw(I); c = w*S/2; R = c*.97; B = (24, 24, 26); L = ['FULL', 'HALF', 'SLOW', 'DEAD SLOW', 'STAND BY', 'STOP', 'FINISHED', 'DEAD SLOW', 'SLOW', 'HALF', 'FULL']; n = len(L); sp = 300; st = sp/n
+    for k in range(n+1): a = np.radians(-90-sp/2+k*st); d.line((c+R*.40*np.cos(a), c+R*.40*np.sin(a), c+R*np.cos(a), c+R*np.sin(a)), B, 5)
+    d.ellipse((c-R, c-R, c+R, c+R), outline=B, width=7); d.ellipse((c-R*.40, c-R*.40, c+R*.40, c+R*.40), outline=B, width=5)
+    for k, t in enumerate(L):
+        a = -sp/2+(k+.5)*st; W_ = t.split(' '); T = Image.new('L', (220, 150), 0); q = ImageDraw.Draw(T); f = font('sans', 38 if max(map(len, W_)) < 6 else 24); [mid(q, 75+(i-len(W_)/2)*42, x, f, 220, 255) for i, x in enumerate(W_)]; T = T.rotate(-a, expand=True, resample=3); x, y = c+R*.74*np.sin(np.radians(a)), c-R*.74*np.cos(np.radians(a)); I.paste((170, 24, 26) if t in ('STOP', 'FINISHED', 'STAND BY') else B, (int(x-T.width/2), int(y-T.height/2)), T)
+    mid(d, c+R*.06, 'ASTERN    AHEAD', font('sans', 26), w*S, B); mid(d, c-R*.20, 'ENGINES', font('bold', 34), w*S, (170, 24, 26)); mid(d, c+R*.60, 'LIVERPOOL', font('rom', 28), w*S, B); return I.resize((w, h), 1)
+def card(w, h):                                                        # compass card with thirty-two points
+    S = 2; I = Image.new('RGB', (w*S, h*S), (236, 232, 218)); d = ImageDraw.Draw(I); c = w*S/2; R = c*.97; B = (24, 24, 26); P = lambda r, a: (c+r*np.sin(np.radians(a)), c-r*np.cos(np.radians(a))); d.ellipse((c-R, c-R, c+R, c+R), outline=B, width=6); d.ellipse((c-R*.90, c-R*.90, c+R*.90, c+R*.90), outline=B, width=3)
+    for a in range(0, 360, 1): d.line((*P(R*(.945 if a % 5 else .92), a), *P(R, a)), B, 2 if a % 5 else 4)
+    for k in range(32):
+        a = k*11.25; L = .62 if k % 8 == 0 else .52 if k % 4 == 0 else .40 if k % 2 == 0 else .28; [d.polygon([P(0, 0), P(R*.10, a+s*(22 if k % 4 == 0 else 11)), P(R*L, a)], fill=B if s > 0 else (150, 120, 60) if k % 4 else (236, 232, 218), outline=B) for s in (-1, 1)] if k % 2 == 0 else d.line((*P(R*.3, a), *P(R*.6, a)), B, 2)
+    for k, t in enumerate(('N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW')): T = Image.new('L', (150, 110), 0); q = ImageDraw.Draw(T); mid(q, 10, t, font('bold', 72 if k % 2 == 0 else 50), 150, 255); T = T.rotate(-k*45, expand=True, resample=3); x, y = P(R*.76, k*45); I.paste(B, (int(x-T.width/2), int(y-T.height/2)), T)
+    return I.resize((w, h), 1)
+F = dict(orders=orders, card=card, news=news, menu1=menu1, menu3=menu3, letter1=lambda w, h: letter(w, h, 0), letter2=lambda w, h: letter(w, h, 1), tele=tele, telegram2=lambda w, h: tele(w, h, True), music=music, envelope=envelope, postcard=postcard, ship=postcard, calendar=calendar, log=log, **{f'sil{k}': (lambda w, h, k=k: sil(w, h, k)) for k in range(4)})
 S = Image.new('RGB', (W, H), (226, 216, 190))
 for n, (a, b, c, e) in RECT.items(): S.paste(F[n](c-a, e-b), (a, b))
 S.save(O/'papers.png'); print('papers', len(RECT))

@@ -18,7 +18,6 @@ for i, (k, t) in enumerate(SG.SIGNS.items()):
     x, y = (i % 4)*W, (i//4)*H; blue = k in ('first', 'bridge', 'crew', 'engineers', 'wtd', 'smoking'); bg, fg = ((24, 34, 66), (232, 228, 214)) if blue else ((229, 226, 213), (22, 22, 26)); d.rectangle((x, y, x+W, y+H), fill=bg); d.rounded_rectangle((x+12, y+11, x+W-13, y+H-12), 9, outline=fg, width=3); fit(d, (x+30, y, x+W-30, y+H), t, 52, fg)
 S.save(O/'signs.png')
 # ---- pictures
-def field(h, w, *s): return sum(gf(q.standard_normal((h, w)), k)/a for k, a in s)
 def n1(a): return (a-a.mean())/a.std()
 def lerp(a, b, t): return np.asarray(a, float)*(1-t[..., None])+np.asarray(b, float)*t[..., None]
 def brush(a, k=9, warm=1):                                             # varnished oil: strokes, slight craquelure, warm glaze

@@ -33,19 +33,6 @@ def wicker_chair():
     m.grid(G, 'wicker', flip=True); m.grid(np.array(G)*[.95, .95, 1], 'wicker'); m.disc((0, 0, .4), .32, 'wicker'); m.disc((0, 0, .36), .32, 'wicker', up=-1); cushion(m, (-.24, -.25, .39), (.25, .25, .47), 'linen'); m.tube(A(G[3]), .02, 'wicker', 6); m.tube([(.0+.3*np.cos(t), .3*np.sin(t), .02) for t in np.linspace(0, 2*PI, 25)], .018, 'wicker', 6, closed=True); 
     for t in (-.5, .5): m.tube([(.29*np.cos(t), .31*np.sin(t), .0), (.29*np.cos(t), .31*np.sin(t), .4)], .018, 'wicker', 6)
     return m
-def table(l=1.6, w=.8, h=.74, top='oak', cloth=False, turned=True):
-    m = Mesh(); legs(m, w, l, h-.05, .035, top, .07, turned); rb(m, (-l/2+.05, -w/2+.05, h-.12), (l/2-.05, w/2-.05, h-.03), top); rb(m, (-l/2, -w/2, h-.032), (l/2, w/2, h), top)
-    if cloth:
-        rb(m, (-l/2-.004, -w/2-.004, h), (l/2+.004, w/2+.004, h+.004), 'linen', .002)
-        for s in (-1, 1): m.box((-l/2-.006, min(s*(w/2+.004), s*(w/2+.01)), h-.28), (l/2+.006, max(s*(w/2+.004), s*(w/2+.01)), h), 'linen'); m.box((min(s*(l/2+.004), s*(l/2+.01)), -w/2, h-.28), (max(s*(l/2+.004), s*(l/2+.01)), w/2, h), 'linen')
-    return m
-def place_setting(m, x, y, z, f):                                      # f: direction towards the diner (+1/-1 in y)
-    for d, w in ((-.16, .012), (.16, .009), (.185, .010)): m.box((x+d-w/2, y-.09, z), (x+d+w/2, y+.10, z+.004), 'steel')
-def dining_table(l=1.9, w=.95):
-    m = table(l, w, .74, 'oak', True)
-    for x in np.linspace(-l/2+.35, l/2-.35, 3 if l > 1.8 else 2):
-        for s in (-1, 1): place_setting(m, x, s*(w/2-.17), .745, s)
-    return m
 def bed_brass(w=1.0, l=2.0, made=True, bl='blanket', quilt=None, sd=1):
     from bedding import bedding
     m = Mesh(); H = 1.25
@@ -89,10 +76,6 @@ def bookcase(w=1.4, h=2.1, wood='mahogany', sd=5):                    # cupboard
 def column(h=2.6, mat='panel_white', r=.13):
     m = Mesh(); m.lathe([(0, 0), (r*1.5, 0), (r*1.5, .12), (r*1.25, .15), (r*1.1, .2), (r, .24), (r*.92, h-.3), (r*1.05, h-.28), (r*.95, h-.24), (r*1.3, h-.1), (r*1.6, h-.08), (r*1.6, h)], mat, n=24); m.lathe([(r*1.0, 0), (r*1.12, .02), (r*1.0, .04)], 'gilt', (0, 0, h-.27), 24); return m
 def pillar(h=2.3): m = Mesh(); m.cyl((0, 0, 0), (0, 0, h), .07, 'steel_white', 14); m.lathe([(.13, 0), (.13, .02), (.07, .06)], 'steel_white', n=14); m.lathe([(.07, -.06), (.13, -.02), (.13, 0)], 'steel_white', (0, 0, h), 14); return m
-def suitcase():
-    m = Mesh(); rb(m, (-.10, -.32, 0), (.10, .32, .42), 'leather_red', .02)
-    for y in (-.18, .18): m.box((-.103, y-.02, -.002), (.103, y+.02, .422), 'walnut')
-    m.tube([(0, -.08, .42), (0, -.07, .46), (0, .07, .46), (0, .08, .42)], .011, 'walnut', 8); return m
 def trunk():
     m = Mesh(); rb(m, (-.27, -.48, 0), (.27, .48, .56), 'canvas', .015)
     for y in (-.47, -.16, .16, .47): m.box((-.278, y-.025, -.004), (.278, y+.025, .566), 'oak')
@@ -119,18 +102,6 @@ def sack(mat='canvas', sd=1, lying=False):                             # full ma
     m.grid(G, mat, closed=True); m.tube([(.05+sag_+.046*np.cos(t), .042*np.sin(t), .733) for sag_ in (.02,) for t in np.linspace(0, 2*PI, 13)[:-1]], .008, 'rope', 6, closed=True)
     if lying: o = Mesh(); o.add(m, roty(PI/2*.94), (-.4, 0, .245)); return o
     return m
-def vest():
-    m = Mesh()
-    for s in (-1, 1):
-        for y in (-.15, 0, .15): cushion(m, (min(s*.12, s*.2), y-.07, 0), (max(s*.12, s*.2), y+.07, .28), 'canvas', n=6); cushion(m, (min(s*.12, s*.2), y-.07, .27), (max(s*.12, s*.2), y+.07, .5), 'canvas', n=6)
-    for y in (-.17, .17): m.box((-.18, y-.03, .49), (.18, y+.03, .51), 'canvas')
-    m.box((-.215, -.22, .2), (.215, .22, .23), 'linen', '+x-x') ; return m
-def range_(w=2.6):                                                     # coal range of the galley
-    m = Mesh(); rb(m, (-.6, -w/2, .08), (.6, w/2, .84), 'iron'); rb(m, (-.64, -w/2-.03, .84), (.64, w/2+.03, .88), 'steel'); n = round(w/.65)
-    for i in range(n):
-        for s in (-1, 1): a = -w/2+w*(i+.5)/n; rb(m, (min(s*.6, s*.625), a-.25, .2), (max(s*.6, s*.625), a+.25, .72), 'iron', .01); m.cyl((s*.66, a-.17, .66), (s*.66, a+.17, .66), .012, 'steel', 8); m.lathe([(0, .0), (.15, 0), (.15, .008), (0, .01)], 'iron', (s*.3, a, .88), 20)
-        if i % 2 == 0: m.lathe([(0, 0), (.15, 0), (.155, .24), (.165, .245), (.15, .25), (.14, .02), (0, .02)], 'copper', (.28, -w/2+w*(i+.5)/n, .89), 20)
-    m.tube([(-.62, -w/2, 1.0), (-.62, w/2, 1.0)], .016, 'brass', 8); m.tube([(.68, -w/2, .95), (.68, w/2, .95)], .016, 'brass', 8); return m
 def tin(m, x, y, z, r, h, mat, band): m.lathe([(0, 0), (r, 0), (r*1.03, .004), (r, .008), (r, h*.16)], mat, (x, y, z), 14); m.lathe([(r*1.004, h*.16), (r*1.004, h*.84)], band, (x, y, z), 14); m.lathe([(r, h*.84), (r, h-.006), (r*1.03, h-.003), (r*.97, h), (r*.94, h-.006), (0, h-.006)], mat, (x, y, z), 14)
 def shelf(w=1.6, goods=True, sd=0):
     from library import flask, KINDS; import labels as LB
@@ -173,27 +144,6 @@ def lump(sd=1, s=.1):
     q = np.random.default_rng(sd); P = q.normal(size=(14, 3)); P = P/np.linalg.norm(P, axis=1, keepdims=True)*q.uniform(.7, 1, (14, 1))*[1, .8, .7]*s; from scipy.spatial import ConvexHull; h = ConvexHull(P); m = Mesh(); z0 = P[:, 2].min(); T = P[h.simplices]; n = np.cross(T[:, 1]-T[:, 0], T[:, 2]-T[:, 0]); f = (n*T.mean(1)).sum(1) < 0; T[f] = T[f][:, ::-1]; m.tris(T-[0, 0, z0], 'coal'); return m
 def pile(w=2., d=1.2, h=.8, sd=2):
     q = np.random.default_rng(sd); n = 60; x, y = np.meshgrid(np.linspace(-1, 1, n), np.linspace(-1, 1, n)); r = np.clip(1-np.hypot(x, y), 0, 1); from scipy.ndimage import gaussian_filter as gf; z = h*(r**.8)+gf(q.random((n, n)), 1.1)*.35*np.clip(r*5, 0, 1)-.08; m = Mesh(); P = np.stack([x*d, y*w/2, z], -1); Q = np.stack([P[:-1, :-1], P[:-1, 1:], P[1:, 1:], P[1:, :-1]], 2).reshape(-1, 4, 3); m.quads(Q, 'coal'); return m
-def gymbike():
-    m = Mesh(); rb(m, (-.6, -.25, 0), (.6, .25, .08), 'iron'); a = np.linspace(0, 2*PI, 33); m.tube([(.35+.3*np.cos(t), 0, .42+.3*np.sin(t)) for t in a], .018, 'steel', 8, closed=True); m.tube([(-.25, 0, .08), (-.2, 0, .85)], .025, 'iron', 8); m.tube([(.35, 0, .42), (-.05, 0, .35), (.25, 0, 1.0)], .022, 'iron', 8); cushion(m, (-.34, -.11, .84), (-.04, .11, .93), 'leather_red'); m.tube([(.15, -.25, 1.05), (.25, 0, 1.0), (.15, .25, 1.05)], .016, 'steel', 8); m.tube([(-.05, -.15, .2), (-.05, 0, .35), (-.05, .15, .5)], .014, 'steel', 8); return m
-def gymhorse(): m = Mesh(); rb(m, (-.5, -.3, 0), (.5, .3, .1), 'iron'); m.cyl((0, 0, .1), (0, 0, .75), .07, 'steel', 12); cushion(m, (-.45, -.2, .72), (.45, .2, 1.08), 'hide_dark'); m.tube([(.3, -.2, 1.02), (.36, 0, 1.3), (.3, .2, 1.02)], .016, 'steel', 8); return m
-def rower(): m = Mesh(); [rb(m, (-1.1, y-.03, .08), (1.1, y+.03, .14), 'oak') for y in (-.18, .18)]; rb(m, (-.2, -.2, .2), (.15, .2, .28), 'hide_dark'); [m.tube([(.4, s*.35, .3), (-.3, s*.6, .55), (-.5, s*.2, .6)], .018, 'oak', 8) for s in (-1, 1)]; rb(m, (.8, -.25, 0), (1.1, .25, .5), 'iron'); return m
-def telegraph():                                                       # engine telegraph: enamel dial with the order sectors on both sides, lever, chain tube
-    m = Mesh(); m.lathe([(.20, 0), (.20, .02), (.185, .035), (.10, .07), (.075, .12), (.062, .30), (.062, .82), (.075, .86), (.095, .90), (.10, .98), (.07, 1.02)], 'brass', n=28); m.cyl((0, -.075, 1.2), (0, .075, 1.2), .215, 'brass', 40); [m.lathe([(.062, 0), (.07, .012), (.062, .024)], 'brass', (0, 0, z), 24) for z in (.36, .72)]
-    for s in (-1, 1):
-        rim = Mesh(); rim.lathe([(.235, -.012), (.24, .0), (.235, .014), (.215, .018), (.205, .006)], 'brass', n=44); f = Mesh(); f.disc((0, 0, .004), .207, 'china', 44)
-        for k in range(10):                                            # sectors: ahead red-black, astern black, stop
-            t = PI/2+(k-4.5)*PI*2/11.5; c, q = np.cos(t), np.sin(t); f.quads([[(.075*c+.0012*q, .075*q-.0012*c, .0052), (.200*c+.0012*q, .200*q-.0012*c, .0052), (.200*c-.0012*q, .200*q+.0012*c, .0052), (.075*c-.0012*q, .075*q+.0012*c, .0052)]], 'black')
-        for k in range(9):                                             # lettering in the sectors, two lines each
-            t = PI/2+(k-4)*PI*2/11.5; c, q = np.cos(t), np.sin(t)
-            for ra, wd in ((.176, .036), (.158, .026)):
-                for e in np.arange(-wd, wd, .0125): f.quads([[(ra*c-(e+.009)*q-.005*c, ra*q+(e+.009)*c-.005*q, .0053), (ra*c-(e+.009)*q+.005*c, ra*q+(e+.009)*c+.005*q, .0053), (ra*c-e*q+.005*c, ra*q+e*c+.005*q, .0053), (ra*c-e*q-.005*c, ra*q+e*c-.005*q, .0053)]], 'enamel_red' if k == 4 else 'black')
-        f.disc((0, 0, .006), .070, 'enamel_red' if s > 0 else 'enamel_blue', 28); f.lathe([(.030, .004), (.028, .02), (0, .026)], 'brass', n=18); f.tube([(0, 0, .018), (-.10, .135, .012)], [.008, .004], 'black', 6); rim.add(f); m.add(rim, rotx(-s*PI/2) @ (rotz(PI) if s > 0 else np.eye(3)), (0, s*.078, 1.2))
-    m.tube([(.02, -.115, 1.2), (.05, -.115, 1.44), (.06, -.09, 1.49), (.06, .09, 1.49), (.05, .115, 1.44), (.02, .115, 1.2)], .011, 'brass', 8); m.cyl((.06, -.075, 1.49), (.06, .075, 1.49), .017, 'mahogany', 12); return m
-def wheel():
-    m = Mesh(); m.lathe([(.22, 0), (.22, .05), (.13, .12), (.12, .95), (.16, 1.0), (.15, 1.12), (0, 1.15)], 'brass', (-.25, 0, 0), 24); a = np.linspace(0, 2*PI, 49); c = A([.08, 0, 1.0]); m.cyl((-.2, 0, 1), (.12, 0, 1), .05, 'brass', 16); m.tube([c+[0, .45*np.cos(t), .45*np.sin(t)] for t in a], .028, 'teak', 10, closed=True)
-    for t in np.linspace(0, 2*PI, 8, endpoint=False): d = A([0, np.cos(t), np.sin(t)]); m.tube([c, c+d*.25, c+d*.45, c+d*.52, c+d*.62], [.016, .02, .016, .013, .02], 'teak', 8)
-    return m
-def binnacle(): m = Mesh(); m.lathe([(.25, 0), (.25, .05), (.18, .12), (.17, .85), (.22, .95), (.22, 1.05), (.2, 1.2), (.12, 1.32), (0, 1.36)], 'mahogany', n=24); m.lathe([(.225, 0), (.235, .04), (.225, .08)], 'brass', (0, 0, .97), 24); [m.lathe([(0, -.1), (.07, -.07), (.1, 0), (.07, .07), (0, .1)], 'hull_side' if s > 0 else 'iron', (0, s*.32, 1.0), 16) for s in (-1, 1)]; return m
 def marconi():
     m = Mesh(); rb(m, (-.4, -.9, .72), (.4, .9, .76), 'mahogany'); legs(m, 1.8, .8, .72, .03, 'mahogany', turned=False); rb(m, (-.35, -.8, .76), (-.05, -.3, 1.15), 'mahogany'); [m.lathe([(0, 0), (.06, 0), (.06, .2), (.03, .24), (0, .24)], 'copper', (-.2, y, 1.15), 16) for y in (-.7, -.55, -.4)]; rb(m, (-.35, -.2, .76), (-.08, .3, .98), 'oak'); m.cyl((-.2, -.15, 1.04), (-.2, .25, 1.04), .06, 'copper', 20); rb(m, (.05, .1, .76), (.2, .22, .78), 'mahogany'); m.tube([(.05, .16, .80), (.2, .16, .80)], .008, 'brass', 6); m.lathe([(0, 0), (.02, .004), (0, .02)], 'black', (.21, .16, .8), 10); rb(m, (.1, -.3, .762), (.32, -.05, .768), 'paper'); [m.tube([(.1+.04*np.cos(t), .55+.08*np.sin(t)*s, .8+.03*np.cos(t)) for t in np.linspace(0, 2*PI, 17)], .012, 'black', 8, closed=True) for s in (1,)]; rb(m, (-.42, .4, 1.2), (-.38, .85, 1.7), 'marble_dark'); [m.disc((-.375, y, 1.5), .07, 'china', 20, 1, 0) for y in (.52, .72)]; return m
 def post_rack(w=2.0): m = Mesh(); m.box((-.2, -w/2, .7), (-.18, w/2, 2.0), 'pine'); [m.box((-.2, y-.008, .7), (.15, y+.008, 2.0), 'pine') for y in np.linspace(-w/2, w/2, 11)]; [m.box((-.2, -w/2, z-.008), (.15, w/2, z+.008), 'pine') for z in np.linspace(.7, 2.0, 7)]; rb(m, (-.2, -w/2, .66), (.4, w/2, .7), 'pine'); [m.box((x, y-.03, 0), (x+.05, y+.03, .66), 'pine') for x in (-.18, .3) for y in (-w/2+.05, w/2-.05)]; return m
@@ -230,18 +180,11 @@ def pool(l=9.1, w=4.3, h=.95):
     for i in range(4): rb(m, (-l/2-t-.3*(4-i), -.7, -.2), (-l/2-t-.3*(3-i), .7, .22*(i+1)), 'marble', .01)
     return m
 def coldpipes(w=2.0): m = Mesh(); [m.cyl((0, -w/2, z), (0, w/2, z), .02, 'paint_white', 8, caps=False) for z in np.arange(.3, 2.1, .11)]; [m.box((-.03, y-.02, .2), (.03, y+.02, 2.1), 'paint_white') for y in (-w/2+.05, w/2-.05)]; return m
-def renault():                                                         # Carter's crated Renault town car, simplified coachwork
-    m = Mesh(); 
-    for x in (-1.45, 1.45):
-        for s in (-1, 1):
-            c = A([x, s*.68, .42]); a = np.linspace(0, 2*PI, 33); m.tube([c+[.40*np.cos(t), 0, .40*np.sin(t)] for t in a], .05, 'black', 10, closed=True); m.tube([c+[.33*np.cos(t), 0, .33*np.sin(t)] for t in a], .022, 'oak', 8, closed=True); [m.tube([c, c+[.33*np.cos(t), 0, .33*np.sin(t)]], .014, 'oak', 6) for t in np.linspace(0, 2*PI, 12, endpoint=False)]; m.cyl(c-[0, .06, 0], c+[0, .06, 0], .07, 'brass', 14)
-            b = np.linspace(.1, PI-.1, 14); G = [[(x+.5*np.cos(t), s*(.68+d), .42+.5*np.sin(t)) for t in b] for d in (-.12, .12)]; m.grid(G, 'black'); m.grid(G, 'black', flip=True)
-    rb(m, (-1.9, -.45, .45), (1.9, .45, .58), 'black', .03); rb(m, (.75, -.42, .55), (1.75, .42, 1.12), 'blanket_red', .14); rb(m, (.62, -.5, .55), (.80, .5, 1.25), 'brass', .04); rb(m, (-1.6, -.62, .55), (-.35, .62, 1.05), 'blanket_red', .05); rb(m, (-1.62, -.62, 1.05), (-.35, .62, 1.95), 'port_in', .05); rb(m, (-1.68, -.66, 1.93), (.45, .66, 2.0), 'black', .03); cushion(m, (-.25, -.5, .7), (.25, .5, .95), 'leather_green'); [m.lathe([(0, -.05), (.1, -.03), (.12, .04), (0, .05)], 'brass', (1.85, s*.4, .85), 16) for s in (-1, 1)]; a = np.linspace(0, 2*PI, 25); m.tube([(.45+.1*np.sin(t), .2+.19*np.cos(t), 1.18+.17*np.sin(t)) for t in a], .014, 'oak', 8, closed=True); return m
 # name -> (factory, mass kg or 0 = fixed, displaced volume m3, footprint depth x width, collides)
 LIB = dict(wicker=(wicker_chair, 5, .02, (.72, .72), 1),
     bed_brass=(lambda: bed_brass(quilt='curtain_red'), 0, 0, (2.05, 1.05), 1), bed_brass2=(lambda: bed_brass(made=False, sd=2), 0, 0, (2.05, 1.05), 1), bed_brass3=(lambda: bed_brass(made=False, quilt='curtain_green', sd=5), 0, 0, (2.05, 1.05), 1), bed_single=(lambda: bed_brass(.8, 1.95, True, 'blanket_red'), 0, 0, (2.0, .85), 1), bed_single2=(lambda: bed_brass(.8, 1.95, False, 'blanket_red', None, 3), 0, 0, (2.0, .85), 1),
     berth2=(berth, 0, 0, (1.97, .78), 1), berth3=(lambda: berth(made=(False, True), sd=2), 0, 0, (1.97, .78), 1), berth4=(lambda: berth(made=(False, False), sd=3), 0, 0, (1.97, .78), 1), berth_box=(lambda: berth(up=False), 0, 0, (1.97, .78), 1), berth_box2=(lambda: berth(up=False, made=(False,), sd=4), 0, 0, (1.97, .78), 1), bunk=(bunk_iron, 0, 0, (1.92, .74), 1), bunk2=(lambda: bunk_iron(made=(False, True), sd=2), 0, 0, (1.92, .74), 1), bunk3=(lambda: bunk_iron(made=(False, False), sd=3), 0, 0, (1.92, .74), 1), bunk4=(lambda: bunk_iron(made=(True, False), sd=4), 0, 0, (1.92, .74), 1), bookcase=(bookcase, 0, 0, (.45, 1.5), 1), bookcase2=(lambda: bookcase(sd=8), 0, 0, (.45, 1.5), 1), bookcase3=(lambda: bookcase(sd=13), 0, 0, (.45, 1.5), 1), column=(column, 0, 0, (.42, .42), 1), column_oak=(lambda: column(mat='oak'), 0, 0, (.42, .42), 1), pillar=(pillar, 0, 0, (.26, .26), 1), trunk=(trunk, 45, .28, (.58, 1.0), 1), crate=(crate, 60, .40, (.85, .85), 1), crate_big=(lambda: crate(1.3), 220, 1.7, (1.4, 1.4), 1), barrel=(barrel, 60, .22, (.7, .7), 1), sack=(sack, 22, .06, (.60, .52), 1), sack2=(lambda: sack(sd=5), 19, .06, (.60, .52), 1), sack3=(lambda: sack(sd=9, lying=True), 21, .06, (.86, .56), 1), bucket=(bucket, 2.2, .0014, (.3, .3), 1), shovel=(shovel, 3, .002, (.3, 1.4), 1), barrow=(barrow, 38, .006, (1.9, .8), 1), coal1=(lambda: lump(1, .11), 2.6, .002, (.2, .2), 1), coal2=(lambda: lump(2, .08), 1.2, .0009, (.16, .16), 1), coal3=(lambda: lump(5, .15), 5, .0038, (.3, .3), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
-    range=(range_, 0, 0, (1.4, 2.7), 1), shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), gymbike=(gymbike, 0, 0, (1.3, .6), 1), gymhorse=(gymhorse, 0, 0, (1.1, .7), 1), rower=(rower, 0, 0, (2.3, 1.3), 1), telegraph=(telegraph, 0, 0, (.5, .5), 1), wheel=(wheel, 0, 0, (.8, 1.2), 1), binnacle=(binnacle, 0, 0, (.6, .9), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), hooks=(hooks, 0, 0, (.1, 1.), 0), boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), )
+    shelf=(shelf, 0, 0, (.42, 1.65), 1), shelf2=(lambda: shelf(sd=1), 0, 0, (.42, 1.65), 1), shelf3=(lambda: shelf(sd=2), 0, 0, (.42, 1.65), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), hooks=(hooks, 0, 0, (.1, 1.), 0), boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), )
 def write(lib):
     import pathlib, sys
     O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; O.mkdir(parents=True, exist_ok=True); mats = set(); tot = 0
