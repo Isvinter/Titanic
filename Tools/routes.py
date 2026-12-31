@@ -13,7 +13,7 @@ P = []                                            # portals: (room a, point a, r
 wl = D.parent/'build/walk.log'; BLOCK = {int(m) for m in re.findall(r'TITANIC door (\d+) .*blocked', wl.read_text(errors='ignore'))} if wl.exists() else set()   # doors the walk test found impassable
 for i, d in enumerate(L['doors']):
     if i not in BLOCK: P.append((d['a'], (d['x'], d['y']), d['b'], (d['x'], d['y']), 1, True))
-for o in L['openings']: P.append((o['a'], (o['x'], o['y']), o['b'], (o['x'], o['y']), 0, False))
+for o in (o for o in L['openings'] if R[o['a']]['deck'] == R[o['b']]['deck']): P.append((o['a'], (o['x'], o['y']), o['b'], (o['x'], o['y']), 0, False))
 for s in L['stairs']:
     w = s['way']; n = sum(((a[0]-b[0])**2+(a[1]-b[1])**2)**.5 for a, b in zip(w, w[1:])); P.append((s['a'], tuple(w[0]), s['b'], tuple(w[-1]), 1.6*n, False))
 lost = 0
