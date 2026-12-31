@@ -10,7 +10,7 @@ def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     t = [r3(x), r3(y), r3(z), r3(yaw % 360), r3(pitch), r3(roll), r3(s)]
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
     AT[n].append(t)
-VAR = dict(vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
+VAR = dict(bookcase=('bookcase', 'bookcase2', 'bookcase3'), books=('books', 'books3'), books2=('books2', 'books4'), bottle=('bottle', 'bottle3', 'bottle2', 'bottle4', 'bottle5'), vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
 BASE = {v: k for k, V in VAR.items() for v in V}
 def variant(n, x, y): V = VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
 @functools.lru_cache(None)
@@ -54,7 +54,7 @@ class Room:
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
         if not s.log: return False
-        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = top(m, round(dx, 3), round(dy, 3))
+        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = top(m, round(dx, 3), round(dy, 3)); n = variant(n, x, y)
         put(n, x, y, t[2]+h+dz, (t[3] if len(t) > 3 else 0)+yaw+jitter*s.q.uniform(-1, 1)); s.kids.setdefault(id(t), []).append((n, AT[n][-1])); return True
     def drop(s, e):
         n, t, b, _ = e; AT[n].remove(t); s.log.remove(e); s.occ.remove(b); [AT[m].remove(k) for m, k in s.kids.pop(id(t), [])]
