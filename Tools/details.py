@@ -107,7 +107,7 @@ def settee3(): m = Mesh(); [rb(m, (-.30+.075*i, -.95, .41), (-.235+.075*i, .95, 
 def fern(R=.42, h=.95, sd=2, pot='bronze', kentia=False):              # jardiniere or tub with arching fronds
     m = Mesh(); r = q_(sd); m.lathe([(0, 0), (.13, 0), (.15, .03), (.17, .22), (.19, .30), (.175, .30), (.155, .26), (0, .255)] if kentia else [(0, 0), (.15, 0), (.13, .03), (.045, .07), (.035, .45), (.06, .52), (.16, .60), (.18, .74), (.165, .74), (.14, .70), (0, .70)], pot, n=24); z0 = .26 if kentia else .70; N = 15 if kentia else 26
     for i in range(N):
-        a = i*2.4+r.uniform(-.2, .2); t = (i+.5)/N; d = A([np.cos(a), np.sin(a), 0]); L = R*(1.0+.35*r.random())*(.65+.5*t); H = (h*(1.15-.55*t) if kentia else .32*(1.2-t)); u = np.linspace(0, 1, 13); P = [A([0, 0, z0])+d*(L*(k**1.25))+A([0, 0, H*(1.9*k-1.25*k*k) if kentia else H*(2.1*k-2.4*k*k)]) for k in u]; m.tube(P, [.007*(1-.7*k) if kentia else .0035 for k in u], 'leaf', 5, caps=False); S = np.cross(d, [0, 0, 1.]); Q = []
+        a = i*2.4+r.uniform(-.2, .2); t = (i+.5)/N; d = A([np.cos(a), np.sin(a), 0]); L = R*(1.0+.35*r.random())*(.65+.5*t)*(.74 if kentia else 1); H = (h*(1.15-.55*t) if kentia else .32*(1.2-t)); u = np.linspace(0, 1, 13); P = [A([0, 0, z0])+d*(L*(k**1.25))+A([0, 0, H*(1.9*k-1.25*k*k) if kentia else H*(2.1*k-2.4*k*k)]) for k in u]; m.tube(P, [.007*(1-.7*k) if kentia else .0035 for k in u], 'leaf', 5, caps=False); S = np.cross(d, [0, 0, 1.]); Q = []
         for j in range(2 if not kentia else 4, 13):
             for s in (-1, 1):
                 for o in ((0, .5) if kentia else (0, .33, .66)):

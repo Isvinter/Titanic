@@ -258,7 +258,10 @@ def simnode(r, names):
     if best is None and d == 'G': best = next((n for n, a, b in names if n.endswith('_L') and a <= x <= b), None)
     return best
 if __name__ == '__main__':
-    R = build(); D = doors(R); g_, c_ = (next(r for r in R if r['type'] == t) for t in ('squash_gallery', 'squash_court')); D.append(dict(a=g_['id'], b=c_['id'], deck='F', axis='x', x=163, y=0, w=19., kind='open', bulkhead=None)); T, bad = stairs(R); err = list(bad); area = 0
+    R = build(); D = doors(R); g_, c_ = (next(r for r in R if r['type'] == t) for t in ('squash_gallery', 'squash_court')); D.append(dict(a=g_['id'], b=c_['id'], deck='F', axis='x', x=163, y=0, w=19., kind='open', bulkhead=None)); TY = {r['id']: r['type'] for r in R}
+    for e in D:                                                        # the outer way from the bridge to the boats passes clear of the foremost davits
+        if {TY[e['a']], TY[e['b']]} == {'bridge', 'deck'} and abs(e['y']) > 34: e['y'] = float(np.sign(e['y'])*31.)
+    T, bad = stairs(R); err = list(bad); area = 0
     for i, a in enumerate(R):
         for b in R[i+1:]:
             if a['deck'] == b['deck'] and min(a['x1'], b['x1'])-max(a['x0'], b['x0']) > .1 and min(a['y1'], b['y1'])-max(a['y0'], b['y0']) > .1: err.append(f"overlap {a['deck']} {a['type']}/{b['type']} at {a['x0']:.0f}")

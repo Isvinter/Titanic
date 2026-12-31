@@ -50,7 +50,8 @@ void ATitanicShip::BuildStructure()
 	for (const TSharedPtr<FJsonValue>& J : Sim->Level->GetArrayField(TEXT("meshes")))
 		if (UStaticMesh* M = Mesh(J->AsString()))
 		{
-			UStaticMeshComponent* C = AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity, !J->AsString().EndsWith(TEXT("_tread")));
+			UStaticMeshComponent* C = AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity, !J->AsString().EndsWith(TEXT("_tread")) && !J->AsString().EndsWith(TEXT("_pipe")) && !J->AsString().EndsWith(TEXT("_tear")));
+			if (J->AsString().EndsWith(TEXT("_tear"))) { C->SetVisibility(false); Torn.Add(C); }                      // only once the ship has broken
 			if (J->AsString().EndsWith(TEXT("_ramp"))) { C->SetVisibility(false); C->SetVisibleInRayTracing(false); }   // walking surfaces over the steps
 		}
 }
@@ -356,5 +357,5 @@ void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
 	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); TickEngines(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
-	if (Sim->IsBroken()) SyncParts();
+	if (Sim->IsBroken()) SyncParts(); if (Torn.Num() && Torn[0]->IsVisible() != Sim->IsBroken()) for (UStaticMeshComponent* C : Torn) C->SetVisibility(Sim->IsBroken());
 }

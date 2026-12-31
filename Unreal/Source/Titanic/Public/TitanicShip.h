@@ -35,6 +35,7 @@ private:
 	struct FLamp { FVector Pos; float Lumen; FLinearColor Color; float Radius; int32 Room, PartIdx; };
 	struct FBoat { UStaticMeshComponent* C; int32 No; FVector P; double Side, T; int32 PartIdx; FVector Foot[2]; UStaticMeshComponent* Arm[2], *Fall[2], *Block[2]; TArray<UStaticMeshComponent*> Crowd, Oars; TArray<FVector> Lock; int32 Aboard = 0; bool bOpen = false; double Hang = 0; };
 	UStaticMesh* Mesh(const FString& Name); UStaticMeshComponent* AddMesh(UStaticMesh*, int32 PartIdx, const FTransform&, bool bCollide = true);
+	UPROPERTY() TArray<UStaticMeshComponent*> Torn;            // ragged plating at the break
 	void BuildStructure(); void BuildDoors(); void BuildProps(); void BuildLamps(); void BuildBoats(); bool Watched(const FVector& P, double Near) const; void TickBoats(); void AddEngine(const FTransform& T, int32 PartIdx); void TickEngines(float Dt);
 	void TickDoors(float Dt); void TickLoose(float Dt); void TickLamps(float Dt); void TickWater(float Dt); void ApplyGravity();
 	FVector ViewPoint() const;

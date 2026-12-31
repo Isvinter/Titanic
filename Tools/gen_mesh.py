@@ -163,6 +163,8 @@ def lining(m, r, sgn, top):                                            # inner f
         cir = lambda rx, rz, dep: (C+nrm*dep+(rx*np.cos(an)*(1 if p[4] else 2**.5))[:, None]*tx+(rz*np.sin(an)*(1 if p[4] else 2**.5))[:, None]*tz)*A([1, sgn, 1])
         rings = [cir(p[2], p[3], .012), cir(p[2]*1.18, p[3]*1.18, .012), cir(p[2]*1.18, p[3]*1.18, -.01)]; band = lambda a, b, mt, fp: m.quads(np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1)[:, ::-1 if (sgn < 0) != fp else 1], mt)
         band(cir(p[2], p[3], .012), cir(p[2], p[3], -ins-.02), 'trim_white', False); band(cir(p[2], p[3], .012), cir(p[2]*1.15, p[3]*1.15, .0), 'steel_white' if d in 'BC' else 'hull_black', True); band(cir(p[2], p[3], -ins-.03), cir(p[2]*1.22, p[3]*1.22, -ins-.01), 'brass' if p[4] else 'oak', False)
+        if not p[4]:
+            q3 = lambda u, v, dep: (C+nrm*dep+u*p[2]*tx+v*p[3]*tz)*A([1, sgn, 1]); [m.tube([q3(*u, -.085), q3(*v, -.085)], .014, 'oak', 6, caps=False) for u, v in (((0, -1), (0, 1)), ((-1, .38), (1, .38)))]
         for dep, mt, fp in ((-.06, 'port_out', 1), (-.075, 'port_in', 0)): g = cir(p[2], p[3], dep); c = g[:-1].mean(0); m.tris([[c, g[k], g[k+1]][::1 if (sgn < 0) == bool(fp) else -1] for k in range(n)], mt)
     if s['k'] == 's':
         for u in np.arange(r['x0']+.45, r['x1'], .9):
@@ -192,7 +194,7 @@ def structure():
             if d in ('BOAT',) or t == 'hatch':
                 h = HOUSE.get(t, .9); top = column(r)[2] if t == 'hatch' else None
                 if t == 'hatch' and top and d != 'C': continue
-                vault(m, rect(r), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d, lo='A' if t == 'roof' else 'x')
+                x0, y0, x1, y1 = rect(r); e = T+.015; vault(m, (x0-e, y0-e, x1+e, y1+e), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d, lo='A' if t == 'roof' else 'x')
             continue
         cover, bare, first = column(r); outdoor = t in OUT
         # floor and ceiling
@@ -205,7 +207,7 @@ def structure():
             for p in rect_minus(q, CUT[e] if IDX[e] == IDX[d]+1 or t in VOID or r['ceil'] == e else []): vault(m, p, lambda x: zf(e, x)-CEIL, s['c'], False, d, .1, d if e == 'BOAT' else 'x')
         house = 2.42 if d == 'BOAT' else float(ZD[ORDER[min(IDX[d]+1, 9)]]-ZD[d])-CEIL
         if not outdoor:
-            for q in bare: vault(m, q, lambda x: fl(x)+house, s['c'], False, d, .1, d); vault(m, q, lambda x: fl(x)+house+.2, 'roof', True, d, 0., d)
+            for q in bare: vault(m, q, lambda x: fl(x)+house, s['c'], False, d, .1, d); vault(m, (q[0]-T-.015, q[1]-T-.015, q[2]+T+.015, q[3]+T+.015), lambda x: fl(x)+house+.2, 'roof', True, d, 0., d)
         ht = hsm if hsm < 90 else house; top = ht+.05
         if t in VOID or t.endswith(('engine_room', 'turbine_room')): top = ht = float(ZD[first]-ZD[d]) if first else ht
         r['ht'] = ht; ar = lambda Q: sum((q[2]-q[0])*(min(q[3], 14)-max(q[1], -14)) for q in Q); r['open'] = ar(bare) > ar([q for q, _ in cover])
@@ -294,12 +296,45 @@ def structure():
                         for i in range(k):
                             u = cur+(i+.5)*(o[0]-cur)/k; z0 = float(zb(u))+1.0; c = at+n*T
                             for dz0, dz1, du, th, mt in ((0, 1.0, .42, .03, 'teak'), (.06, .94, .36, .034, 'port_out')): vbox(m, ax, c, n, u, 2*du, z0+dz0, z0+dz1, th, mt)
+                            for w_, a_, b_, th in ((.030, .06, .94, .045), (.72, .635, .66, .045), (.98, -.05, .0, .075), (.92, 1.0, 1.05, .05)): vbox(m, ax, c, n, u, w_, z0+a_, z0+b_, th, 'teak')
+                            for e_ in (-.19, .19): vbox(m, ax, c, n, u+e_, .018, z0+.66, z0+.94, .042, 'teak')
                     if o[2] < 90 and o[1]-o[0] > .1 and not outdoor and s['k'] in 'pn': strip(m, ax, at+n*T, n, o[0], o[1], lambda x: zb(x)+min(H, ht)-.12, .12, .05, 'trim_white' if s['w'].startswith(('panel', 'steel', 'tile')) or (s['w'].startswith(('paper', 'damask')) and s['d'] == 'panel_white') else s['d'] if s['w'].startswith('damask') else s['w'])   # cornice runs on over doors
                     if o[2] == -1: face(o[0], o[1], 0, 1.0); face(o[0], o[1], 1.95, H)      # window between wheelhouse and bridge
                     if o[3] is not None and o[2] < 90: face(o[0], o[1], o[2], H)
                     cur = max(cur, o[1])
                 if q is None and not outdoor:                          # outer skin of a deckhouse without a deck beside it
                     zt = H+.25; wallq(m, ax, at, -n, a, b, *((float(fl(at))-CEIL, float(fl(at))+zt) if ax == 'x' else (lambda x: fl(x)-CEIL, lambda x: fl(x)+zt)), 'steel_white', .02)
+def corners():                                                          # posts that close the hollow of the walls at outward corners
+    n_ = 0
+    for r in R:
+        d = r['deck']; t = r['type']
+        if t in OUT: continue
+        for cx, sx in ((r['x0'], -1), (r['x1'], 1)):
+            for cy, sy in ((r['y0'], -1), (r['y1'], 1)):
+                if (sy < 0 and r['hullP']) or (sy > 0 and r['hullS']): continue
+                at = lambda x, y: next((q for q in BY[d] if q['x0'] < x < q['x1'] and (q['y0'] < y or q['hullP']) and (y < q['y1'] or q['hullS'])), None); e = .03
+                a, b, c = at(cx+sx*e, cy-sy*e), at(cx-sx*e, cy+sy*e), at(cx+sx*e, cy+sy*e)     # beside in x, beside in y, diagonal
+                if a is None or b is None or c is None or a is r or b is r: continue
+                def joined(p, q):
+                    if p is q or (p['type'] in OUT and q['type'] in OUT): return True
+                    return any(o['kind'] == 'open' and q['id'] in (o['a'], o['b']) and (abs(o['y']-cy) < o['w']/2+.06 and abs(o['x']-cx) < .06 if o['axis'] == 'x' else abs(o['x']-cx) < o['w']/2+.06 and abs(o['y']-cy) < .06) for o in DOORS[p['id']])
+                if not (joined(a, c) and joined(c, b)): continue
+                out = c['type'] in OUT; s = c['s']
+                if not out: continue                                     # passages: jambs below
+                H = (HOUSE.get(t, .9 if t == 'hatch' else 2.62) if d == 'BOAT' or t == 'hatch' else c.get('ht', 2.4)+.05) if out else c.get('ht', 2.4)+.05; z = float(zf(d, cx)); m = ch(cx, d); P = lambda z0, z1, mt, f=0.: m.box((cx-T-f, cy-T-f, z+z0), (cx+T+f, cy+T+f, z+z1), mt)
+                if out: P(-.02, H, 'coaming' if t == 'hatch' else 'steel_white')
+                else: P(-.02, .92, s['d'] if s['k'] in 'pn' else s['w']); P(.92, H, s['w']); s['k'] in 'pn' and P(-.02, .14, 'trim_white', .012)
+                n_ += 1
+    for e in D['doors']:                                                  # reveals of the open passages
+        if e['kind'] != 'open': continue
+        a, b = R[e['a']], R[e['b']]; x_ = e['axis'] == 'x'; at, mid, w = (e['x'], e['y'], e['w']) if x_ else (e['y'], e['x'], e['w']); k = ('y0', 'y1', 'hullP', 'hullS') if x_ else ('x0', 'x1', None, None); m = ch((a['x0']+a['x1'])/2, e['deck']); s = a['s'] if a['type'] not in OUT else b['s']; H = min(q.get('ht', 2.4) for q in (a, b))+.05
+        if a['type'] in OUT and b['type'] in OUT: continue
+        for u, sg, kk, hl in ((mid-w/2, -1, k[0], k[2]), (mid+w/2, 1, k[1], k[3])):
+            if hl and (a[hl] or b[hl]) and abs(u) > float(half(at if x_ else mid, float(zf(e['deck'], at if x_ else mid))+1.))-.4: continue
+            near = [q[kk] for q in (a, b) if abs(q[kk]-u) < .1]; lo, hi = (near[0]-T, near[0]+T) if near else sorted((u, u+sg*.012)); z = float(zf(e['deck'], at if x_ else u))
+            for z0, z1, mt in ((-.02, .92, s['d'] if s['k'] in 'pn' else s['w']), (.92, H, s['w'])): m.box(*(((at-T, lo, z+z0), (at+T, hi, z+z1)) if x_ else ((lo, at-T, z+z0), (hi, at+T, z+z1))), mt)
+            n_ += 1
+    return n_
 def doors():
     res = []
     for e in D['doors']:
@@ -447,7 +482,7 @@ def balustrade(m, a, b, h=.98):                                        # oak rai
         m.lathe([(0, -.03), (.03, 0), (0, .03)], 'gilt', tuple(c+up*.48), 8)
 if __name__ == '__main__':
     OUTD.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUTD.glob('st_*.tmesh')]
-    structure(); DR = doors(); CL = stairs(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
+    structure(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
     rng = np.random.default_rng(1912); ph = rng.uniform(0, 6.28, (6, 2)); fr = rng.uniform(.5, 5, (6, 2))
     jag = lambda P: P[:, 0]-XB+sum(.55/(1+i*.6)*np.sin(fr[i, 0]*P[:, 1]+ph[i, 0])*np.cos(fr[i, 1]*P[:, 2]+ph[i, 1]) for i in range(6))
     for k, m in sorted(CH.items()):
@@ -457,6 +492,8 @@ if __name__ == '__main__':
             if (sgn > 0 and X.max() < XB-2) or (sgn < 0 and X.min() > XB+2): continue
             c = m if (X.min() > XB+2 or X.max() < XB-2) else m.clip(lambda P: sgn*jag(P))
             if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh', nanite=not k.endswith('_ramp'), nocoll=k.endswith(('_tread', '_pipe'))); names.append(n)
+    import tear
+    for n, c in tear.build(globals(), jag).items(): tot += c.write(OUTD/f'{n}.tmesh', nanite=True, nocoll=True); names.append(n)
     rooms = [dict(id=r['id'], h=round(r.get('ht', 0), 3), out=r['type'] in OUT or r['type'] == 'promenade2', open=bool(r.get('open')), sty=r['s']['k'], wall=r['s']['w']) for r in R]
     (ROOT/'build/struct.json').write_text(json.dumps(dict(meshes=names, doors=DR, ladders=CL, rooms=rooms, xb=XB)))
     print(len(names), 'meshes', tot, 'triangles', len(PORTS), 'ports', len(DR), 'doors', len(CL), 'ladders', sorted({x for m in CH.values() for x in m.mats}))
