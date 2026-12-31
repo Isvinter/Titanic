@@ -36,7 +36,8 @@ if __name__ == '__main__':
             q = next(lad); g = .42; ring = [(x0-g, yc), (cx, y0-g), (cx, y1+g), (x1+g, yc), (x0-g, y0), (x0-g, y1)]; e = spot(hi, ring, n); f = spot(lo, [(q['x']-.5, q['y'])]+ring, n); q.update(fx=r3(f[0]), fy=r3(f[1]), ex=r3(e[0]), ey=r3(e[1])); continue
         near = lambda y: [(x0-d, y) for d in (.6, .5, .42, .35)]
         if t['kind'] == 'grand': a, b = spot(lo, near(.8), n), spot(hi, near(2.1), n); w = [a, (x1-.7, .8), (x1-.7, 2.1), b]
-        elif t['kind'] == 'spiral': rad = min(W, x1-x0)/2-.02; k = max(1, round((Z[hi]-Z[lo])/2.6)); w = [spot(lo, near(yc), n)]+[(cx+.42*np.cos(u), yc+.42*np.sin(u)) for u in np.linspace(np.pi, np.pi*(1+2*k), 16*k+1)]+[spot(hi, near(yc), n)]
+        elif t['kind'] == 'spiral': rad = min(W, x1-x0)/2-.02; k = max(1, round((Z[hi]-Z[lo])/2.6)); w = [spot(lo, near(yc), n)]+[(cx+.6*np.cos(u), yc+.6*np.sin(u)) for u in np.linspace(np.pi, np.pi*(1+2*k), 16*k+1)]+[spot(hi, near(yc), n)]
+        elif t['kind'].startswith('edge'): f = 1 if t['kind'] == 'edge_f' else -1; p, q = (x0, x1)[::f]; w = [spot(lo, [(p-f*d, yc) for d in (.6, .5, .42)], n), spot(hi, [(q+f*d, yc) for d in (.6, .5, .42)], n)]
         elif W > 1.7 and t['kind'] != 'stair_out': a, b = spot(lo, near((y0+yc)/2), n), spot(hi, near((yc+y1)/2), n); w = [a, (x1-.5, a[1]), (x1-.5, b[1]), b]
         else: w = [spot(lo, near(yc), n), spot(hi, [(x1+d, yc) for d in (.6, .5, .42, .35)], n)]
         ST.append(dict(name=n, lo=lo, hi=hi, a=t['a'], b=t['b'], z0=r3(Z[lo]+G.sheer(w[0][0])), z1=r3(Z[hi]+G.sheer(w[-1][0])), way=[[r3(x), r3(y)] for x, y in w]))

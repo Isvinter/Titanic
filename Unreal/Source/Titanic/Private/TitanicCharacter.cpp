@@ -80,7 +80,9 @@ void ATitanicCharacter::Tick(float Dt)
 	{
 		const FShipLadder& L = Sim->Ladders[Ladder]; const FVector P = GetActorLocation(); FVector T(L.Pos.X - 42, L.Pos.Y, P.Z + Wish.Y * 95 * Dt * (Pitch < -35 ? -1 : 1) + AutoMove.Z * 95 * Dt); T.Z = FMath::Clamp(T.Z, L.Z0 + 90, L.Z1 + 100);
 		const FVector2D XY = FMath::Vector2DInterpTo(FVector2D(P), FVector2D(T), Dt, 14); SetActorLocation(FVector(XY, T.Z)); M->Velocity = FVector::ZeroVector;
-		if (T.Z >= L.Z1 + 98) { bClimbing = false; Ladder = -1; SetActorLocation(FVector(L.Exit, L.Z1 + 96)); M->SetMovementMode(MOVE_Falling); }
+		if (T.Z <= L.Z0 + 91 && (Wish.Y * (Pitch < -35 ? -1 : 1) < 0 || AutoMove.Z < 0)) { bClimbing = false; Ladder = -1; SetActorLocation(FVector(L.Foot, L.Z0 + 92)); M->SetMovementMode(MOVE_Falling); }
+		else if (T.Z >= L.Z1 + 98) { bClimbing = false; Ladder = -1; SetActorLocation(FVector(L.Exit, L.Z1 + 96)); Yaw = FMath::RadiansToDegrees(FMath::Atan2(L.Exit.Y - L.Pos.Y, L.Exit.X - L.Pos.X));   // off the ladder with the back to the hatch
+			 M->SetMovementMode(MOVE_Falling); }
 	}
 	else if (bGhost) { if (bIn) AddMovementInput(View.GetForwardVector() * Wish.Y + View.GetRightVector() * Wish.X); }
 	else

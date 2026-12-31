@@ -17,7 +17,8 @@ class Room:
         s.y0 = -edge(-1) if r['hullP'] else r['y0']+T; s.y1 = edge(1) if r['hullS'] else r['y1']-T
         for d in doors:
             w = d['w']/2+.12; big = .75 if d['kind'] == 'open' else 1.0; s.occ.append((d['x']-big, d['y']-w, d['x']+big, d['y']+w) if d['axis'] == 'x' else (d['x']-w, d['y']-big, d['x']+w, d['y']+big)); s.tg.append((d['x'], d['y']))
-        for t in stairs: s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-1.1, t['y0']-.25, t['x1']+(.25 if t['kind'] != 'stair_out' else 1.0), t['y1']+.25))
+        for t in stairs:                                               # landings before the first and behind the last step stay free
+            st = t['kind'] in ('stair_out', 'edge_f', 'edge_a') or (t['kind'] == 'stair' and t['y1']-t['y0'] <= 1.7); s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-(1.4 if t['kind'] != 'grand' else 2.2), t['y0']-.5, t['x1']+(1.4 if st else .25), t['y1']+.5))
         for l in ladders: s.occ.append((l['x']-1.1, l['y']-.6, l['x']+.4, l['y']+.6))
         for x, y in ends: s.occ.append((x-.4, y-.4, x+.4, y+.4)); s.tg.append((x, y))
     L = property(lambda s: s.x1-s.x0); W = property(lambda s: s.y1-s.y0); cx = property(lambda s: (s.x0+s.x1)/2); cy = property(lambda s: (s.y0+s.y1)/2)
@@ -193,7 +194,7 @@ def outside(lamps):
         for sg in (-1, 1): x = ft(f); y = sg*max(1.2, float(half(x, cz('B', x)))-1.1); put('bollard', x, y, cz('B', x), 0)
     for sg in (-1, 1): put('chain', ft(32), sg*1.6, cz('B', ft(32)), sg*-6)
     put('breakwater', ft(66), 0, cz('B', ft(66)))
-    for f, y in ((136, 4.5), (136, -4.5), (742, 6), (742, -6), (768, 6), (768, -6)): put('crane', ft(f), y, cz('C', ft(f)), 180 if f in (136, 768) else 0)
+    for f, y in ((138, 3.2), (138, -3.2), (744, 7.6), (744, -7.6), (766, 7.6), (766, -7.6)): put('crane', ft(f), y, cz('C', ft(f)), 180 if f in (138, 766) else 0)
     for f, y in ((82, 3), (82, -3), (112, 3), (112, -3)): put('winch', ft(f), y, cz('B', ft(f)))
     for f, y in ((92, 5), (92, -5), (782, 7), (782, -7), (820, 6), (820, -6)): put('cowl', ft(f), y, cz('B', ft(f)), 0)
     for f, y in ((780, 3), (800, 3), (780, -3), (800, -3), (825, 0), (835, 1.5)): put('bench', ft(f), y, cz('B', ft(f)), 90)
