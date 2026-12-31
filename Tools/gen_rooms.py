@@ -55,59 +55,59 @@ S('C', 640, 663, *pr(28, 'hall2')); S('C', 663, 707, *pr(30, 'library2')); S('C'
 S('C', 774, 828, (-H, -14, 'smoke3'), (-14, 14, 'hall3'), (14, H, 'general3')); full('C', 828, 878, 'steering_gear')
 # ---- D
 full('D', 0, 30, 'store'); S('D', 30, 78, (-H, 0, 'crew_dorm'), (0, H, 'crew_dorm'))
-def spiral(d): S(d, 78, 91, (-H, -9, 'lav'), (-9, 9, 'spiral_hall'), (9, H, 'lav'))
+def spiral(d): S(d, 78, 91, (-H, -12, 'lav'), (-12, 12, 'spiral_hall'), (12, H, 'lav'))
 spiral('D'); full('D', 91, 174, 'open_space3')
 def ddeck(a, b, cas): S('D', a, b, (-H, -23, L('cab1')), (-23, -18.5, 'corr'), *([(-18.5, -10, L('cab1')), (-10, 10, 'casing'), (10, 18.5, L('cab1'))] if cas else [(-18.5, 0, L('bath' if b-a < 20 else 'cab1')), (0, 18.5, L('cab1'))]), (18.5, 23, 'corr'), (23, H, L('cab1')))
 ddeck(174, 213, 0); ddeck(213, 265, 1); ddeck(265, 279, 0)
 full('D', 279, 363, 'reception'); full('D', 363, 477, 'dining1'); full('D', 477, 533, 'pantry'); full('D', 533, 580, 'galley')
 S('D', 580, 634, (-H, 10, 'pantry2'), (10, 15, 'corr'), (15, H, L('hospital', n=11))); full('D', 634, 703, 'dining2')
 S('D', 703, 782, (-H, -14, L('cab2')), (-14, -10, 'corr'), (-10, 10, L('bath', (711, 737, 'hall2'), (737, 749, 'hatch'), (762, 772, 'hatch'), n=13)), (10, 14, 'corr'), (14, H, L('cab2')))
-S('D', 782, 812, (-H, -17, 'lav'), (-17, 17, 'hall3'), (17, H, 'lav')); S('D', 812, 849, (-H, -3, L('cab3', n=8)), (-3, 3, 'corr'), (3, H, L('cab3', n=8))); full('D', 849, 876, 'store')
+S('D', 782, 812, (-H, -17, 'lav'), (-17, 17, 'hall3'), (17, H, 'lav')); S('D', 812, 849, (-H, -14, L('cab3', n=9)), (-14, -10, 'corr'), (-10, 0, L('cab3', n=9)), (0, 10, L('cab3', n=9)), (10, 14, 'corr'), (14, H, L('cab3', n=9))); full('D', 849, 876, 'store')
 # ---- E
 full('E', 0, 30, 'store'); S('E', 30, 46, (-H, 0, 'crew_dorm'), (0, H, 'crew_dorm')); S('E', 46, 78, (-H, 0, 'crew_dorm'), (0, H, 'crew_dorm')); spiral('E'); full('E', 91, 115, 'hall3')
 S('E', 115, 156, (-H, -14, L('lav', (115, 145, 'crew_dorm'))), (-14, -10, 'corr'), (-10, 10, L('cab3', (123, 143, 'hatch'))), (10, 14, 'corr'), (14, H, L('lav', (115, 128, 'cab3'), n=14))); full('E', 156, 175, 'hall3')
 def edeck(a, b, core, stb='cab1', port=None, inner=True):
     mid = [(-9.5, 10, core), (10, 19, L('cab2' if stb == 'cab2' else 'cab1'))] if inner else [(-9.5, 19, core)]
     S('E', a, b, (-H, -17.5, port or L('crew', n=17)), (-17.5, -9.5, 'scotland_road'), *mid, (19, 23, 'corr'), (23, H, L(stb)))
-edeck(175, 213, L('cab3')); edeck(213, 272, 'casing'); edeck(272, 293, L('bath')); edeck(293, 330, 'grand_stair', inner=False); edeck(330, 391, 'casing'); edeck(391, 408, L('lav'), 'cab2'); edeck(408, 432, 'hall3', 'cab2'); edeck(432, 458, L('lav'), 'cab2')
+edeck(175, 213, L('cab3')); edeck(213, 272, 'casing'); edeck(272, 293, L('bath')); edeck(293, 335, 'grand_stair', inner=False); edeck(335, 391, 'casing'); edeck(391, 408, L('lav'), 'cab2'); edeck(408, 437, 'hall3', 'cab2'); edeck(437, 458, L('lav'), 'cab2')
 edeck(458, 514, 'casing', 'cab2'); edeck(514, 583, 'machinery_void', 'cab2', L('crew', (540, 565, 'engineers_mess'), n=14), False); edeck(583, 612, 'casing', 'cab2'); edeck(612, 640, L('lav'), 'cab2'); full('E', 640, 665, 'hall2')
 aft = lambda d, a, b, core, p, s: S(d, a, b, (-H, -14, L(p)), (-14, -10, 'corr'), (-10, 10, core), (10, 14, 'corr'), (14, H, L(s)))
-aft('E', 665, 703, L('lav', n=12), 'cab3', 'cab2'); aft('E', 703, 757, L('lav', (711, 737, 'hall2'), (737, 749, 'hatch')), 'cab3', 'cab2'); aft('E', 757, 782, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('E', 782, 814, 'hall3'); S('E', 814, 840, (-H, -3, L('cab3', n=8)), (-3, 3, 'corr'), (3, H, L('cab3', n=8))); full('E', 840, 850, 'store')
+aft('E', 665, 703, L('lav', n=12), 'cab3', 'cab2'); aft('E', 703, 757, L('lav', (711, 737, 'hall2'), (737, 749, 'hatch')), 'cab3', 'cab2'); aft('E', 757, 782, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('E', 782, 814, 'hall3'); S('E', 814, 840, (-H, -9.5, L('cab3', n=8)), (-9.5, -6, 'corr'), (-6, 6, L('cab3', n=9)), (6, 9.5, 'corr'), (9.5, H, L('cab3', n=8))); full('E', 840, 850, 'store')
 # ---- F
 full('F', 0, 46, 'store'); full('F', 46, 78, 'crew_dorm'); spiral('F'); full('F', 91, 115, 'hall3')
 fw = lambda a, b, core: S('F', a, b, (-H, -12, L('cab3')), (-12, -8, 'corr'), (-8, 8, core), (8, 12, 'corr'), (12, H, L('cab3')))
-fw(115, 142, 'hatch'); S('F', 142, 156, (-H, -12, L('cab3', n=14)), (-12, -8, 'corr'), (-8, 8, L('cab3', n=14)), (8, 12, 'corr'), (12, H, L('cab3', n=14))); full('F', 156, 172, 'hall3')
-S('F', 172, 193, (-H, -15, L('cab3', n=10)), (-15, -10, 'corr'), (-10, 10, 'squash_gallery'), (10, 15, 'corr'), (15, H, L('cab3', n=10)))
+fw(115, 142, 'hatch'); S('F', 142, 154, (-H, -12, L('cab3', n=12)), (-12, -8, 'corr'), (-8, 8, L('cab3', n=12)), (8, 12, 'corr'), (12, H, L('cab3', n=12))); full('F', 154, 175, 'hall3')
+S('F', 175, 193, (-H, -15, L('cab3', n=10)), (-15, -10, 'corr'), (-10, 10, 'squash_gallery'), (10, 15, 'corr'), (15, H, L('cab3', n=10)))
 fm = lambda a, b, p, s, core='casing': S('F', a, b, (-H, -20, p), (-20, -16, 'corr'), (-16, 16, core), (16, 20, 'corr'), (20, H, s))
 fm(193, 247, L('cab3'), L('cab3')); fm(247, 304, L('linen', n=28), 'swimming_bath'); fm(304, 320, 'linen', 'turkish_shampoo', 'hall_baths'); fm(320, 361, L('crew', n=20), L('turkish_bath', (320, 345, 'turkish_cooling')))
 full('F', 361, 418, 'dining3'); full('F', 418, 478, 'dining3'); full('F', 478, 514, 'galley3')
-S('F', 514, 583, (-H, -28, L('engineer')), (-28, -24, 'corr'), (-24, 24, 'machinery_void'), (24, 28, 'corr'), (28, H, L('engineer'))); S('F', 583, 640, (-H, -28, L('cab2')), (-28, -24, 'corr'), (-24, 24, 'casing'), (24, 28, 'corr'), (28, H, L('cab2')))
+S('F', 514, 583, (-H, -28, L('engineer')), (-28, -24, 'corr'), (-24, 24, 'machinery_void'), (24, 28, 'corr'), (28, H, L('engineer'))); S('F', 583, 640, (-H, -28, L('cab2', (583, 594, 'store'))), (-28, -24, 'corr'), (-24, 24, 'casing'), (24, 28, 'corr'), (28, H, L('cab2')))
 full('F', 640, 665, 'hall2'); aft('F', 665, 703, L('lav', n=12), 'cab2', 'cab2'); aft('F', 703, 757, L('lav', (711, 737, 'hall2'), (737, 749, 'hatch')), 'cab2', 'cab2')
 aft('F', 757, 785, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('F', 785, 814, 'hall3'); S('F', 814, 835, (-H, -3, L('cab3', n=7)), (-3, 3, 'corr'), (3, H, L('cab3', n=7))); full('F', 835, 848, 'store')
 # ---- G
 full('G', 0, 46, 'store'); full('G', 46, 78, 'crew_dorm'); spiral('G'); full('G', 91, 142, 'berths3')
 S('G', 142, 156, (-H, H, 'baggage')); S('G', 156, 193, (-H, -10, 'berths3'), (-10, 10, 'squash_court'), (10, H, 'post_office'))
 S('G', 514, 583, (-H, -24, 'engine_stores'), (-24, 24, 'machinery_void'), (24, H, 'workshop')); S('G', 583, 640, (-H, -24, 'engine_stores'), (-24, 24, 'machinery_void'), (24, H, 'engine_stores'))
-full('G', 640, 665, 'hall2'); aft('G', 665, 703, L('cold_store', n=13), 'cold_store', 'cold_store'); aft('G', 703, 757, L('lav', (711, 737, 'hall2'), (737, 749, 'hatch')), 'cab2', 'cab2'); aft('G', 757, 785, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('G', 785, 814, 'hall3')
+full('G', 640, 665, 'hall2'); aft('G', 665, 703, L('cold_store', n=13), 'cold_store', 'cold_store'); aft('G', 703, 757, L('lav', (711, 737, 'hall2'), (737, 749, 'hatch'), (749, 757, 'store')), 'cab2', 'cab2'); aft('G', 757, 785, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('G', 785, 814, 'hall3')
 S('G', 814, 830, (-H, -2, L('cab3', n=8)), (-2, 2, 'corr'), (2, H, L('cab3', n=8)))
 # ---- orlop, tank top
 full('O', 46, 91, 'cargo'); full('O', 91, 142, 'cargo'); S('O', 142, 193, (-H, 0, 'baggage'), (0, H, 'mail_room')); full('O', 640, 703, 'cold_cargo'); full('O', 703, 757, 'cargo'); full('O', 757, 814, 'cargo')
-full('TT', 46, 78, 'cargo'); S('TT', 78, 91, (-H, -6, 'cargo'), (-6, 6, 'spiral_hall'), (6, H, 'cargo'))
+full('TT', 46, 78, 'cargo'); S('TT', 78, 91, (-H, -8.5, 'cargo'), (-8.5, 8.5, 'spiral_hall'), (8.5, H, 'cargo'))
 for a, b in ((91, 142), (142, 193)): S('TT', a, b, (-H, -4, 'cargo'), (-4, 4, 'firemens_tunnel'), (4, H, 'cargo'))
 for n, a, b in ((6, 193, 247), (5, 247, 304), (4, 304, 361), (3, 361, 418), (2, 418, 478), (1, 478, 514)): full('TT', a, b, f'boiler_room_{n}')
 full('TT', 514, 583, 'reciprocating_engine_room'); full('TT', 583, 640, 'turbine_room'); full('TT', 640, 703, 'electric_engine_room'); full('TT', 703, 757, 'shaft_tunnel'); full('TT', 757, 814, 'shaft_tunnel')
 # rooms taller than one deck: type -> deck whose floor is their ceiling
 TALL = {**{f'boiler_room_{i}': 'F' for i in range(1, 7)}, 'reciprocating_engine_room': 'D', 'turbine_room': 'E', 'electric_engine_room': 'O', 'squash_court': 'E'}
 # name, x0, x1, y0, y1, decks, kind
-STAIRS = [('grand_fwd', 308, 328, -9, 9, ['E', 'D', 'C', 'B', 'A', 'BOAT'], 'grand'), ('lifts_fwd', 300, 306.5, -9, 9, ['E', 'D', 'C', 'B'], 'lift'), ('grand_aft', 547, 566, -9, 9, ['C', 'B', 'A'], 'grand'),
-    ('second_fwd', 647, 662, -7, 7, ['G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT'], 'stair'), ('second_aft', 716, 732, -7, 7, ['G', 'F', 'E', 'D', 'C', 'B'], 'stair'), ('third_aft', 789, 802, -8, 8, ['G', 'F', 'E', 'D', 'C'], 'stair'),
-    ('third_dining', 419, 429, -9, 9, ['F', 'E'], 'stair'), ('baths', 309, 318, 11, 15, ['F', 'E'], 'stair'), *[(f'third_fwd1_{s}', 103, 113, y, y+4, ['G', 'F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))],
-    *[(f'third_fwd2_{s}', 158, 168, y, y+4, ['G', 'F', 'E', 'D'] if s == 'p' else ['F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))], ('firemen_p', 82, 88, -6, -1, ['TT', 'G', 'F', 'E', 'D'], 'spiral'), ('firemen_s', 82, 88, 1, 6, ['TT', 'G', 'F', 'E', 'D'], 'spiral'),
-    ('forepeak', 36, 39, .8, 3, ['G', 'F', 'E', 'D'], 'ladder'), ('mail', 176, 184, 14, 18, ['O', 'G'], 'stair'), ('crew_fc', 84, 87, 10.8, 13.5, ['D', 'C'], 'ladder'), *[(f'well_{s}', 160, 170, y, y+4, ['D', 'C'], 'stair') for s, y in (('p', -28), ('s', 24))],
-    ('fc_ladder_p', 121, 125, -13.5, -10.5, ['C', 'B'], 'ladder'), ('poop_ladder', 806, 814, -4, 4, ['C', 'B'], 'ladder'), ('well_aft_b', 735.5, 739, -9, -6, ['C', 'B'], 'ladder'), ('well_fwd_b', 175, 181, -20, -17, ['C', 'B'], 'ladder_out'),
+STAIRS = [('grand_fwd', 308, 328, -9, 9, ['E', 'D', 'C', 'B', 'A', 'BOAT'], 'grand'), ('lifts_fwd', 300, 306.5, -9, 9, ['E', 'D', 'C', 'B'], 'lift'), ('grand_aft', 545.5, 563, -9, 9, ['C', 'B', 'A'], 'grand'),
+    ('second_fwd', 645.5, 657.5, -6, 6, ['G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT'], 'stair'), ('second_aft', 713, 727, -6, 6, ['G', 'F', 'E', 'D', 'C', 'B'], 'stair'), ('third_aft', 787, 800, -7, 7, ['G', 'F', 'E', 'D', 'C'], 'stair'),
+    ('third_dining', 419.5, 431, -5.5, 5.5, ['F', 'E'], 'stair'), ('baths', 305, 315, 11, 15, ['F', 'E'], 'stair'), *[(f'third_fwd1_{s}', 98, 108, y, y+4, ['G', 'F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))],
+    *[(f'third_fwd2_{s}', 159.5, 169.5, y, y+4, ['G', 'F', 'E', 'D'] if s == 'p' else ['F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))], ('firemen_p', 79.5, 86.5, -7.7, -.7, ['TT', 'G', 'F', 'E', 'D'], 'spiral'), ('firemen_s', 79.5, 86.5, .7, 7.7, ['TT', 'G', 'F', 'E', 'D'], 'spiral'),
+    ('forepeak', 36, 39, .8, 3, ['G', 'F', 'E', 'D'], 'ladder'), ('mail', 176, 184, 14, 18, ['O', 'G'], 'stair'), ('crew_fc', 84, 87, 14.6, 17.3, ['D', 'C'], 'ladder'), ('dorm_ladder', 68, 71, 3, 6, ['G', 'F'], 'ladder'), *[(f'well_{s}', 158, 168, y, y+4, ['D', 'C'], 'stair') for s, y in (('p', -28), ('s', 24))],
+    *[(f'{n}_{s}', a, b, *sorted((g*u, g*(u+4.2))), ['C', 'B'], k) for s, g in (('p', -1), ('s', 1)) for n, a, b, u, k in (('fc_steps', 127, 136, 15.5, 'edge_f'), ('bridge_steps', 169, 178, 14, 'edge_a'), ('aft_steps', 740, 749, 11, 'edge_f'), ('poop_steps', 765, 774, 11, 'edge_a'))],
     ('stewards', 502, 513, 14, 18, ['D', 'C'], 'stair'), ('a_boat_fwd', 208, 218, -36.6, -33.2, ['B', 'A', 'BOAT'], 'stair_out'), ('a_boat_aft', 660, 670, 36, 40, ['B', 'A', 'BOAT'], 'stair_out'),
-    *[(f'escape_br{n}', x, x+3, -15, -12, ['TT', 'E'], 'ladder') for n, x in ((6, 235), (5, 293), (4, 350), (3, 409), (2, 466), (1, 503))], ('engine_ladder', 520, 526, -15, -12, ['TT', 'E'], 'ladder'), ('turbine_ladder', 588, 594, -28, -25, ['TT', 'G', 'F'], 'ladder'),
-    ('electric_ladder', 641, 645, 10, 13, ['TT', 'O', 'G'], 'ladder'), ('tunnel_escape', 750, 754, -13.5, -10.5, ['TT', 'O', 'G'], 'ladder'), *[(f'hold_{i}', x, x+3, y, y+(2 if i == 6 else 3), d, 'ladder') for i, x, y, d in ((1, 60, -3, ['TT', 'O', 'G']), (2, 96, 6, ['TT', 'O', 'G']), (3, 146, 6, ['TT', 'O', 'G']), (4, 146, -9, ['TT', 'O']), (5, 96, -9, ['TT', 'O']), (6, 775, -12.1, ['O', 'G']))]]
+    *[(f'escape_br{n}', x, x+3, -15, -12, ['TT', 'E'], 'ladder') for n, x in ((6, 235), (5, 293), (4, 350), (3, 409), (2, 466), (1, 509.5))], ('engine_ladder', 576.5, 580.5, -11.4, -9.65, ['TT', 'E'], 'ladder'), ('turbine_ladder', 586, 590, -32.5, -29.5, ['TT', 'G', 'F'], 'ladder'),
+    ('electric_ladder', 641, 645, 10, 13, ['TT', 'O', 'G'], 'ladder'), ('tunnel_escape', 750.5, 754.5, -6, -3, ['TT', 'O', 'G'], 'ladder'), *[(f'hold_{i}', x, x+3, y, y+(2 if i == 6 else 3), d, 'ladder') for i, x, y, d in ((1, 60, -3, ['TT', 'O', 'G']), (2, 96, 6, ['TT', 'O', 'G']), (3, 146, 6, ['TT', 'O', 'G']), (4, 146, -9, ['TT', 'O']), (5, 96, -9, ['TT', 'O']), (6, 775, -12.1, ['O', 'G']))]]
 BULK = {k: 425-v for k, v in json.loads((ROOT/'Data/bulkheads.json').read_text())['ft_from_amidships'].items()}
 hull = json.loads((ROOT/'Data/hull.json').read_text())
 def half(xft, zm):                                                 # feet
@@ -116,6 +116,20 @@ def half(xft, zm):                                                 # feet
     i = min(max(bisect.bisect(X, x), 1), len(X)-1); j = min(max(bisect.bisect(Z, zm), 1), len(Z)-1); t = (x-X[i-1])/(X[i]-X[i-1]); s = min(1, (zm-Z[j-1])/(Z[j]-Z[j-1]))
     return ((1-t)*((1-s)*Y[i-1][j-1]+s*Y[i-1][j]) + t*((1-s)*Y[i][j-1]+s*Y[i][j]))/FT
 def zfloor(d): return (5.25 if d == 'TT' else G.DECK[d])*FT
+def deep(d, a, b, y0, y1, t, rooms):
+    """Deep cabin blocks at the ship's side as in the 1911 plans: short passages to the shell with an outer and an inner cabin on each side."""
+    if t not in ('cab1', 'cab2', 'cab3', 'suite') or (y0 > -H) == (y1 < H) or b-a < 9.5 or (d, t) == ('C', 'cab1'): return False
+    s = -1 if y0 <= -H else 1; lo = min(abs(y0), abs(y1)); w = lambda x: half(x, zfloor(d)+G.sheer((425-x)*FT)+1.0); hw = w((a+b)/2); dep = hw-lo
+    if dep < (20.5 if t != 'suite' else 27): return False
+    out = lo+(dep*.46 if t != 'suite' else 11); n = max(1, round((b-a)/(20 if t != 'cab3' else 18))); u = (b-a)/n; P = 3.1
+    def add(t, x0, x1, p, q):
+        e = q > 90; h = min(q, max(min(w(x0), w(x1)), max(w(x0), w(x1))*.5)); p, q = (round(p, 2), round(h, 2)); y = (p, q) if s > 0 else (-q, -p)
+        rooms.append(dict(id=len(rooms), deck=d, type=t, x0=x0, x1=x1, y0=y[0], y1=y[1], hullP=e and s < 0, hullS=e and s > 0))
+    for k in range(n):
+        x = a+k*u; c = (u-P)/2 if u > 13.5 else 0; add('corr', x+c, x+c+P, lo, 99); inner = t if t != 'suite' else 'bath' if k % 3 else 'cab1'
+        for p, q, i in ((x, x+c, 0), (x+c+P, x+u, 1)):
+            if q-p > 4: add(t, p, q, out, 99); add(inner if i or t != 'suite' else 'cab1', p, q, lo, out)
+    return True
 def build():
     rooms = []
     for d in ORDER:
@@ -127,6 +141,7 @@ def build():
                     cur = x0
                     for a, b, t in sorted(c['r'])+[(x1, x1, None)]:
                         a, b = max(a, x0), min(b, x1)
+                        if a-cur > .5 and deep(d, cur, a, y0, y1, c['d'], rooms): cur = a
                         if a-cur > .5: k = max(1, round((a-cur)/c['n'])); items += [(cur+(a-cur)*i/k, cur+(a-cur)*(i+1)/k, c['d']) for i in range(k)]
                         if t: items.append((a, b, t))
                         cur = max(cur, b)
@@ -183,7 +198,7 @@ def clear_doors(out, q):
     """Slides doors that open onto the side of a staircase along their wall; drops them where no free place exists and the way round stays open."""
     od = ['TT', 'O', 'G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT']; moved = 0; drop = []
     def hit(e, c, w):
-        n, o = .7, w/2+.05
+        n, o = (.7 if w <= 1.2 else 1.35), w/2+.05                    # room for the leaves of double doors as well
         bx = (e['x']-n, c-o, e['x']+n, c+o) if e['axis'] == 'x' else (c-o, e['y']-n, c+o, e['y']+n)
         return any(od.index(s['lo']) <= od.index(e['deck']) <= od.index(s['hi']) and bx[0] < s['x1'] and bx[2] > s['x0'] and bx[1] < s['y1'] and bx[3] > s['y0'] for s in out['stairs'])
     for e in out['doors']:
@@ -205,6 +220,15 @@ def clear_doors(out, q):
             return i
         for x in D+out['stairs']: up[f(x['a'])] = f(x['b'])
         return len({f(i) for i in list(up)}), len(up)
+    apart = 0                                                          # two doors around one corner: leaves would swing into each other
+    for e in out['doors']:
+        for f in out['doors']:
+            if f is e or f['deck'] != e['deck'] or f['axis'] == e['axis'] or e['kind'] == 'open' or f['kind'] == 'open' or np.hypot(e['x']-f['x'], e['y']-f['y']) > (e['w']+f['w'])/2+.35: continue
+            v = 'y' if e['axis'] == 'x' else 'x'; a, b = q[e['a']], q[e['b']]; lo, hi = max(a[v+'0'], b[v+'0'])+e['w']/2+.15, min(a[v+'1'], b[v+'1'])-e['w']/2-.15; u = 'x' if v == 'y' else 'y'
+            C = [c for c in np.arange(lo, hi, .1) if not hit(e, c, e['w']) and all(g is e or g['deck'] != e['deck'] or np.hypot(g[v]-c, g[u]-e[u]) > (g['w']+e['w'])/2+.36 for g in out['doors'])]
+            if C: e[v] = round(float(min(C, key=lambda c: abs(c-e[v]))), 3); apart += 1
+            elif e not in drop and f not in drop: drop.append(min((e, f), key=lambda k: k['w']))
+    print('doors moved apart', apart)
     kept = []
     for e in drop:
         rest = [f for f in out['doors'] if f is not e]
@@ -218,9 +242,9 @@ def stairs(rooms):
         for lo, hi in zip(ds, ds[1:]):
             h = []
             for d in (lo, hi):
-                r = host(rooms, d, (x0+x1)/2, (y0+y1)/2)
+                r = host(rooms, d, (x0+x1)/2 if not k.startswith('edge') or d == lo else x0-1 if k == 'edge_f' else x1+1, (y0+y1)/2)
                 if r is None or r['type'] in SOLID: bad.append(f"{n}@{d}: {r['type'] if r else 'no room'}"); r = None
-                elif 'out' not in k and (x0 < r['x0']-.1 or x1 > r['x1']+.1 or y0 < r['y0']-.1 or y1 > r['y1']+.1): bad.append(f"{n}@{d} sticks out of {r['type']} {r['x0']:.0f}-{r['x1']:.0f} y {r['y0']}..{r['y1']}")
+                elif 'out' not in k and 'edge' not in k and (x0 < r['x0']-.1 or x1 > r['x1']+.1 or y0 < r['y0']-.1 or y1 > r['y1']+.1): bad.append(f"{n}@{d} sticks out of {r['type']} {r['x0']:.0f}-{r['x1']:.0f} y {r['y0']}..{r['y1']}")
                 h.append(r)
             if all(h): res.append(dict(name=n, kind=k, x0=x0, x1=x1, y0=y0, y1=y1, lo=lo, hi=hi, a=h[0]['id'], b=h[1]['id']))
     return res, bad

@@ -305,9 +305,9 @@ def shaft(l=10.): m = Mesh(); m.cyl((-l/2, 0, 1.3), (l/2, 0, 1.3), .33, 'steel',
 def pump(): m = Mesh(); rb(m, (-.5, -.35, 0), (.5, .35, .2), 'steel_grey', .03); [m.lathe([(.2, .2), (.24, .25), (.24, .9), (.27, .95), (.27, 1.0), (.1, 1.1), (.1, 1.3), (.2, 1.35), (.2, 1.8), (0, 1.9)], 'steel_grey', (x, 0, 0), 18) for x in (-.25, .25)]; m.tube([(-.7, 0, .3), (-.7, 0, .6), (.7, 0, .6), (.7, 0, 1.5)], .06, 'copper', 10); return m
 def pool(l=9.1, w=4.3, h=.95):
     m = Mesh(); t = .28
-    for a, b in (((-l/2-t, -w/2-t), (l/2+t, -w/2)), ((-l/2-t, w/2), (l/2+t, w/2+t)), ((-l/2-t, -w/2), (-l/2, w/2)), ((l/2, -w/2), (l/2+t, w/2))): m.box((*a, 0), (*b, h-.06), 'tile_blue'); rb(m, (a[0]-.03, a[1]-.03, h-.06), (b[0]+.03, b[1]+.03, h), 'marble', .015)
-    m.quad((-l/2, -w/2, .02), (l/2, -w/2, .02), (l/2, w/2, .02), (-l/2, w/2, .02), 'tile_blue'); m.quad((-l/2, -w/2, h-.16), (l/2, -w/2, h-.16), (l/2, w/2, h-.16), (-l/2, w/2, h-.16), 'room_water')
-    for i in range(4): rb(m, (-l/2-t-.3*(4-i), -.7, 0), (-l/2-t-.3*(3-i), .7, .22*(i+1)), 'marble', .01)
+    for a, b in (((-l/2-t, -w/2-t), (l/2+t, -w/2)), ((-l/2-t, w/2), (l/2+t, w/2+t)), ((-l/2-t, -w/2), (-l/2, w/2)), ((l/2, -w/2), (l/2+t, w/2))): m.box((*a, -.2), (*b, h-.06), 'tile_blue'); rb(m, (a[0]-.03, a[1]-.03, h-.06), (b[0]+.03, b[1]+.03, h), 'marble', .015)
+    m.quad((-l/2, -w/2, .15), (l/2, -w/2, .15), (l/2, w/2, .15), (-l/2, w/2, .15), 'tile_blue')
+    for i in range(4): rb(m, (-l/2-t-.3*(4-i), -.7, -.2), (-l/2-t-.3*(3-i), .7, .22*(i+1)), 'marble', .01)
     return m
 def coldpipes(w=2.0): m = Mesh(); [m.cyl((0, -w/2, z), (0, w/2, z), .02, 'paint_white', 8, caps=False) for z in np.arange(.3, 2.1, .11)]; [m.box((-.03, y-.02, .2), (.03, y+.02, 2.1), 'paint_white') for y in (-w/2+.05, w/2-.05)]; return m
 def renault():                                                         # Carter's crated Renault town car, simplified coachwork
@@ -325,8 +325,9 @@ LIB = dict(chair_oak=(lambda: chair(), 8, .012, (.55, .5), 1), chair_leather=(sw
     suitcase=(suitcase, 12, .050, (.25, .66), 1), trunk=(trunk, 45, .28, (.58, 1.0), 1), crate=(crate, 60, .40, (.85, .85), 1), crate_big=(lambda: crate(1.3), 220, 1.7, (1.4, 1.4), 1), barrel=(barrel, 60, .22, (.7, .7), 1), sack=(sack, 22, .06, (.56, .46), 1), vest=(vest, 2.5, .022, (.45, .46), 1), bucket=(bucket, 2.2, .0014, (.3, .3), 1), shovel=(shovel, 3, .002, (.3, 1.4), 1), barrow=(barrow, 38, .006, (1.9, .8), 1), coal1=(lambda: lump(1, .11), 2.6, .002, (.2, .2), 1), coal2=(lambda: lump(2, .08), 1.2, .0009, (.16, .16), 1), coal3=(lambda: lump(5, .15), 5, .0038, (.3, .3), 1), coalpile=(pile, 0, 0, (2.4, 2.0), 1), coalpile_s=(lambda: pile(1.4, .8, .5, 4), 0, 0, (1.6, 1.4), 1),
     bench=(bench, 0, 0, (.7, 1.6), 1), deckchair=(deckchair, 8, .012, (1.7, .62), 1), range=(range_, 0, 0, (1.4, 2.7), 1), counter=(counter, 0, 0, (.75, 2.05), 1), counter_oak=(lambda: counter(1.8, 'oak'), 0, 0, (.75, 1.85), 1), shelf=(shelf, 0, 0, (.42, 1.65), 1), gymbike=(gymbike, 0, 0, (1.3, .6), 1), gymhorse=(gymhorse, 0, 0, (1.1, .7), 1), rower=(rower, 0, 0, (2.3, 1.3), 1), telegraph=(telegraph, 0, 0, (.5, .5), 1), wheel=(wheel, 0, 0, (.8, 1.2), 1), binnacle=(binnacle, 0, 0, (.6, .9), 1), marconi=(marconi, 0, 0, (.85, 1.85), 1), post_rack=(post_rack, 0, 0, (.65, 2.05), 1), palm=(potted_palm, 14, .03, (1.1, 1.1), 1), painting=(painting, 0, 0, (.1, 1.1), 0), hooks=(hooks, 0, 0, (.1, 1.), 0), radiator=(radiator, 0, 0, (.2, .8), 1), pipes=(pipes, 0, 0, (3., .5), 0),
     boiler=(boiler, 0, 0, (7.3, 4.85), 1), boiler1=(lambda: boiler(3.6, 2.4, False), 0, 0, (4.3, 4.85), 1), uptake=(uptake, 0, 0, (1.8, 3.4), 0), engine=(engine, 0, 0, (19.4, 5.6), 1), turbine=(turbine, 0, 0, (16, 15.4), 1), dynamo=(dynamo, 0, 0, (5.3, 2.4), 1), switchboard=(switchboard, 0, 0, (.3, 5.), 1), shaft=(shaft, 0, 0, (10, 1.3), 1), pump=(pump, 0, 0, (1.5, .8), 1), pool=(pool, 0, 0, (11.4, 5.0), 1), coldpipes=(coldpipes, 0, 0, (.1, 2.), 0), renault=(renault, 0, 0, (4., 1.7), 1))
-if __name__ == '__main__':
-    import pathlib, sys, concurrent.futures as cf
-    O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; mats = set(); tot = 0
-    for n, (f, mass, vol, fp, col) in LIB.items(): m = f(); mats |= set(m.mats); t = m.write(O/f'{n}.tmesh', nanite=n != 'pool' and (mass <= 0 or m.ntri() > 400), convex=mass > 0, nocoll=not col); tot += t; '-v' in sys.argv and print(n, t)
-    print(len(LIB), 'props', tot, 'triangles', sorted(mats))
+def write(lib):
+    import pathlib, sys
+    O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; O.mkdir(parents=True, exist_ok=True); mats = set(); tot = 0
+    for n, (f, mass, vol, fp, col) in lib.items(): m = f(); mats |= set(m.mats); t = m.write(O/f'{n}.tmesh', nanite=n != 'pool' and 'crystal' not in m.mats and (mass <= 0 or m.ntri() > 400), convex=mass > 0, nocoll=not col); tot += t; '-v' in sys.argv and print(n, t)
+    print(len(lib), 'props', tot, 'triangles', sorted(mats))
+if __name__ == '__main__': write(LIB)

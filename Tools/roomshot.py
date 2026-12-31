@@ -2,8 +2,8 @@
 import json, pathlib, sys
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent; L = json.loads((ROOT/'Data/level.json').read_text()); sys.path.insert(0, str(ROOT/'Tools'))
-import props, exterior; LIB = {**props.LIB, **exterior.LIB}
-P = [(a[0], a[1], a[2], max(LIB[n][3])/2) for n, p in L['props'].items() for a in p['at'] if LIB[n][3][0] > .15 and not n.startswith('lamp')]; P = np.array(P)
+import props, exterior, details; LIB = {**props.LIB, **exterior.LIB, **details.LIB}
+P = [(a[0], a[1], a[2], max(LIB[n][3])/2) for n, p in L['props'].items() for a in p['at'] if LIB[n][3][0] > .3 and LIB[n][4] and not n.startswith('lamp')]; P = np.array(P)
 from gen_mesh import half
 def line(t, spec):
     s, n = (spec.split('#')+['0'])[:2]; ty, dk = (s.split('@')+[None])[:2]; R = [r for r in L['rooms'] if r['type'] == ty and (dk is None or r['deck'] == dk)]

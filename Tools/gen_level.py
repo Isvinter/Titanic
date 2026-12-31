@@ -1,7 +1,7 @@
 """Data/level.json: everything the game needs at run time (rooms, doors, ladders, mesh list, lamps, fittings)."""
 import json, pathlib, sys
 import numpy as np
-sys.path.insert(0, str(pathlib.Path(__file__).parent)); import gen_ship as G
+sys.path.insert(0, str(pathlib.Path(__file__).parent)); import gen_ship as G; from gen_mesh import half
 ROOT = G.ROOT; D = json.loads((ROOT/'Data/rooms.json').read_text()); S = json.loads((ROOT/'build/struct.json').read_text()); Z = D['decks']; r3 = lambda v: round(float(v), 3)
 R = []
 for r, q in zip(D['rooms'], S['rooms']):
@@ -16,7 +16,10 @@ def lamps():
         nx, ny = max(1, round((r['x1']-r['x0'])/step)), max(1, round((r['y1']-r['y0'])/step)); lum = 700 if big else 420 if r['sty'] == 'p' and nx*ny > 2 else 300; lum = 160 if t in ('cargo', 'store', 'cold_cargo') else lum
         for i in range(nx):
             for j in range(ny):
-                x = r['x0']+(i+.5)*(r['x1']-r['x0'])/nx; y = r['y0']+(j+.5)*(r['y1']-r['y0'])/ny; z = Z[r['deck']]+float(G.sheer(x))+h-(.13 if r['sty'] in 'pn' else .3); L.append([r3(x), r3(y), r3(z-.05), lum, 14 if big else 9 if r['sty'] == 'p' else 7])
+                x = r['x0']+(i+.5)*(r['x1']-r['x0'])/nx; y = r['y0']+(j+.5)*(r['y1']-r['y0'])/ny; z = Z[r['deck']]+float(G.sheer(x))+h-(.13 if r['sty'] in 'pn' else .3); hw = 99 if r['deck'] in ('A', 'BOAT') else float(min(half(x, z), half(x, z-.5)))-.75
+                if abs(y) > hw: y = float(np.sign(y)*max(hw, 0))          # inside the plating where the ship narrows
+                if any(abs(x-q[0]) < .3 and abs(y-q[1]) < .9 and abs(z-q[2]) < 1 for q in L[-ny-1:]): continue
+                L.append([r3(x), r3(y), r3(z-.05), lum, 14 if big else 9 if r['sty'] == 'p' else 7])
     return L
 if __name__ == '__main__':
     NOFLOOR = SOLID | {'machinery_void'}; ends = {}
@@ -36,7 +39,8 @@ if __name__ == '__main__':
             q = next(lad); g = .42; ring = [(x0-g, yc), (cx, y0-g), (cx, y1+g), (x1+g, yc), (x0-g, y0), (x0-g, y1)]; e = spot(hi, ring, n); f = spot(lo, [(q['x']-.5, q['y'])]+ring, n); q.update(fx=r3(f[0]), fy=r3(f[1]), ex=r3(e[0]), ey=r3(e[1])); continue
         near = lambda y: [(x0-d, y) for d in (.6, .5, .42, .35)]
         if t['kind'] == 'grand': a, b = spot(lo, near(.8), n), spot(hi, near(2.1), n); w = [a, (x1-.7, .8), (x1-.7, 2.1), b]
-        elif t['kind'] == 'spiral': rad = min(W, x1-x0)/2-.02; k = max(1, round((Z[hi]-Z[lo])/2.6)); w = [spot(lo, near(yc), n)]+[(cx+.42*np.cos(u), yc+.42*np.sin(u)) for u in np.linspace(np.pi, np.pi*(1+2*k), 16*k+1)]+[spot(hi, near(yc), n)]
+        elif t['kind'] == 'spiral': rad = min(W, x1-x0)/2-.02; k = max(1, round((Z[hi]-Z[lo])/2.6)); w = [spot(lo, near(yc), n)]+[(cx+.6*np.cos(u), yc+.6*np.sin(u)) for u in np.linspace(np.pi, np.pi*(1+2*k), 16*k+1)]+[spot(hi, near(yc), n)]
+        elif t['kind'].startswith('edge'): f = 1 if t['kind'] == 'edge_f' else -1; p, q = (x0, x1)[::f]; w = [spot(lo, [(p-f*d, yc) for d in (.6, .5, .42)], n), spot(hi, [(q+f*d, yc) for d in (.6, .5, .42)], n)]
         elif W > 1.7 and t['kind'] != 'stair_out': a, b = spot(lo, near((y0+yc)/2), n), spot(hi, near((yc+y1)/2), n); w = [a, (x1-.5, a[1]), (x1-.5, b[1]), b]
         else: w = [spot(lo, near(yc), n), spot(hi, [(x1+d, yc) for d in (.6, .5, .42, .35)], n)]
         ST.append(dict(name=n, lo=lo, hi=hi, a=t['a'], b=t['b'], z0=r3(Z[lo]+G.sheer(w[0][0])), z1=r3(Z[hi]+G.sheer(w[-1][0])), way=[[r3(x), r3(y)] for x, y in w]))

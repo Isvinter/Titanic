@@ -120,7 +120,8 @@ void ATitanicShip::BuildProps()
 		for (int32 P = 0; P < 2; ++P) if (T[P].Num())
 		{
 			UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this); I->SetupAttachment(Part[P]); I->SetMobility(EComponentMobility::Movable); I->SetStaticMesh(M);
-			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
+			if (Key.EndsWith(TEXT("_water"))) I->SetCastShadow(false);
 			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false);
 			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
 		}
@@ -141,8 +142,8 @@ void ATitanicShip::TickLoose(float Dt)
 		LooseCursor = (LooseCursor + 1) % Loose.Num(); FLoose& L = Loose[LooseCursor]; if (L.PartIdx != Sim->RefPart && Sim->IsBroken()) continue;
 		if (!L.Body)
 		{
-			if (Active >= MaxBodies || FVector::DistSquared(L.Home.GetLocation(), View) > Near * Near) continue;
-			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(L.Mesh); C->SetWorldTransform(L.Home); C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent();
+			if (Active >= MaxBodies || FVector::DistSquared(L.Home.GetLocation(), View) > FMath::Square(L.Mass < 3 ? .65 * Near : Near)) continue;
+			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(L.Mesh); C->SetWorldTransform(L.Home); C->SetCollisionProfileName(TEXT("PhysicsActor")); if (L.Mass < 3) C->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore); C->RegisterComponent();
 			C->SetMassOverrideInKg(NAME_None, L.Mass, true); if (!Slip) { Slip = NewObject<UPhysicalMaterial>(this); Slip->Friction = .35f; Slip->StaticFriction = .4f; Slip->Restitution = .1f; Slip->bOverrideFrictionCombineMode = true; Slip->FrictionCombineMode = EFrictionCombineMode::Min; } C->SetPhysMaterialOverride(Slip); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetLinearDamping(.05f); C->SetAngularDamping(.15f); C->BodyInstance.SetUseCCD(false); C->PutAllRigidBodiesToSleep();
 			L.Body = C; ++Active; FTransform Z = L.Home; Z.SetScale3D(FVector(.0001)); L.Ism->UpdateInstanceTransform(L.Index, Z, true, true, true);
 		}

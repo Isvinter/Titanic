@@ -14,6 +14,7 @@ def half(x, z):
     x, z = np.broadcast_arrays(A(x, float), A(z, float)); i = np.clip(np.searchsorted(hx, x), 1, len(hx)-1); j = np.clip(np.searchsorted(hz, z), 1, len(hz)-1)
     t = np.clip((x-hx[i-1])/(hx[i]-hx[i-1]), 0, 1); s = np.clip((z-hz[j-1])/(hz[j]-hz[j-1]), 0, 1); return (1-t)*((1-s)*hy[i-1, j-1]+s*hy[i-1, j])+t*((1-s)*hy[i, j-1]+s*hy[i, j])
 def zf(d, x): return ZD[d]+sheer(x)
+def hin(x, z): return np.where(A(x, float) < -126, np.minimum(half(x, z), half(x, A(z)-.5)), half(x, z))   # for inner parts: clear of the flat counter plating
 def bw(d, x): return np.minimum(half(x, zf(d, x)+.6), 14.1) if d in ('A', 'BOAT') else half(x, zf(d, x))
 # ---- styles: wall, dado, floor, ceiling, kind (p panelled, n plain, s bare steel, o outdoors)
 def st(w, dado, f, c, k): return dict(w=w, d=dado, f=f, c=c, k=k)
@@ -63,16 +64,18 @@ def front(s):                                                          # straigh
     return .12 if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else max(0, min(.6, s['x0']-R[s['b']]['x0']-.1))
 CUT = collections.defaultdict(list)                                     # deck -> stair openings in its floor
 for s in D['stairs']:
-    if s['kind'] == 'lift': continue
+    if s['kind'] == 'lift' or s['kind'].startswith('edge'): continue
     for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]+1]: CUT[d].append((s['x0']-front(s), s['y0'], s['x1'], s['y1']))
 CH = {}
 def ch(r_or_x, deck, extra=''):
     x = r_or_x; k = f"{deck}_{int((x+140)//24):02d}{extra}"; return CH.setdefault(k, Mesh())
-def xs(a, b, step=2.4): n = max(1, int(np.ceil((b-a)/step-1e-6))); return np.linspace(a, b, n+1)
+def xs(a, b, step=2.4):                                                 # stations; close together at the round stern
+    if b > 98 or a < -108: step = min(step, .7)                         # hollow waterlines near the ends
+    n = max(1, int(np.ceil((b-a)/step-1e-6))); x = np.linspace(a, b, n+1); return x if a > -128 else np.unique(np.concatenate([x[(x > -128) | (x == a) | (x == b)], hx[(hx > a+.02) & (hx < b-.02) & (hx < -127)]]))
 def slab(m, rc, zfun, mat, up, d, inset=.0):                           # horizontal patch following the sheer, clipped to the hull
-    x0, y0, x1, y1 = rc; x = xs(x0, x1); z = zfun(x); w = np.maximum(half(x, z)-inset, .02) if d not in ('A', 'BOAT') else bw(d, x)-inset*0
+    x0, y0, x1, y1 = rc; x = xs(x0, x1); z = zfun(x); w = np.maximum(hin(x, z)-inset, .02) if d not in ('A', 'BOAT') else bw(d, x)-inset*0
     a, b = np.clip(np.full_like(x, y0), -w, w), np.clip(np.full_like(x, y1), -w, w); L, H = np.stack([x, a, z], 1), np.stack([x, b, z], 1)
-    Q = np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1); keep = (b-a)[:-1]+(b-a)[1:] > .02; Q = Q[keep]; m.quads(Q if up else Q[:, ::-1], mat)
+    Q = np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1); keep = (b-a)[:-1]+(b-a)[1:] > (.02 if x0 > -126 else .1); Q = Q[keep]; m.quads(Q if up else Q[:, ::-1], mat)
 # ---- wall runs -------------------------------------------------------------------------------------------------------
 DOORS = collections.defaultdict(list)
 for i, e in enumerate(D['doors']): e['id'] = i; DOORS[e['a']].append(e); DOORS[e['b']].append(e)
@@ -120,7 +123,7 @@ def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels,
                 for v in (lo, hi-.03): vbox(m, ax, at, n, u, pw, z0+v, z0+v+.03, .014, trim)
                 for e in (-1, 1): vbox(m, ax, at, n, u+e*(pw/2-.015), .03, z0+lo, z0+hi, .014, trim)
     if k == 's' and L > .6:
-        for u in np.arange(a+.45, b-.05, .9): z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
+        for u in np.arange(np.ceil((a+.08)/.9)*.9, b-.05, .9): z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
 PORTS = []                                                              # (x, v above floor, rx, rz, round, deck, side)
 def ports(r):
     d, t, L = r['deck'], r['type'], r['x1']-r['x0']
@@ -128,7 +131,8 @@ def ports(r):
     if d == 'B' or t == 'promenade2': c = max(1, round(L/1.9)); s = (.36, .55, 0) if t != 'private_promenade' else (.55, .6, 0); v = 1.45
     else: c = max(1, round(L/(2.6 if t not in ('store', 'windlass', 'steering_gear', 'crew_dorm') else 4))); s = (.17, .17, 1) if d in 'EF' else (.2, .2, 1); v = 1.55
     if t in ('store',): return []
-    return [(r['x0']+(i+.5)*L/c, v, *s) for i in range(c)]
+    X = [r['x0']+(i+.5)*L/c for i in range(c)]; ok = lambda x: abs(half(x+.35, zf(d, x)+v)-half(x-.35, zf(d, x)+v)) < .42 and abs(half(x, zf(d, x)+v+.3)-half(x, zf(d, x)+v-.3)) < .5   # none where the plating turns away sharply
+    return [(x, v, *s) for x in X if ok(x)]
 def lining(m, r, sgn, top):                                            # inner face of the shell plating
     d = r['deck']; s = r['s']; P = ports(r); zb = lambda x: zf(d, x); y_in = (r['y1'] if sgn > 0 else -r['y0'])
     P = [p for p in P if half(p[0], zb(p[0])+p[1]) > 1.2]; ins = .24
@@ -137,8 +141,12 @@ def lining(m, r, sgn, top):                                            # inner f
     if zt < 90: vs = sorted({0., .92, *[P[0][1]+k*P[0][3]*1.3 for k in (-1, 1)]} if P else {0., .92})+[zt]
     vs = [v for v in vs if v <= zt+1e-6]
     if zt > 3.6: vs += list(np.arange(2.6, zt, 1.2))
-    f = lambda u, v: (u, sgn*np.maximum(half(u, zb(u)+v)-ins, .03), zb(u)+v)
-    holes_grid(us, vs, [(p[0], p[1], *p[2:]) for p in P], f, m, s['w'], flip=sgn < 0)
+    f = lambda u, v: (u, sgn*np.maximum(hin(u, zb(u)+v)-ins, .03), zb(u)+v)
+    if r['x0'] < -126:                                                 # round stern: finer grid, nothing on the centre line, a bulkhead where the room ends
+        us = us+[u for u in xs(r['x0'], r['x1']) if all(abs(u-p[0]) > p[2]*1.32 for p in P)]; g = Mesh(); holes_grid(us, sorted(vs), [(p[0], p[1], *p[2:]) for p in P], f, g, s['w'], flip=sgn < 0); p_, n_, u_, m_ = g.arrays(); k = np.abs(p_[..., 1]).max(1) > .05; m.tris(p_[k], s['w'], n_[k], u_[k])
+        if sgn > 0 and not any(q['x1'] > r['x0']-.3 and q['x0'] < r['x0']-.3 and q['deck'] == d for q in R):
+            v = np.linspace(0, zt, 9); w = np.maximum(hin(r['x0']+.02, zb(r['x0'])+v)-ins, 0); q = [np.stack([np.full(9, r['x0']+.02), e*w, float(zb(r['x0']))+v], 1) for e in (-1, 1)]; Q = np.stack([q[0][:-1], q[1][:-1], q[1][1:], q[0][1:]], 1); w.max() > .1 and m.quads(Q, s['w'])
+    else: holes_grid(us, vs, [(p[0], p[1], *p[2:]) for p in P], f, m, s['w'], flip=sgn < 0)
     for p in P:
         PORTS.append((p[0], p[1], p[2], p[3], p[4], d, sgn)); y = float(half(p[0], zb(p[0])+p[1])); zc = float(zb(p[0]))+p[1]; e = .05
         yaw = float(half(p[0]+e, zc)-half(p[0]-e, zc))/(2*e); fl = float(half(p[0], zc+e)-half(p[0], zc-e))/(2*e); nrm = norm([-yaw, 1, -fl]); tx = norm([1, yaw, 0]); tz = np.cross(tx, nrm); C = A([p[0], y, zc]); n = 20 if p[4] else 4; an = np.linspace(0, 2*np.pi, n+1)+(0 if p[4] else np.pi/4)
@@ -149,8 +157,8 @@ def lining(m, r, sgn, top):                                            # inner f
     if s['k'] == 's':
         for u in np.arange(r['x0']+.45, r['x1'], .9):
             if any(abs(u-p[0]) < p[2]+.12 for p in P): continue
-            v = np.linspace(0, zt, max(3, int(zt/1.2)+2)); yy = np.maximum(half(u, zb(u)+v)-ins, .05); z = float(zb(u))+v; q = lambda x, o: np.stack([np.full_like(v, x), sgn*(yy-o), z], 1)
-            for a, b in ((q(u, 0), q(u, .16)), (q(u-.05, .16), q(u+.05, .16))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); m.quads(np.concatenate([Q, Q[:, ::-1]]), s['w'])
+            v = np.linspace(0, zt, max(3, int(zt/1.2)+2) if u > -110 else 11); yy = np.maximum(hin(u, zb(u)+v)-ins, .05); z = float(zb(u))+v; q = lambda x, o: np.stack([np.full_like(v, x), sgn*(yy-o), z], 1)
+            for a, b in ((q(u, 0), q(u, .16)), (q(u-.05, .16), q(u+.05, .16))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1)[yy[:-1] > .3]; m.quads(np.concatenate([Q, Q[:, ::-1]]), s['w'])
     elif s['k'] in 'pn' and y_in > 1:
         for v, h, t in ((0, .14, .02), (.92, .06, .03)): 
             x = xs(r['x0'], r['x1'], 1.2); q = lambda o, dv: np.stack([x, sgn*np.maximum(half(x, zb(x)+v)-ins-o, .03), zb(x)+v+dv], 1)
@@ -190,11 +198,12 @@ def structure():
             for q in bare: slab(m, q, lambda x: fl(x)+house, s['c'], False, d, .1); slab(m, q, lambda x: fl(x)+house+.2, 'roof', True, d)
         ht = hsm if hsm < 90 else house; top = ht+.05
         if t in VOID or t.endswith(('engine_room', 'turbine_room')): top = ht = float(ZD[first]-ZD[d]) if first else ht
-        r['ht'] = ht; r['open'] = not cover
+        r['ht'] = ht; ar = lambda Q: sum((q[2]-q[0])*(min(q[3], 14)-max(q[1], -14)) for q in Q); r['open'] = ar(bare) > ar([q for q, _ in cover])
         # exposed beams
         if s['k'] in 'so' and cover and t not in VOID and ht < 9:
             for x in np.arange(r['x0']+.45, r['x1']-.1, .9):
-                z = float(fl(x))+ht; w = float(half(x, z))-.12 if d not in ('A', 'BOAT') else 14.0; a, b = max(r['y0'] if not r['hullP'] else -99, -w), min(r['y1'] if not r['hullS'] else 99, w)
+                if outdoor and not any(q[0] < x < q[2] for q, _ in cover): continue
+                z = float(fl(x))+ht; w = float(min(half(x+e, z-k) for e in (-.05, .05) for k in (0, .18)))-.1 if d not in ('A', 'BOAT') else 14.0; a, b = max(r['y0'] if not r['hullP'] else -99, -w), min(r['y1'] if not r['hullS'] else 99, w)
                 for a, b in [(p[1], p[3]) for p in rect_minus((x-.05, a, x+.05, b), CUT[ORDER[min(9, IDX[d]+1)]])]:
                     if b-a > .3: m.box((x-.006, a, z-.16), (x+.006, b, z), s['c'], '+z'); m.box((x-.045, a, z-.17), (x+.045, b, z-.158), s['c'])
         if s['k'] == 'p' and t not in ('corr',) and (r['x1']-r['x0']) > 5 and ht < 5:
@@ -232,8 +241,11 @@ def structure():
                 if outdoor and (q is None or (q['type'] in OUT)):
                     if q is None and d in ('BOAT', 'A', 'B', 'C') and t != 'well_deck':
                         p = [(at, a, float(fl(at))), (at, b, float(fl(at)))] if ax == 'x' else [(a, at, float(fl(a))), (b, at, float(fl(b)))]
-                        blocked = d == 'B' and False
-                        rail(m, p, solid=d == 'A' or t == 'bridge')
+                        cuts = sorted((e['y0'], e['y1']) for e in D['stairs'] if ax == 'x' and e['kind'].startswith('edge') and e['hi'] == d and abs((e['x1'] if e['kind'] == 'edge_f' else e['x0'])-at) < .05); c0 = a   # gaps where outside steps arrive
+                        for u, v in cuts+[(b, b)]:
+                            if ax == 'x' and u > c0: rail(m, [(at, c0, p[0][2]), (at, min(u, b), p[0][2])], solid=d == 'A' or t == 'bridge')
+                            c0 = max(c0, v)
+                        if ax == 'y': rail(m, p, solid=d == 'A' or t == 'bridge')
                     if q is None: wallq(m, ax, at, -n, a, b, *((float(fl(at))-CEIL-.05, float(fl(at))+.02) if ax == 'x' else (lambda x: fl(x)-CEIL-.05, lambda x: fl(x)+.02)), 'steel_white', .02)
                     continue
                 if q is not None and q['type'] in VOID and t in VOID: continue
@@ -252,10 +264,10 @@ def structure():
                             zz = float(fl(at)); c = at+n*T; y0b, y1b, y0t, y1t = u0, u1, u0, u1
                             if r['hullP'] and u0 <= lo+.03: y0b, y0t = -float(half(at, zz+za))+.01, -float(half(at, zz+zc))+.01
                             if r['hullS'] and u1 >= hi-.03: y1b, y1t = float(half(at, zz+za))-.01, float(half(at, zz+zc))-.01
-                            steps = np.linspace(za, zc, 1+max(1, int((zc-za)/1.5))) if zc-za > 3 else [za, zc]
+                            fine = (r['hullP'] or r['hullS']) and (zc-za > 3 or at < -110 and zc-za > .3); steps = np.linspace(za, zc, 1+max(1, int((zc-za)/(1.5 if at > -110 else .22)))) if fine else [za, zc]; hw = lambda z: float(half(at, z))-(.01 if at > -110 else .05)
                             for k0, k1 in zip(steps, steps[1:]):
                                 f = lambda v, a_, b_: a_+(b_-a_)*(v-za)/(zc-za)
-                                if zc-za > 3 and (r['hullP'] or r['hullS']): w0, w1 = float(half(at, zz+k0))-.01, float(half(at, zz+k1))-.01; Y = (-w0 if r['hullP'] and u0 <= lo+.03 else u0, w0 if r['hullS'] and u1 >= hi-.03 else u1, w1 if r['hullS'] and u1 >= hi-.03 else u1, -w1 if r['hullP'] and u0 <= lo+.03 else u0)
+                                if fine: w0, w1 = max(0, hw(zz+k0)), max(0, hw(zz+k1)); Y = (-w0 if r['hullP'] and u0 <= lo+.03 else u0, w0 if r['hullS'] and u1 >= hi-.03 else u1, w1 if r['hullS'] and u1 >= hi-.03 else u1, -w1 if r['hullP'] and u0 <= lo+.03 else u0)
                                 else: Y = (f(k0, y0b, y0t), f(k0, y1b, y1t), f(k1, y1b, y1t), f(k1, y0b, y0t))
                                 Q = [(c, Y[0], zz+k0), (c, Y[1], zz+k0), (c, Y[2], zz+k1), (c, Y[3], zz+k1)]; m.quads([Q if n > 0 else Q[::-1]], mt)
                         else: wallq(m, ax, at, n, u0, u1, lambda x: fl(x)+za, lambda x: fl(x)+zc, mt, T)
@@ -300,6 +312,7 @@ def shell():
     for a, b, tz in ((a_(127), ends[1], Z['B']), (a_(735), a_(178), Z['B']), (ends[0], a_(774), Z['B'])): segs.append((a, b, [C, tz, *cv], 'C'))
     for a, b in ((a_(178), a_(127)), (a_(774), a_(735))): segs.append((a, b, [C, C+1.15]))
     segs.append((a_(645), a_(188), [Z['B'], Z['A'], Z['B']+1.45-.55*1.3-.05, Z['B']+1.45+.6*1.3+.05], 'B'))
+    aftx = a_(735); segs = [t for s_ in segs for t in (((s_[0], aftx, s_[2]+([v for v in np.arange(ZD['F'], ZD['C'], .4) if min(s_[2]) < v < max(s_[2]) and min(abs(v-q) for q in s_[2]) > .12 and not (len(s_[2]) > 3 and sorted(s_[2])[1] < v < sorted(s_[2])[2])] if max(s_[2]) <= ZD['C'] else []), *s_[3:]), (aftx, *s_[1:])) if s_[0] < aftx < s_[1] else (s_,))]
     for sg in segs:
         x0, x1, vs = sg[:3]; vs = sorted(set(vs))
         for i, (v0, v1) in enumerate(zip(vs, vs[1:])):
@@ -309,6 +322,8 @@ def shell():
                 mat = 'hull_side' if v1 <= C-.42+1e-6 else 'gold' if v1 <= C-.24+1e-6 else 'hull_side' if v1 <= C+1e-6 else 'hull_white'; g = Mesh()
                 holes_grid(us, [v0, v1], [(p[0], Z[sg[3]]+p[1], p[2], p[3], p[4]) for p in ps], lambda u, v: (f(u, v)[0], sgn*f(u, v)[1], f(u, v)[2]), g, mat, flip=sgn > 0, uv=lambda u, v: np.stack([u*sgn, -v], -1))
                 P, N, U, M = g.arrays(); k = np.abs(P[..., 1]).max(1) > 2e-3; m.tris(P[k], mat, N[k], U[k])
+    zz = np.arange(8., float(ZD['B']+sheer(-138.))-.02, .3); X_ = np.linspace(-141, -124, 681); tip = [X_[np.argmax(half(X_, z) > .02)] for z in zz]                     # plating lap on the centre line of the counter
+    for i in range(len(zz)-1): zc = float(ZD['C']+sheer(tip[i])); m.tube([(tip[i]-.02, 0, zz[i]), (tip[i+1]-.02, 0, zz[i+1])], .06, 'hull_white' if zz[i] > zc else 'hull_side', 8)
     x = np.arange(hx[0], hx[-1], 1.5); w = half(x, 0); L, H = np.stack([x, -w, w*0], 1), np.stack([x, w, w*0], 1); k = w[:-1]+w[1:] > .02; m.quads(np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1)[k][:, ::-1], 'hull_side')
     for a, b in ((a_(178), a_(127)), (a_(774), a_(735))):             # inside of the well-deck bulwarks
         for sgn in (-1, 1):
@@ -356,10 +371,16 @@ def stairs():
                     if gap(i/n): m.cyl(p(a0, rad-.03, 0), p(a0, rad-.03, .95), .012, 'steel_grey', 6, caps=False)
                 rm = ch(cx, s['lo'], '_ramp'); u = np.linspace(0, turns, 20*turns+1); f = lambda v, r, dz: (cx+r*np.cos(np.pi*(1+2*v)), yc+r*np.sin(np.pi*(1+2*v)), zl+H*min(1, v/turns+1/n)+dz-(H/n if v == 0 else 0))
                 for v0, v1 in zip(u, u[1:]): prism(rm, *[[f(v0, .06, dz), f(v0, rad, dz), f(v1, rad, dz), f(v1, .06, dz)] for dz in (0, -.1)])
+                z0 = zh; mh = ch(cx, s['hi'], '_stair'); A_ = np.linspace(0, 2*np.pi, 41); q = lambda a: np.minimum(1/np.maximum(abs(np.cos(a)), 1e-9)*(x1-x0)/2, 1/np.maximum(abs(np.sin(a)), 1e-9)*W/2)
+                for a0, a1 in zip(A_, A_[1:]):                             # floor between the round stairwell and its square opening
+                    P = lambda a, r, dz: (cx+r*np.cos(a), yc+r*np.sin(a), z0+dz); ri = rad+.02
+                    mh.quads([[P(a0, ri, 0), P(a0, q(a0), 0), P(a1, q(a1), 0), P(a1, ri, 0)], [P(a0, ri, -.1), P(a1, ri, -.1), P(a1, q(a1), -.1), P(a0, q(a0), -.1)], [P(a0, ri, -.1), P(a0, ri, 0), P(a1, ri, 0), P(a1, ri, -.1)]], 'floor_steel')
+                top = not any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']); g = np.linspace(-np.pi+(.0 if top else .85), np.pi-.85, 28); rail(mh, np.stack([cx+(rad+.05)*np.cos(g), yc+(rad+.05)*np.sin(g), np.full(28, z0)], 1), 1.0, teak=False)
                 a = np.linspace(.17/turns, 1-.17/turns, 34*turns); m.tube(np.stack([cx+(rad-.03)*np.cos(np.pi*2*turns*a+np.pi), yc+(rad-.03)*np.sin(np.pi*2*turns*a+np.pi), zl+H*a+1.05], 1), .02, 'steel_grey', 8); continue
             xm = x1-.25; w = min(.55, W-.2); yc = (y0+y1)/2
             for y in (yc-w/2, yc+w/2): m.cyl((xm, y, zl), (xm, y, zh+1.0), .022, 'steel_grey', 8)
             for z in np.arange(zl+.3, zh+.05, .3): m.cyl((xm, yc-w/2, z), (xm, yc+w/2, z), .013, 'steel_grey', 8, caps=False)
+            ramp_ = ch(cx, s['hi'], '_ramp'); prism(ramp_, *[[(x0-.05, y0-.05, zh+dz), (x1+.05, y0-.05, zh+dz), (x1+.05, y1+.05, zh+dz), (x0-.05, y1+.05, zh+dz)] for dz in (0, -.08)])   # nobody falls down the hatch by walking; climbing passes through
             clim.append(dict(x=round(xm, 3), y=round(yc, 3), z0=round(zl, 3), z1=round(zh, 3))); continue
         if k == 'grand': grand(m, s, zl, zh); continue
         dog = W > 1.7 and k != 'stair_out'; rise = .19 if not dog else .18
@@ -372,6 +393,8 @@ def stairs():
                 for i in range(0, n+1, 2 if wood != 'oak' else 1): p = P[0]+(P[1]-P[0])*i/n; m.cyl(p, p+up, .012, 'brass' if wood == 'oak' else 'steel_grey', 6, caps=False)
                 if y == ya+.03 or 1:
                     d = A([0, 0, .3]); a0, b0 = P[0]-d*.9, P[1]-d*.9; q = [a0-[0, .03, 0], b0-[0, .03, 0], b0-[0, .03, 0]+d, a0-[0, .03, 0]+d]; q2 = [v+[0, .06, 0] for v in q]; f = 1 if xb > xa else -1; m.quads([q[::f], q2[::-f], [q[0], q2[0], q2[1], q[1]][::f]], wood)
+        if k.startswith('edge'):                                       # outside steps up to the edge of the next deck
+            a, b = (x0, x1) if k == 'edge_f' else (x1, x0); flight(a, b, y0, y1, float(zf(s['lo'], a)), float(zf(s['hi'], b))); continue
         zb0, zb1 = float(zf(s['lo'], x0)), float(zf(s['hi'], x0))
         if dog:
             ld = min(1.0, W/2); zm = (zl+zh)/2; xm = x1-ld; ym = (y0+y1)/2; flight(x0+.02, xm, y0, ym-.04, zb0, zm); flight(xm, x0+.02, ym+.04, y1, zm, zb1); m.box((xm, y0, zm-.12), (x1, y1, zm), tr); rail(m, [(x1-.05, y0+.05, zm), (x1-.05, y1-.05, zm)], .95)
@@ -382,6 +405,7 @@ def stairs():
             for y in (y0-o, y1+o): rail(mm, [(xf, y, z(xf)), (x1, y, z(x1))], .95, teak=wood == 'oak')
             if front(s) > .2: rail(mm, [(xf-o, y0-o, z(xf)), (xf-o, y1+o, z(xf))], .95, teak=wood == 'oak')
             if dog: rail(mm, [(x1+o, y0-o, z(x1)), (x1+o, y1+o, z(x1))], .95, teak=wood == 'oak')
+            if dog and not any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']): rail(mm, [(x0-o, y0-o, z(x0)), (x0-o, (y0+y1)/2, z(x0))], .95, teak=wood == 'oak')   # top deck: nothing but air over the lower flight
     return clim
 def grand(m, s, zl, zh):                                               # central flight up to the clock landing, two flights back up along the sides
     x0, x1, y0, y1 = s['x0'], s['x1'], s['y0'], s['y1']; H = zh-zl; zm = zl+H*.5; ld = 1.5; xm = x1-ld; cw = 1.35; sw = (y1-y0)/2-cw-.12
