@@ -13,8 +13,11 @@ def water(name, mask):
     if mask: p = b.e('LocalPosition') if hasattr(X, 'MaterialExpressionLocalPosition') else b.e('PreSkinnedPosition'); uv = b.custom('return P.xy/100+float2(R,0);', F2, P=p, R=b.scalar('Run', 0))
     else: uv = b.e('TextureCoordinate')
     amp = b.scalar('Amp', .13)
-    n = b.custom('float2 a=Texture2DSample(N1,N1Sampler,UV/4.+T*float2(.012,.007)).xy*2-1, c=Texture2DSample(N1,N1Sampler,UV.yx/4.*.71+T*float2(-.009,.011)).xy*2-1, d=Texture2DSample(N2,N2Sampler,UV/60.+T*float2(.0021,.0013)).xy*2-1; float2 k=(a+c)*Amp+d*Sw; return normalize(float3(k,1));', F3, N1=b.texo(RP), N2=b.texo(SW_), UV=uv, T=t, Amp=amp, Sw=b.scalar('Swell', .22 if mask else .06)); b.out(n, 'NORMAL')
-    b.out(b.vec('Base', (.0, .0, .0, 1)), 'BASE_COLOR', 'RGB'); b.out(b.scalar('Roughness', .03), 'ROUGHNESS'); b.out(b.scalar('Specular', .255), 'SPECULAR'); b.out(b.scalar('Metal', 0), 'METALLIC'); b.out(b.scalar('Opacity', 0), 'OPACITY')   # 0: clear water; the default 1 is an opaque skin over it
+    n = b.custom("""struct W { static float2 l(Texture2D T, SamplerState s, float2 u, float a, float z, float2 v){ float c=cos(a), q=sin(a); float2x2 M=float2x2(c,-q,q,c); return mul(Texture2DSample(T,s,mul(M,u)/z+v).xy*2-1, M); } };
+float2 a=W::l(N1,N1Sampler,UV,.31,4.1,T*float2(.012,.007)), c=W::l(N1,N1Sampler,UV,1.93,5.7,T*float2(-.009,.011)), e=W::l(N1,N1Sampler,UV,4.4,17.3,T*float2(.004,-.003));
+float2 d=W::l(N2,N2Sampler,UV,.52,61.,T*float2(.0021,.0013)), f=W::l(N2,N2Sampler,UV,2.27,143.,T*float2(-.0008,.0011)); float2 q=W::l(N2,N2Sampler,UV,1.1,911.,0)+W::l(N2,N2Sampler,UV,3.7,607.,0);
+float g=lerp(1,saturate(.62+1.1*(q.x+q.y)),Far); float2 k=((a+c)*g+e*.7*Far)*Amp+(d+f*Far)*Sw*lerp(1,.62,Far); return normalize(float3(k,1));""", F3, N1=b.texo(RP), N2=b.texo(SW_), UV=uv, T=t, Amp=amp, Sw=b.scalar('Swell', .22 if mask else .06), Far=b.scalar('Far', 1 if mask else 0)); b.out(n, 'NORMAL')
+    b.out(b.vec('Base', (.0, .0, .0, 1)), 'BASE_COLOR', 'RGB'); b.out(b.custom('return R+K*saturate(D/60000.);', F1, R=b.scalar('Roughness', .03), K=b.scalar('FarRough', .13 if mask else 0), D=b.e('PixelDepth')), 'ROUGHNESS'); b.out(b.scalar('Specular', .255), 'SPECULAR'); b.out(b.scalar('Metal', 0), 'METALLIC'); b.out(b.scalar('Opacity', 0), 'OPACITY')   # 0: clear water; the default 1 is an opaque skin over it
     slw(b, b.vec('Scatter', (.0006, .0016, .0018, 0) if mask else (.0016, .0026, .0024, 0)), b.vec('Absorb', (.010, .0035, .0030, 0) if mask else (.0045, .0020, .0019, 0)))
     if mask:
         wp = b.e('TruncateLWC'); MEL.connect_material_expressions(b.e('WorldPosition'), '', wp, '')
