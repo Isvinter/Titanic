@@ -23,9 +23,9 @@ SW = st('steel_rg', 'steel_rg', 'floor_steel', 'steel_grey', 's'); SG = st('tile
 STY = dict(cab1=S1, suite=st('panel_white', 'oak', 'carpet_green', 'ceil_white', 'p'), cab2=S2, cab3=S3, corr=None, scotland_road=SC, lav=SG, bath=st('panel_white', 'tile_white', 'lino_tile', 'ceil_white', 'n'), crew=SC, crew_dorm=SC, crew_mess=SC, crew_galley=SG, engineer=S2, engineers_mess=S2,
     grand_stair=st('oak', 'oak', 'lino_tile', 'ceil_orn', 'p'), aft_grand_stair=st('oak', 'oak', 'lino_tile', 'ceil_orn', 'p'), hall2=st('oak', 'oak', 'lino_hall2', 'ceil_white', 'p'), hall3=S3, spiral_hall=SC, hall_baths=S2, lounge=st('oak', 'oak', 'axm_green', 'ceil_orn', 'p'), reading_room=st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), smoking_room=st('mahogany', 'mahogany', 'lino_smoke', 'strapwork', 'p'), verandah=st('panel_white', 'trellis', 'tile_checker', 'ceil_white', 'n'),
     reception=st('panel_white', 'panel_white', 'axm_red', 'strapwork', 'p'), dining1=st('panel_white', 'panel_white', 'lino_tile', 'strapwork', 'p'), restaurant=st('walnut', 'walnut', 'axm_rose', 'ceil_orn', 'p'), restaurant_reception=S1, cafe_parisien=st('trellis', 'trellis', 'tile_checker', 'ceil_white', 'n'), dining2=st('oak', 'oak', 'lino_dining2', 'ceil_white', 'p'), library2=st('mahogany', 'mahogany', 'axm_green', 'ceil_white', 'p'), smoke2=st('oak', 'oak', 'lino_smoke', 'ceil_white', 'p'),
-    dining3=st('steel_rw', 'steel_rw', 'lino_red', 'steel_white', 's'), general3=S3, smoke3=st('oak', 'oak', 'floor_pine', 'steel_white', 's'), open_space3=S3, berths3=S3, purser=S2, enquiry=S2, cloakroom=S2, maids_saloon=S2, surgery=SG, barber=S2, hospital=st('panel_white', 'panel_white', 'lino_red', 'ceil_white', 'n'), chart_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), navigating_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), gymnasium=st('oak', 'panel_white', 'lino_tile', 'ceil_white', 'p'), officers_smoke=S2, officer=S2, captain=st('panel_white', 'oak', 'carpet_blue', 'ceil_white', 'p'), marconi=S2, office=S2, wheelhouse=st('panel_white', 'oak', 'floor_pine', 'ceil_white', 'n'),
+    dining3=st('steel_rw', 'steel_rw', 'lino_red', 'steel_white', 's'), general3=S3, smoke3=st('oak', 'oak', 'floor_pine', 'steel_white', 's'), open_space3=S3, berths3=S3, purser=S2, enquiry=S2, cloakroom=S2, maids_saloon=S2, surgery=SG, barber=S2, hospital=st('panel_white', 'tile_white', 'lino_green', 'ceil_white', 'n'), chart_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), navigating_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), gymnasium=st('oak', 'panel_white', 'lino_tile', 'ceil_white', 'p'), officers_smoke=S2, officer=S2, captain=st('panel_white', 'oak', 'carpet_blue', 'ceil_white', 'p'), marconi=S2, office=S2, wheelhouse=st('panel_white', 'oak', 'floor_pine', 'ceil_white', 'n'),
     pantry=SG, pantry2=SG, galley=SG, galley3=SG, swimming_bath=st('tile_white', 'tile_blue', 'tile_checker', 'steel_white', 's'), turkish_bath=st('tile_turk', 'tile_turk', 'tile_turk', 'ceil_white', 'n'), turkish_cooling=st('tile_turk', 'tile_blue', 'tile_turk', 'gilt', 'p'), turkish_shampoo=SG, squash_court=st('panel_white', 'panel_white', 'pine', 'steel_white', 'n'), squash_gallery=S2, linen=S2, store=SC, mail_room=SC, post_office=S2, baggage=SC, cargo=st('steel_rg', 'steel_rg', 'pine', 'steel_grey', 's'), cold_store=st('panel_white', 'panel_white', 'floor_steel', 'panel_white', 'n'), cold_cargo=SC,
-    windlass=SC, steering_gear=SW, engine_stores=SW, workshop=SW, firemens_tunnel=SW, shaft_tunnel=SW, reciprocating_engine_room=SW, turbine_room=SW, electric_engine_room=SW, machinery_void=SW, private_promenade=st('steel_rw', 'trellis', 'deck', 'ceil_white', 'n'), promenade2=SO, deck=SO, well_deck=SO, bridge=st('steel_rw', 'oak', 'deck', 'ceil_white', 'o'))
+    windlass=SC, steering_gear=SW, engine_stores=SW, workshop=SW, firemens_tunnel=SW, shaft_tunnel=SW, reciprocating_engine_room=SW, turbine_room=SW, electric_engine_room=SW, machinery_void=SW, private_promenade=st('ceil_white', 'ceil_white', 'deck', 'ceil_white', 't'), promenade2=SO, deck=SO, well_deck=SO, bridge=st('steel_rw', 'oak', 'deck', 'ceil_white', 'o'))
 for i in range(1, 7): STY[f'boiler_room_{i}'] = st('steel_dark', 'steel_dark', 'floor_steel', 'steel_dark', 's')
 CORR = dict(BOAT=S2, A=S1, B=S1, C=S1, D=S1, E=S2, F=S3, G=S3)
 OUT = {'deck', 'well_deck', 'bridge'}; SOLID = {'casing', 'roof', 'hatch'}; VOID = {'machinery_void'}
@@ -130,6 +130,15 @@ def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels,
             for lo, hi in ((.22, .84), (1.06, ht-.22)):
                 for v in (lo, hi-.03): vbox(m, ax, at, n, u, pw, z0+v, z0+v+.03, .014, trim)
                 for e in (-1, 1): vbox(m, ax, at, n, u+e*(pw/2-.015), .03, z0+lo, z0+hi, .014, trim)
+    if k == 't':                                                       # half-timbering of the private promenades: posts, rails, curved braces on plaster
+        for v, h in ((0, .16), (.98, .10), (ht-.16, .16)): strip(m, ax, at, n, a, b, lambda x, v=v: zb(x)+v, h, .030, 'timber')
+        c = max(1, round(L/1.05)); w = L/c; P = lambda u, v, o: (at+n*o, u, z(u)+v) if ax == 'x' else (u, at+n*o, z(u)+v)
+        for i in range(c+1): u = min(max(a+i*w, a+.06), b-.06); vbox(m, ax, at, n, u, .12, z(u), z(u)+ht, .034, 'timber')
+        for i in range(c):
+            u = a+(i+.5)*w; vbox(m, ax, at, n, u, .09, z(u)+.16, z(u)+.98, .028, 'timber'); e = 1 if i % 2 else -1
+            if w > .6:                                                  # curved brace: flat band standing proud of the plaster
+                t = np.linspace(0, 1, 9); U = u-e*(w/2-.06)+e*(w*.72-.06)*t**1.7; V = 1.08+(ht-1.24)*(1-(1-t)**1.25); d = norm(np.stack([np.gradient(U), np.gradient(V)], 1)); O = np.stack([-d[:, 1], d[:, 0]], 1)*.050; C = np.stack([U, V], 1); f = lambda q, o: A([P(float(a_), float(np.clip(b_, 1.06, ht-.15)), o) for a_, b_ in q])
+                for a_, b_ in ((f(C-O, .026), f(C+O, .026)), (f(C-O, 0), f(C-O, .026)), (f(C+O, .026), f(C+O, 0))): Q = np.stack([a_[:-1], a_[1:], b_[1:], b_[:-1]], 1); m.quads(np.concatenate([Q, Q[:, ::-1]]), 'timber')
     if k == 's' and L > .6:
         for u in np.arange(np.ceil((a+.08)/.9)*.9, b-.05, .9): z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
 WINS = []                                                               # inside of the deckhouse windows: room, wall axis, wall position, side the room lies on, place along the wall, height
@@ -170,6 +179,14 @@ def lining(m, r, sgn, top):                                            # inner f
             if any(abs(u-p[0]) < p[2]+.12 for p in P): continue
             v = np.linspace(0, zt, max(3, int(zt/1.2)+2) if u > -110 else 11); yy = np.maximum(hin(u, zb(u)+v)-ins, .05); z = float(zb(u))+v; q = lambda x, o: np.stack([np.full_like(v, x), sgn*(yy-o), z], 1)
             for a, b in ((q(u, 0), q(u, .16)), (q(u-.05, .16), q(u+.05, .16))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1)[yy[:-1] > .3]; m.quads(np.concatenate([Q, Q[:, ::-1]]), s['w'])
+    elif s['k'] == 't' and y_in > 1:
+        for u in np.arange(r['x0']+.10, r['x1'], 1.05):
+            if any(abs(u-p[0]) < p[2]+.12 for p in P): continue
+            v = np.linspace(0, zt, 6); yy = np.maximum(hin(u, zb(u)+v)-ins, .05); z = float(zb(u))+v; q = lambda x, o: np.stack([np.full_like(v, x), sgn*(yy-o), z], 1)
+            for a, b in ((q(u-.06, .034), q(u+.06, .034)), (q(u-.06, 0), q(u-.06, .034)), (q(u+.06, .034), q(u+.06, 0))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); m.quads(np.concatenate([Q, Q[:, ::-1]]), 'timber')
+        for v, h in ((0, .16), (zt-.16, .16)):
+            x = xs(r['x0'], r['x1'], 1.2); q = lambda o, dv: np.stack([x, sgn*np.maximum(half(x, zb(x)+v)-ins-o, .03), zb(x)+v+dv], 1)
+            for a, b in ((q(.03, 0), q(.03, h)), (q(.03, h), q(0, h))): Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); m.quads(np.concatenate([Q, Q[:, ::-1]]), 'timber')
     elif s['k'] in 'pn' and y_in > 1:
         for v, h, t in ((0, .14, .02), (.92, .06, .03)): 
             x = xs(r['x0'], r['x1'], 1.2); q = lambda o, dv: np.stack([x, sgn*np.maximum(half(x, zb(x)+v)-ins-o, .03), zb(x)+v+dv], 1)
