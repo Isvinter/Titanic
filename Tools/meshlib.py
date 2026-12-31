@@ -96,10 +96,14 @@ class Mesh:
         P, N, U, M = s.arrays(); V, idx = np.unique(np.round(P.reshape(-1, 3)*100, 3), axis=0, return_inverse=True); T = idx.reshape(-1, 3)
         ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T, N, U, M = T[ok][:, ::-1], N[ok][:, ::-1], U[ok][:, ::-1], M[ok]
         with open(path, 'wb') as f:
-            f.write(b'TMSH'+struct.pack('<ii', nanite+2*convex+4*nocoll, len(s.mats)))
+            H = hull_points(V) if convex else np.zeros((0, 3)); C = getattr(s, 'col', None)          # simple collision: given boxes, else a rounded hull
+            f.write(b'TMSH'+struct.pack('<ii', nanite+2*convex+4*nocoll+8*bool(convex or C), len(s.mats)))
             for m in s.mats: f.write(struct.pack('<i', len(m))+m.encode())
             f.write(struct.pack('<i', len(V))+V.astype('<f4').tobytes()+struct.pack('<i', len(T))+T.astype('<i4').tobytes()+N.astype('<f4').tobytes()+U.astype('<f4').tobytes()+M.astype('<i4').tobytes())
+            if convex or C: B = A(C if C else [], float).reshape(-1, 6)*100; H = H if not C else H[:0]; f.write(struct.pack('<ii', len(B), len(H))+B.astype('<f4').tobytes()+H.astype('<f4').tobytes())
         return len(T)
+def hull_points(V):                                                    # support points in 42 directions: a hull that rolls where the thing is round
+    D = [A(d, float) for d in np.ndindex(3, 3, 3) if d != (1, 1, 1)]; D = [d-1 for d in D]+[A([np.cos(a)*c, np.sin(a)*c, z]) for a in (np.pi/8+np.arange(8)*np.pi/4) for c, z in ((1, .0), (.75, .66))]; i = {int(np.argmax(V@d+1e-6*(V@A([.3, .2, .1])))) for d in D}; return V[sorted(i)]
 def planar(P, g):                                                       # box projection in metres, v = up on walls
     ax = np.argmax(np.abs(g)-A([0, 0, .15])*0, axis=1); U = np.empty(P.shape[:-1]+(2,))
     for k, (u, v) in enumerate(((1, 2), (0, 2), (0, 1))):

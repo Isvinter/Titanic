@@ -68,7 +68,8 @@ for s in D['stairs']:
 CH = {}
 def ch(r_or_x, deck, extra=''):
     x = r_or_x; k = f"{deck}_{int((x+140)//24):02d}{extra}"; return CH.setdefault(k, Mesh())
-def xs(a, b, step=2.4): n = max(1, int(np.ceil((b-a)/step-1e-6))); return np.linspace(a, b, n+1)
+def xs(a, b, step=2.4):                                                 # stations; close together at the round stern
+    n = max(1, int(np.ceil((b-a)/step-1e-6))); x = np.linspace(a, b, n+1); return x if a > -128 else np.unique(np.concatenate([x[(x > -128) | (x == a) | (x == b)], hx[(hx > a+.02) & (hx < b-.02) & (hx < -127)]]))
 def slab(m, rc, zfun, mat, up, d, inset=.0):                           # horizontal patch following the sheer, clipped to the hull
     x0, y0, x1, y1 = rc; x = xs(x0, x1); z = zfun(x); w = np.maximum(half(x, z)-inset, .02) if d not in ('A', 'BOAT') else bw(d, x)-inset*0
     a, b = np.clip(np.full_like(x, y0), -w, w), np.clip(np.full_like(x, y1), -w, w); L, H = np.stack([x, a, z], 1), np.stack([x, b, z], 1)
@@ -120,7 +121,7 @@ def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels,
                 for v in (lo, hi-.03): vbox(m, ax, at, n, u, pw, z0+v, z0+v+.03, .014, trim)
                 for e in (-1, 1): vbox(m, ax, at, n, u+e*(pw/2-.015), .03, z0+lo, z0+hi, .014, trim)
     if k == 's' and L > .6:
-        for u in np.arange(a+.45, b-.05, .9): z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
+        for u in np.arange(np.ceil((a+.08)/.9)*.9, b-.05, .9): z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
 PORTS = []                                                              # (x, v above floor, rx, rz, round, deck, side)
 def ports(r):
     d, t, L = r['deck'], r['type'], r['x1']-r['x0']
@@ -304,6 +305,7 @@ def shell():
     for a, b, tz in ((a_(127), ends[1], Z['B']), (a_(735), a_(178), Z['B']), (ends[0], a_(774), Z['B'])): segs.append((a, b, [C, tz, *cv], 'C'))
     for a, b in ((a_(178), a_(127)), (a_(774), a_(735))): segs.append((a, b, [C, C+1.15]))
     segs.append((a_(645), a_(188), [Z['B'], Z['A'], Z['B']+1.45-.55*1.3-.05, Z['B']+1.45+.6*1.3+.05], 'B'))
+    aftx = a_(735); segs = [t for s_ in segs for t in (((s_[0], aftx, s_[2]+([v for v in np.arange(ZD['F'], ZD['C'], .4) if min(s_[2]) < v < max(s_[2]) and min(abs(v-q) for q in s_[2]) > .12 and not (len(s_[2]) > 3 and sorted(s_[2])[1] < v < sorted(s_[2])[2])] if max(s_[2]) <= ZD['C'] else []), *s_[3:]), (aftx, *s_[1:])) if s_[0] < aftx < s_[1] else (s_,))]
     for sg in segs:
         x0, x1, vs = sg[:3]; vs = sorted(set(vs))
         for i, (v0, v1) in enumerate(zip(vs, vs[1:])):

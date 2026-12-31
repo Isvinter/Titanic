@@ -5,7 +5,6 @@ from scipy.interpolate import PchipInterpolator as P
 from scipy.optimize import least_squares
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import fit_hull as F
 FT = F.FT; ROOT = pathlib.Path(__file__).parent.parent; Zf = F.Z/FT; xf = 425 - F.X/FT       # ft aft of FP
-base = np.array(json.loads((ROOT/'Data/hull.json').read_text())['half_breadth'])/FT if (ROOT/'Data/hull.json').exists() else None
 st = np.array([35, 71, 106, 142, 177, 213, 248, 319, 425, 567, 638, 673, 708, 744, 779, 815.])
 b12 = np.array([3.6, 11, 18, 25, 31, 37, 41, 46, 46.25, 46, 38, 33, 27, 20, 12, 5]); b32 = np.array([7, 14.8, 22.6, 30.1, 37, 42.4, 45, 46, 46.25, 46, 44.3, 41.8, 37.3, 30.3, 20.4, 8.9])
 b60 = np.array([10.8, 20.7, 30, 36.5, 41.7, 44.4, 45.4, 46.25, 46.25, 46.25, 45, 44.3, 43, 40.9, 37, 29.6]); b72 = np.array([20, 32, 37.5, 41, 43, 45, 46, 46.25, 46.25, 46.25, 46, 45.5, 44.5, 43, 41.5, 37.5])
@@ -30,6 +29,7 @@ if __name__ == '__main__':
     print('scales', np.round(r.x, 3))
     for k in T: print(f'{k:4s} {h[k]:10.3f} target {T[k]:10.3f} {100*(h[k]/T[k]-1):+.2f}%')
     print('Cm %.3f  LCB@34.25ft %.2f ft (target -5.7)' % (h['Cm'], F.hydro(tab, 34.25*FT)['LCB']/FT))
-    (ROOT/'Data/hull.json').write_text(json.dumps(dict(units='m', x=[round(v, 3) for v in F.X.tolist()], z=[round(v, 3) for v in F.Z.tolist()], half_breadth=np.round(tab, 4).tolist())))
+    import stern; X, Z, tab = stern.refine(F.X, F.Z, tab)
+    (ROOT/'Data/hull.json').write_text(json.dumps(dict(units='m', x=[round(v, 3) for v in X.tolist()], z=[round(v, 3) for v in Z.tolist()], half_breadth=np.round(tab, 4).tolist())))
     with open(ROOT/'Data/hull.txt', 'w') as f:
-        f.write(f"{len(F.X)} {len(F.Z)}\n"+' '.join(f'{v:.3f}' for v in F.X)+'\n'+' '.join(f'{v:.3f}' for v in F.Z)+'\n'+'\n'.join(' '.join(f'{v:.4f}' for v in row) for row in tab)+'\n')
+        f.write(f"{len(X)} {len(Z)}\n"+' '.join(f'{v:.3f}' for v in X)+'\n'+' '.join(f'{v:.3f}' for v in Z)+'\n'+'\n'.join(' '.join(f'{v:.4f}' for v in row) for row in tab)+'\n')

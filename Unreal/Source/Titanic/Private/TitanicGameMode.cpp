@@ -42,7 +42,7 @@ void ATitanicGameMode::StartPlay()
 {
 	Super::StartPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; }
 	if (FParse::Value(FCommandLine::Get(), TEXT("explore="), ExploreFile)) { UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); S->bPaused = true; for (int32 i = 0; i < S->Doors.Num(); ++i) Ship->SetDoor(i, true, true); ExploreWait = 40; return; }
-	Events = GetWorld()->SpawnActor<ATitanicEvents>(); FString F;
+	Events = GetWorld()->SpawnActor<ATitanicEvents>(); FString F; if (FString W; FParse::Value(FCommandLine::Get(), TEXT("gallery="), W)) Gallery(W);
 	if (FString W; FParse::Value(FCommandLine::Get(), TEXT("waterdump="), W))
 	{
 		// Water depth over the floor of every room, one line per two minutes: input of Tools/routes.py.
@@ -88,7 +88,7 @@ void ATitanicGameMode::StartWalkTest()
 	for (int32 i = 0; i < S->Doors.Num(); ++i)
 	{
 		const FShipDoor& D = S->Doors[i]; const FVector N = D.bAxisX ? FVector(1, 0, 0) : FVector(0, 1, 0), P = D.Pos + FVector(0, 0, 97); FHitResult H; ++Num; const FVector Al = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0); bool bHit = true;
-		FCollisionQueryParams Q; Q.bTraceComplex = true; FCollisionObjectQueryParams O(ECC_WorldStatic); O.AddObjectTypesToQuery(ECC_WorldDynamic);
+		FCollisionQueryParams Q; Q.bTraceComplex = false; FCollisionObjectQueryParams O(ECC_WorldStatic); O.AddObjectTypesToQuery(ECC_WorldDynamic);
 		for (int32 k = 0; k < 5 && bHit; ++k) { const FVector Of = Al * (k == 0 ? 0 : (k - 3 + (k > 2 ? 1 : 0)) * .5) * FMath::Max(0., D.W * 50 - 30); bHit = GetWorld()->SweepSingleByObjectType(H, P + Of - N * 55, P + Of + N * 55, FQuat::Identity, O, FCollisionShape::MakeCapsule(24, 82), Q); }
 		if (bHit)
 		{

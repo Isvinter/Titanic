@@ -40,6 +40,7 @@ static UStaticMesh* ImportOne(const FString& File, const FString& Dir)
 	auto Block = [&R]<typename T>(TArray<T>& A, int32 N) { A.SetNumUninitialized(N); R.Serialize(A.GetData(), int64(N) * sizeof(T)); };
 	TArray<FVector3f> Pos, Nrm; TArray<FIntVector> Tri; TArray<FVector2f> UV; TArray<int32> Mat;
 	R << NVert; Block(Pos, NVert); R << NTri; Block(Tri, NTri); Block(Nrm, NTri * 3); Block(UV, NTri * 3); Block(Mat, NTri);
+	TArray<FBox3f> Boxes; TArray<FVector3f> HullPts; if (Flags & 8) { int32 NB = 0, NH = 0; R << NB << NH; for (int32 i = 0; i < NB; ++i) { FVector3f a, b; R << a << b; Boxes.Add(FBox3f(a, b)); } Block(HullPts, NH); }
 	if (R.IsError()) { UE_LOG(LogTitanicImport, Error, TEXT("%s: truncated"), *File); return nullptr; }
 
 	UPackage* Pkg = CreatePackage(*Path); Pkg->FullyLoad();
@@ -79,7 +80,13 @@ static UStaticMesh* ImportOne(const FString& File, const FString& Dir)
 	Mesh->CreateBodySetup();
 	UBodySetup* BS = Mesh->GetBodySetup();
 	BS->AggGeom.EmptyElements(); BS->DefaultInstance.SetCollisionProfileName(Flags & 4 ? TEXT("NoCollision") : TEXT("BlockAll"));
-	if (Flags & 2)
+	if (Flags & 8)
+	{
+		for (const FBox3f& Bx : Boxes) { FKBoxElem E; E.Center = FVector(Bx.GetCenter()); const FVector3f S = Bx.GetSize(); E.X = S.X; E.Y = S.Y; E.Z = S.Z; BS->AggGeom.BoxElems.Add(E); }
+		if (HullPts.Num() > 3) { FKConvexElem C; for (const FVector3f& P : HullPts) C.VertexData.Add(FVector(P)); C.UpdateElemBox(); BS->AggGeom.ConvexElems.Add(C); }
+		BS->CollisionTraceFlag = Flags & 2 ? CTF_UseDefault : CTF_UseSimpleAsComplex;
+	}
+	else if (Flags & 2)
 	{
 		FKConvexElem C; C.VertexData.Reserve(NVert);
 		for (const FVector3f& P : Pos) C.VertexData.Add(FVector(P));
