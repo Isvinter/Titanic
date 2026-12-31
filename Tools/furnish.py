@@ -350,7 +350,7 @@ BOATS = [(1, 212, 1, 'cutter'), (3, 243, 1, 'boat'), (5, 278, 1, 'boat'), (7, 31
 LAUNCH = {7: 60, 5: 63, 3: 75, 8: 80, 1: 85, 6: 90, 16: 100, 14: 105, 12: 110, 9: 110, 11: 115, 13: 120, 15: 121, 2: 125, 10: 130, 4: 130}   # minutes after the impact (Wormstedt, Fitch, Behe: approx. local time 0:40-1:50)
 def outside(lamps):
     zb = lambda x: Z['BOAT']+float(G_sheer(x)); X = []; rf = 2.62; boats = []
-    for f, h in ((245, rf), (366, rf), (490, rf), (611, 1.0)): put('funnel', ft(f), 0, zb(ft(f))+h)
+    for f, h in ((245, rf), (366, rf), (490, rf), (611, 1.0)): [put(n, ft(f), 0, zb(ft(f))+h) for n in ('funnel', 'funnel_base')]
     for no, f, sg, kind in BOATS:
         l = 7.7 if kind == 'cutter' else 9.14; x = ft(f); y = sg*12.45; boats.append(dict(no=no, x=r3(x), y=r3(y), z=r3(zb(x)+.35), side=sg, t=LAUNCH[no], mesh=kind, dv=[[r3(x+s*(l/2-.6)), r3(zb(x+s*(l/2-.6)))] for s in (-1, 1)])); [put('davit', x+s*(l/2-.6), sg*12.2, zb(x), 0 if sg > 0 else 180) for s in (-1, 1)]
     for sg in (-1, 1): put('collapsible', ft(228), sg*4.4, zb(ft(228))+rf+.05, 0)

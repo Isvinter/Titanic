@@ -1,9 +1,10 @@
 # Stand
 ## Was läuft
-- **Rumpf, Raumplan**: 1321 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 28 000 Gegenständen aus 353 Arten, dazu Emailleschilder, Bilder und Deckspläne. Rundes Heck nach den Plänen von 1911.
+- **Rumpf, Raumplan**: 1320 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 31 600 Gegenständen aus 409 Arten, dazu Emailleschilder, Bilder, Deckspläne und Bleiglasfenster. Friseursalon, Funkraum mit Löschfunkensender und Magnetdetektor, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
 - **Kollision**: Fahrdynamik und Kontakt mit dem Eis ergeben die Leckflächen je Abteilung. Ein anderer Ruderbefehl ergibt andere Schäden, auch einen Fehlschuss oder Frontalstoß.
-- **Flutung**: 81 Knoten im Kern, darunter Verteilung auf Räume durch Türen, Ritzen, Treppen. Türen klemmen ab 0,35 m Druckunterschied.
-- **Untergang**: Bruch nach 155 min, Heck fort nach 158 min (Vorgabe 160 ± 10 %).
+- **Flutung**: 83 Knoten im Kern, darunter Verteilung auf Räume durch Türen, Ritzen, Treppen. Türen klemmen ab 0,35 m Druckunterschied.
+- **Untergang**: Bruch nach 155 min, Heck fort nach 159 min (Vorgabe 160 ± 10 %). Schlagseite erst 3,5 Grad nach Steuerbord, ab Minute 60 nach Backbord bis 7 Grad. Das Heck sackt nach dem Bruch zurück, richtet sich auf und legt sich dabei bis 50 Grad nach Backbord; der Bug gleitet aufrecht und schräg in die Tiefe.
+- **Schornsteine**: stürzen, wenn das Wasser den Fuß erreicht, der Rumpf daneben reißt oder die Neigung zu groß wird, in Richtung der Schwerkraft; sie können den Spieler erschlagen.
 - **Einrichtung**: Starrkörper mit Auftrieb; rutscht ab etwa 20 Grad, Holz schwimmt auf.
 - **Maschinen**: Kurbeln, Pleuel, Kreuzköpfe, Schieber, Wellen und Dynamos laufen mit der Drehzahl, die die Brücke befiehlt; die genauen Befehle jener Nacht sind umstritten.
 - **Muster**: Linoleum, Teppiche, Tapeten, Seide und Stuckdecken sind eigene Entwürfe im Stil der Zeit (`Tools/gen_pat.py`), keine Kopien der Originale.
@@ -19,10 +20,10 @@
 | Prüfung | Ergebnis |
 |---|---|
 | Simulationskern (`test.sh`) | kein Fehler |
-| Türen (`walk.sh`) | 1273 von 1273 passierbar |
+| Türen (`walk.sh`) | 1270 von 1270 passierbar |
 | Treppen und Leitern (`walk.sh`) | 147 von 147 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
-| Räume zu Fuß (`explore.sh`) | 1277 von 1279 erreichbar; zwei Kabinen auf dem G-Deck unter der schrägen Bordwand sind sehr eng |
-| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 5,4 bis 6,6 ms je Bild |
+| Räume zu Fuß (`explore.sh`) | 1276 von 1278 erreichbar; zwei Kabinen auf dem G-Deck unter der schrägen Bordwand sind sehr eng |
+| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 5,4 bis 7,1 ms je Bild |
 | `setup.sh` in frischem Klon (Texturen vorab kopiert; Stand PR 5, seither nicht wiederholt) | 3 min 17 s, danach startet das Spiel |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
@@ -30,8 +31,9 @@
 **Nicht geprüft:** Kein Mensch hat bisher einen Durchgang gespielt. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige samt Hinweisen (Tür, Leiter, Boot) ist nur auf Testbildern geprüft; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
 
 ## Bekannte Schwächen
-- Trimm zwischen Minute 100 und 145 um 0,5 bis 2,5 Grad unter den Zeugenwerten; beim Bruch 9 statt etwa 14 bis 17 Grad.
-- Backbordneigung nur etwa 1,5 Grad statt bis zu 10. Keine eingeschlossene Luft.
+- Trimm zwischen Minute 100 und 145 um 0,5 bis 2,5 Grad unter den Zeugenwerten; beim Bruch 11,6 statt etwa 14 bis 17 Grad.
+- Keine eingeschlossene Luft. Für die Sekunden nach dem Bruch (Doppelboden, Auftrieb der Aufbauten, Angriffspunkt des Widerstands) sind die Werte geschätzt; der Bug steht dabei kurz fast senkrecht, vermutlich steiler als in Wirklichkeit.
+- Stürzende Schornsteine zerstören nichts, was unter ihnen steht.
 - Das Kontaktmodell liefert für Vorpiek und Kesselraum 5 kein Leck; diese beiden kleinen Lecks sind gesetzt.
 - Kabinen sind Rechtecke, nicht Kabine für Kabine nach Plan; Kohlenbunker sind keine eigenen Räume.
 - Menschen gibt es nur in den Rettungsbooten, sonst ist das Schiff leer. Die Fristen der Rollen sind großzügig.

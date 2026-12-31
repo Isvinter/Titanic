@@ -117,7 +117,7 @@ void ATitanicShip::BuildProps()
 	const TSharedPtr<FJsonObject>* Pr; if (!Sim->Level->TryGetObjectField(TEXT("props"), Pr)) return;
 	for (const auto& KV : (*Pr)->Values)
 	{
-		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue;
+		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue; const bool bFunnel = Key == TEXT("funnel");
 		const TSharedPtr<FJsonObject> O = KV.Value->AsObject(); const float Mass = O->GetNumberField(TEXT("mass")), Vol = O->GetNumberField(TEXT("vol")); const bool bColl = O->GetBoolField(TEXT("coll"));
 		TArray<FTransform> T[2];
 		for (const TSharedPtr<FJsonValue>& J : O->GetArrayField(TEXT("at")))                      // flat [x,y,z,yaw(,pitch,roll,scale)]
@@ -125,7 +125,7 @@ void ATitanicShip::BuildProps()
 			const TArray<TSharedPtr<FJsonValue>>& A = J->AsArray(); auto G = [&A](int32 i, double Def) { return A.IsValidIndex(i) ? A[i]->AsNumber() : Def; };
 			T[G(0, 0) >= XBreak ? 0 : 1].Add(FTransform(FRotator(G(4, 0), G(3, 0), G(5, 0)), FVector(G(0, 0), G(1, 0), G(2, 0)) * 100, FVector(G(6, 1))));
 		}
-		for (int32 P = 0; P < 2; ++P) if (T[P].Num())
+		for (int32 P = 0; P < 2; ++P) if (bFunnel) for (const FTransform& E : T[P]) { FFunnel F; F.C = AddMesh(M, P, E); F.PartIdx = P; F.Home = F.Base = E.GetLocation(); Funnels.Add(F); } else if (T[P].Num())
 		{
 			UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this); I->SetupAttachment(Part[P]); I->SetMobility(EComponentMobility::Movable); I->SetStaticMesh(M);
 			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
@@ -140,6 +140,52 @@ void ATitanicShip::BuildProps()
 			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
 		}
 	}
+}
+// The funnels were thin plate held up by wire stays. Each goes when the sea reaches its foot, when the hull tears next to it or when it leans too far, and it falls the way gravity points on the listing deck.
+static constexpr double FunnelH = 1920, FunnelR = 330;
+void ATitanicShip::TickFunnels()
+{
+	const double Gone = Sim->Time - FunnelClock; FunnelClock = Sim->Time; if (Gone == 0 || !Funnels.Num()) return; const FVector Up = Sim->Up(); const bool bJump = Gone > 8;
+	if (Gone < 0) { for (FFunnel& F : Funnels) { F = FFunnel{ F.C, F.PartIdx, F.Home, F.Home }; F.C->AttachToComponent(Part[F.PartIdx], FAttachmentTransformRules::KeepRelativeTransform); F.C->SetRelativeLocationAndRotation(F.Home, FQuat::Identity); F.C->SetVisibility(true); F.C->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics); } FunnelsDown = 0; return; }
+	const int32 N = FMath::Clamp(FMath::CeilToInt32(Gone / .02), 1, 400); const double D = FMath::Min(Gone, 8.) / N;
+	for (FFunnel& F : Funnels)
+	{
+		if (F.Phase == 4) continue; const FTransform PT = Part[F.PartIdx]->GetComponentTransform(); const FVector G = -PT.InverseTransformVectorNoScale(Up); auto H = [&](const FVector& L) { return Sim->Height(PT.TransformPosition(L)); };
+		if (F.Phase == 0)
+		{
+			const double Since = Sim->IsBroken() ? Sim->Time - Sim->Sim.breakTime : -1; const bool bNear = FMath::Abs(F.Home.X / 100 - XBreak) < 17;
+			if (H(F.Home) > .5 && !(bNear && Since > 1.5) && -G.Z > .78) continue;
+			F.C->SetCollisionEnabled(ECollisionEnabled::NoCollision); if (bJump) { F.Phase = 4; F.C->SetVisibility(false); continue; }
+			F.Phase = 1; F.W = FVector::CrossProduct(FVector::UpVector, G) * .4; ++FunnelsDown; LastFunnel = PT.TransformPosition(F.Home); UE_LOG(LogTitanic, Display, TEXT("TITANIC funnel at x=%.0f m falls, min %.2f, towards (%.2f, %.2f)"), F.Home.X / 100, Sim->Time / 60, G.X, G.Y);
+		}
+		if (bJump) { F.Phase = 4; F.C->SetVisibility(false); continue; }
+		for (int32 k = 0; k < N && F.Phase < 3; ++k)
+		{
+			const FVector A = F.Q.GetUpVector(), Mid = F.Base + A * FunnelH * .5; const bool bWet = H(Mid) < 0;
+			if (F.Phase == 1)
+			{
+				F.W += FVector::CrossProduct(A, G) * (1.5 * 981 / FunnelH * D); if (bWet) F.W *= FMath::Exp(-1.6 * D); F.Q = FQuat(F.W.GetSafeNormal(), F.W.Size() * D) * F.Q; F.Q.Normalize();
+				if (A.Z < .10 && !bWet) { F.Phase = 2; F.W = FVector::ZeroVector; }
+			}
+			else
+			{
+				const FVector S(G.X, G.Y, 0); const double Hold = .35 * FMath::Max(0., -G.Z) * 981 * D; F.V += S * 981 * D; const double Sp = F.V.Size(); F.V = Sp > Hold ? F.V * (1 - Hold / Sp) : FVector::ZeroVector; F.Base += F.V * D;   // steel on wood
+			}
+			if (H(Mid) < -2 || FMath::Abs(Mid.Y) > 1500 || (F.PartIdx ? Mid.X > XBreak * 100 : Mid.X < XBreak * 100 && Sim->IsBroken()))
+			{
+				F.V = PT.TransformVectorNoScale(F.V + FVector::CrossProduct(F.W, A * FunnelH * .5)); F.W = PT.TransformVectorNoScale(F.W); F.Phase = 3;
+			}
+		}
+		if (F.Phase < 3) { F.C->SetRelativeLocationAndRotation(F.Base, F.Q); continue; }
+		if (F.C->GetAttachParent()) { F.C->SetRelativeLocationAndRotation(F.Base, F.Q); F.C->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); } else { F.C->SetWorldTransform(F.C->GetComponentTransform() * Sim->SeaDrift); F.V = Sim->SeaDrift.TransformVectorNoScale(F.V); F.W = Sim->SeaDrift.TransformVectorNoScale(F.W); }
+		const FVector Mid = F.C->GetComponentLocation() + F.C->GetUpVector() * FunnelH * .5; const double Z = Sim->Height(Mid), T = N * D;
+		if (Z > 0) F.V -= Up * 981 * T; else { F.V = FMath::Lerp(-Up * 350, F.V, FMath::Exp(-.9 * T)); F.W *= FMath::Exp(-.7 * T); }
+		const FQuat Q = FQuat(F.W.GetSafeNormal(), F.W.Size() * T) * F.C->GetComponentQuat(); F.C->SetWorldLocationAndRotation(Mid + F.V * T - Q.GetUpVector() * FunnelH * .5, Q); if (Z < -80) { F.Phase = 4; F.C->SetVisibility(false); }
+	}
+}
+bool ATitanicShip::Crushed(const FVector& P) const
+{
+	for (const FFunnel& F : Funnels) if (F.Phase == 1 || F.Phase == 3) { const FVector B = F.C->GetComponentLocation(), T = B + F.C->GetUpVector() * FunnelH; if (F.W.Size() > .3 && F.C->GetUpVector().Dot(Sim->Up()) < .8 && FMath::PointDistToSegment(P, B, T) < FunnelR && Sim->Height(P) > -1) return true; } return false;
 }
 // Moving parts of the main engines; dimensions as in Tools/machines.py (metres there, centimetres here).
 static constexpr double EngShaft = 160, EngCrank = 95, EngRod = 335, EngEcc = 12, EngVRod = 300;
@@ -358,5 +404,5 @@ void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
 	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); TickEngines(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
-	if (Sim->IsBroken()) SyncParts(); if (Torn.Num() && Torn[0]->IsVisible() != Sim->IsBroken()) for (UStaticMeshComponent* C : Torn) C->SetVisibility(Sim->IsBroken());
+	if (Sim->IsBroken()) SyncParts(); TickFunnels(); if (Torn.Num() && Torn[0]->IsVisible() != Sim->IsBroken()) for (UStaticMeshComponent* C : Torn) C->SetVisibility(Sim->IsBroken());
 }
