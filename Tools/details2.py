@@ -1,5 +1,6 @@
 """Third set of fittings: bridge and wheelhouse, stacked cargo, Turkish bath, hospital, galley, offices, lifts, personal things. Same conventions as details.py."""
 import numpy as np
+import labels as LB
 from meshlib import *
 from props import rb, cushion, legs, PI
 from details import Mesh, M_, L, cloth, slab, gear, books, q_
@@ -35,13 +36,17 @@ def _crate(m, c, s, r):
 def _net(m, w, d, h, mat='rope', st_=.3):                              # lashing over a pile
     for y in np.arange(-w/2+.15, w/2, st_*2): m.tube([(-d/2-.02, y, .05), (-d/2-.02, y, h), (0, y, h+.03), (d/2+.02, y, h), (d/2+.02, y, .05)], .012, mat, 6)
     for x in np.arange(-d/2+.2, d/2, st_*2.4): m.tube([(x, -w/2-.02, .05), (x, -w/2-.02, h), (x, 0, h+.035), (x, w/2+.02, h), (x, w/2+.02, .05)], .012, mat, 6)
+MARKS = ('southampton', 'newyork', 'fragile', 'sideup', 'coffee', 'tea', 'books_', 'wine', 'lace', 'machinery', 'number', 'burgee')
+def marks(m, x, y, z, a, b, t, out, top, q):                           # shippers' marks on the faces of a crate that can be seen
+    for on, c, n, w in ((out[0], (x+.012, y+b/2, z+t*.5), (-1, 0, 0), b), (out[1], (x+a-.012, y+b/2, z+t*.5), (1, 0, 0), b), (out[2], (x+a/2, y+.012, z+t*.5), (0, -1, 0), a), (out[3], (x+a/2, y+b-.012, z+t*.5), (0, 1, 0), a)):
+        if on and q.random() < .75: LB.stick(m, c, n, min(w*.66, t*1.1), MARKS[q.integers(len(MARKS))], q.uniform(-.03, .03))
 def crate_stack(sd=1, d=2.2, w=2.6, h=1.75):
-    m = Mesh(); r = q_(sd); H = []; z = 0
+    m = Mesh(); r = q_(sd); q2 = q_(sd+50); H = []; z = 0
     while z < h-.45:
         t = r.uniform(.45, .68); t = min(t, h-z); x = -d/2; nx = 2 if t > .5 else 3
         for i in range(nx):
             y = -w/2; ny = r.integers(3, 5)
-            for j in range(ny): _crate(m, (x+d/nx/2, y+w/ny/2, z), (d/nx-.03-r.uniform(0, .04), w/ny-.03-r.uniform(0, .05), t-(r.uniform(0, .08) if z+t > h-.4 else 0)), r); y += w/ny
+            for j in range(ny): _crate(m, (x+d/nx/2, y+w/ny/2, z), (d/nx-.03-r.uniform(0, .04), w/ny-.03-r.uniform(0, .05), t-(r.uniform(0, .08) if z+t > h-.4 else 0)), r); marks(m, x, y, z, d/nx, w/ny, t, (i == 0, i == nx-1, j == 0, j == ny-1), z+t > h-.4, q2); y += w/ny
             x += d/nx
         z += t
     _net(m, w, d, z); m.col = [(-d/2, -w/2, 0, d/2, w/2, z)]; return m
@@ -61,7 +66,7 @@ def bales(sd=2):
     for k, z in enumerate((0, .56, 1.12)):
         for i, x in enumerate((-.55, .55)):
             for y in ((-.8, 0, .8) if k < 2 else (-.4, .4)):
-                a, b = 1.04, .74; e = r.uniform(-.02, .02); _bale(m, x, y+e, z, a, b, .55, r)
+                a, b = 1.04, .74; e = r.uniform(-.02, .02); _bale(m, x, y+e, z, a, b, .55, r); LB.stick(m, (x+np.sign(x)*(a/2+.032), y+e, z+.28), (np.sign(x), 0, 0), .50, ('cotton', 'number', 'southampton', 'cotton')[int(i*3+k+y*2.6) % 4])
     m.col = [(-1.07, -1.2, 0, 1.07, 1.2, 1.12), (-1.07, -.8, 1.12, 1.07, .8, 1.7)]; return m
 def sack_pile(sd=4):
     m = Mesh(); r = q_(sd)
@@ -70,7 +75,7 @@ def sack_pile(sd=4):
         for i in range(n):
             for j in range(2): x, y = (j-.5)*.92+r.uniform(-.04, .04), (i-(n-1)/2)*.46+r.uniform(-.03, .03); b = Mesh(); cushion(b, (-.46, -.25, 0), (.46, .25, .22), 'canvas'); b.tube([(.43, 0, .11), (.52, 0, .13)], .05, 'canvas', 8); m.add(b, rotz((0 if j else PI)+r.uniform(-.09, .09)), (x, y, .19*k))
     m.col = [(-.95, -1.15, 0, .95, 1.15, .5), (-.92, -.9, .5, .92, .9, 1.0)]; return m
-def tea_chest(): m = Mesh(); rb(m, (-.24, -.24, 0), (.24, .24, .50), 'pine', .004); [rb(m, a, b, 'steel', .002) for sx in (-1, 1) for sy in (-1, 1) for a, b in ((tuple(np.minimum((sx*.246, sy*.246, 0), (sx*.20, sy*.20, 0))), tuple(np.maximum((sx*.246, sy*.246, .504), (sx*.20, sy*.20, .504)))),)]; m.box((-.1, .2405, .15), (.1, .243, .35), 'paper'); return m
+def tea_chest(): m = Mesh(); rb(m, (-.24, -.24, 0), (.24, .24, .50), 'pine', .004); [rb(m, a, b, 'steel', .002) for sx in (-1, 1) for sy in (-1, 1) for a, b in ((tuple(np.minimum((sx*.246, sy*.246, 0), (sx*.20, sy*.20, 0))), tuple(np.maximum((sx*.246, sy*.246, .504), (sx*.20, sy*.20, .504)))),)]; LB.stick(m, (0, .2405, .25), (0, 1, 0), .38, 'tea'); LB.stick(m, (.2405, 0, .25), (1, 0, 0), .38, 'tea'); LB.stick(m, (-.2405, 0, .25), (-1, 0, 0), .30, 'southampton'); LB.stick(m, (0, -.2405, .25), (0, -1, 0), .26, 'number'); return m
 # ---- halls
 def settle(): m = Mesh(); [rb(m, (-.28, s*.84-.03, 0), (.28, s*.84+.03, .66 if 1 else 0), 'oak', .01) for s in (-1, 1)]; rb(m, (-.30, -.86, .0), (-.25, .86, 1.28), 'oak'); rb(m, (-.33, -.9, 1.28), (-.21, .9, 1.34), 'oak', .015); rb(m, (-.26, -.82, .36), (.28, .82, .42), 'oak'); rb(m, (.22, -.82, .08), (.26, .82, .37), 'oak'); cushion(m, (-.24, -.8, .41), (.27, .8, .50), 'leather_green'); [rb(m, (-.255, y-.17, .62), (-.235, y+.17, 1.2), 'oak', .012) for y in np.linspace(-.63, .63, 4)]; [rb(m, (-.3, s*.84-.045, .66), (.31, s*.84+.045, .70), 'oak', .012) for s in (-1, 1)]; return m
 def umbrellas():
@@ -165,12 +170,12 @@ def shelf_glass(): m = Mesh(); rb(m, (0, -.3, 0), (.13, .3, .012), 'glassy', .00
 def chess(): m = Mesh(); [m.box((-.16+.04*i, -.16+.04*j, 0), (-.12+.04*i, -.12+.04*j, .012), 'black' if (i+j) % 2 else 'china') for i in range(8) for j in range(8)]; r = q_(9); [m.lathe([(0, 0), (.012, 0), (.005, .012), (.006, .025+.02*r.random()), (.009, .035+.02*r.random()), (0, .06)], 'mahogany' if k < 9 else 'pine', (-.14+.04*r.integers(8), -.14+.04*r.integers(8), .012), 8) for k in range(18)]; return m
 def dplate(): m = Mesh(); m.lathe([(0, .003), (.07, 0), (.085, .004), (.125, .02), (.125, .024), (.08, .009), (0, .009)], 'china', n=28); m.lathe([(.1105, .0185), (.1155, .0213), (.1165, .0213)], 'gilt', n=28); cushion(m, (-.035, -.05, .009), (.035, .05, .05), 'linen', n=6); return m
 def wine(): m = Mesh(); m.lathe([(0, 0), (.032, .001), (.006, .008), (.005, .075), (.022, .092), (.034, .125), (.033, .165), (.0315, .165), (.032, .126), (.02, .096), (0, .09)], 'crystal', n=16); return m
-LIB = dict(dplate=(dplate, .55, .0003, (.25, .25), 1), wine=(wine, .16, .0001, (.08, .08), 1), phones=(phones, 0, 0, (.34, 1.5), 0), flag_locker=(flag_locker, 0, 0, (.4, 1.64), 1), wtd_panel=(wtd_panel, 0, 0, (.15, .62), 0), chart_table=(chart_table, 0, 0, (1.08, 1.72), 1), barometer=(barometer, 0, 0, (.08, .3), 0), voice_pipes=(voice_pipes, 0, 0, (.16, .4), 0),
-    crate_stack=(crate_stack, 0, 0, (2.3, 2.7), 1), crate_stack2=(L(crate_stack, 5, 1.7, 2.1, 1.5), 0, 0, (1.8, 2.2), 1), cask_row=(cask_row, 0, 0, (2.05, 3.2), 1), bales=(bales, 0, 0, (2.2, 2.5), 1), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), tea_chest=(tea_chest, 28, .11, (.5, .5), 1),
+LIB = dict(wine=(wine, .16, .0001, (.08, .08), 1), phones=(phones, 0, 0, (.34, 1.5), 0), flag_locker=(flag_locker, 0, 0, (.4, 1.64), 1), wtd_panel=(wtd_panel, 0, 0, (.15, .62), 0), chart_table=(chart_table, 0, 0, (1.08, 1.72), 1), barometer=(barometer, 0, 0, (.08, .3), 0), voice_pipes=(voice_pipes, 0, 0, (.16, .4), 0),
+    crate_stack=(crate_stack, 0, 0, (2.3, 2.7), 1), crate_stack2=(L(crate_stack, 5, 1.7, 2.1, 1.5), 0, 0, (1.8, 2.2), 1), cask_row=(cask_row, 0, 0, (2.05, 3.2), 1), bales=(bales, 0, 0, (2.2, 2.5), 1), tea_chest=(tea_chest, 28, .11, (.5, .5), 1),
     settle=(settle, 0, 0, (.68, 1.8), 1), umbrellas=(umbrellas, 6, .01, (.32, .32), 1), lift_gate=(lift_gate, 0, 0, (.16, 1.55), 0), letter_box=(letter_box, 0, 0, (.18, .4), 0), fountain=(fountain, 0, 0, (.36, .54), 0), moor_lamp=(moor_lamp, 0, 0, (.34, .34), 0), moor_table=(moor_table, 9, .03, (.62, .62), 1), turk_couch=(turk_couch, 0, 0, (1.86, .74), 1), massage_slab=(massage_slab, 0, 0, (2.02, .78), 1),
     hosp_bed=(hosp_bed, 0, 0, (2.02, .9), 1), med_cabinet=(med_cabinet, 0, 0, (.42, 1.02), 1), exam_table=(exam_table, 0, 0, (1.85, .66), 1), trolley=(trolley, 14, .02, (.46, .7), 1), oven=(oven, 0, 0, (1.12, 2.6), 1), sink=(sink, 0, 0, (.72, 1.82), 1), kettles=(kettles, 0, 0, (1.12, 2.05), 1), mixer=(mixer, 0, 0, (.75, 1.3), 1), plate_rack=(plate_rack, 0, 0, (.32, 1.46), 0), hot_press=(hot_press, 0, 0, (.86, 2.1), 1), ice_box=(ice_box, 0, 0, (.8, 1.4), 1),
     safe=(safe, 0, 0, (.82, .82), 1), key_board=(key_board, 0, 0, (.07, 1.02), 0), typewriter=(typewriter, 12, .01, (.38, .56), 1), grille=(grille, 0, 0, (.64, 2.3), 1), sort_table=(sort_table, 0, 0, (1.02, 2.42), 1), lockers=(lockers, 0, 0, (.5, 1.52), 1), clothesline=(clothesline, 0, 0, (.2, 2.15), 0), concertina=(concertina, 1.4, .003, (.2, .2), 1),
-    brush_set=(brush_set, .8, .0005, (.24, .36), 1), shaving_set=(shaving_set, .5, .0003, (.18, .22), 1), jewel_box=(jewel_box, 1.2, .004, (.3, .28), 1), newspaper=(newspaper, .1, .0008, (.35, .27), 1), slippers=(slippers, .4, .002, (.28, .25), 1), pipe_set=(pipe_set, .4, .0004, (.16, .3), 1), toy_top=(toy_top, .2, .0004, (.16, .14), 1), doll=(doll, .3, .0015, (.2, .22), 1), pram=(pram, 14, .08, (1.05, .5), 1), bath_mat=(bath_mat, 0, 0, (.58, .86), 0), shelf_glass=(shelf_glass, 0, 0, (.15, .62), 0), chess=(chess, .9, .001, (.34, .34), 1))
+    brush_set=(brush_set, .8, .0005, (.24, .36), 1), shaving_set=(shaving_set, .5, .0003, (.18, .22), 1), jewel_box=(jewel_box, 1.2, .004, (.3, .28), 1), newspaper=(newspaper, .1, .0008, (.35, .27), 1), pipe_set=(pipe_set, .4, .0004, (.16, .3), 1), toy_top=(toy_top, .2, .0004, (.16, .14), 1), doll=(doll, .3, .0015, (.2, .22), 1), pram=(pram, 14, .08, (1.05, .5), 1), bath_mat=(bath_mat, 0, 0, (.58, .86), 0), shelf_glass=(shelf_glass, 0, 0, (.15, .62), 0), chess=(chess, .9, .001, (.34, .34), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, mass, vol, fp, col) in LIB.items():

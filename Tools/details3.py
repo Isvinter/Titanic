@@ -1,6 +1,7 @@
 """Third set of fittings: stokehold instruments, tools, luggage heaps, laundry and pantry gear, show pieces. Conventions and LIB as in props.py."""
 import json, pathlib
 import numpy as np
+import labels as LB
 from meshlib import *
 from props import rb, cushion, PI
 from details import Mesh, slab, gear
@@ -47,7 +48,7 @@ def bostwick(w=.62, h=2.0, n=7):                                       # collaps
     m.box((.055, -w/2+.0, h*.46), (.085, -w/2+.07, h*.46+.16), 'brass'); m.tube([(.085, -w/2+.03, h*.5), (.115, -w/2+.03, h*.5), (.115, -w/2+.03, h*.5+.09), (.085, -w/2+.03, h*.5+.09)], .007, 'brass', 6); return m
 def tie(m, lo, hi, mat='rope', t=.006): a, b = A(lo), A(hi); c = (a+b)/2; m.box((a[0]-t, c[1]-t*1.5, a[2]), (b[0]+t, c[1]+t*1.5, b[2]+t), mat); m.box((c[0]-t*1.5, a[1]-t, a[2]), (c[0]+t*1.5, b[1]+t, b[2]+t), mat)
 def case(m, c, s, kind, q, yaw=0):                                     # one piece of luggage, c = centre of the underside
-    g = Mesh(); x, y, z = A(s)/2*[1, 1, 2]; mt = {'trunk': 'leather_brown', 'box': 'pine', 'case': ('leather_brown', 'kraft', 'black')[q.integers(3)], 'hamper': 'wicker', 'bundle': ('blanket', 'blanket_red', 'wool_green', 'canvas')[q.integers(4)]}[kind]
+    g = Mesh(); x, y, z = A(s)/2*[1, 1, 2]; mt = {'trunk': ('leather_brown', 'hide_tan', 'hide_dark')[int(abs(c[1])*17+c[2]*9) % 3], 'box': 'pine', 'case': ('hide_tan', 'kraft', 'hide_dark')[q.integers(3)], 'hamper': 'wicker', 'bundle': ('blanket', 'blanket_red', 'wool_green', 'canvas')[q.integers(4)]}[kind]
     if kind == 'bundle': cushion(g, (-x, -y, 0), (x, y, z), mt, .05, 10); tie(g, (-x, -y, 0), (x, y, z))
     else:
         rb(g, (-x, -y, 0), (x, y, z), mt, .018)
@@ -55,6 +56,7 @@ def case(m, c, s, kind, q, yaw=0):                                     # one pie
         elif kind == 'box': tie(g, (-x, -y, 0), (x, y, z)); g.box((x, -y*.5, z*.3), (x+.002, y*.45, z*.65), 'paper')
         elif kind == 'case': [g.box((x-.03, sg*(y-.03)-.032, -.002), (x+.004, sg*(y-.03)+.032, z+.003), 'leather_brown') for sg in (-1, 1)]; g.tube([(x, -.06, z*.55), (x+.03, -.05, z*.60), (x+.03, .05, z*.60), (x, .06, z*.55)], .008, 'black', 6); [g.box((x, sg*y*.5-.02, z*.45), (x+.008, sg*y*.5+.02, z*.6), 'brass') for sg in (-1, 1)]; q.random() < .7 and g.box((x*.1, y*.1, z), (x*.7, y*.55, z+.0015), ('paper', 'paint_red', 'enamel_blue')[q.integers(3)])
         else: [g.box((-x-.004, v-.018, 0), (x+.004, v+.018, z+.004), 'leather_brown') for v in (-y*.55, y*.55)]
+    if kind in ('trunk', 'box', 'case') and y > .2: L = [('wanted', 'notwanted', 'cabin', 'hotel1', 'hotel2', 'hotel3', 'initials1', 'initials2')[k] for k in q.permutation(8)[:3]]; [LB.stick(g, (x+(.001 if kind != 'case' else .0045), v, z*e), (1, 0, 0), min(.17, z*.5), n, t) for n, v, e, t in ((L[0], y*.33, .38, .06), (L[1], -y*.36, .45, -.09))]; LB.stick(g, (x*.1, -y*.1, z+(.009 if kind == 'trunk' else .002)), (0, 0, 1), .16, L[2], .2)
     m.add(g, rotz(yaw), c)
 def luggage_pile(sd=1, d=1.12, w=2.1):                                  # heap built up in layers against a wall
     m = Mesh(); q = q_(sd); y = -w/2; H = []

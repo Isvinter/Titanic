@@ -2,7 +2,7 @@
 import json, pathlib, sys
 import numpy as np
 ROOT = pathlib.Path(__file__).resolve().parent.parent; L = json.loads((ROOT/'Data/level.json').read_text()); sys.path.insert(0, str(ROOT/'Tools'))
-import props, exterior, details, details2, details3, details4, details5, machines; LIB = {**props.LIB, **exterior.LIB, **details.LIB, **details2.LIB, **details3.LIB, **details4.LIB, **details5.LIB, **machines.LIB}
+import props, exterior, details, details2, details3, details4, details5, details6, machines; LIB = {**props.LIB, **exterior.LIB, **details.LIB, **details2.LIB, **details3.LIB, **details4.LIB, **details5.LIB, **details6.LIB, **machines.LIB}
 P = [(a[0], a[1], a[2], max(LIB[n][3])/2) for n, p in L['props'].items() for a in p['at'] if LIB[n][3][0] > .3 and LIB[n][4] and not n.startswith('lamp')]; P = np.array(P)
 from gen_mesh import half
 def line(t, spec):

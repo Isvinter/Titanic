@@ -2,14 +2,16 @@
 import collections, functools, json, pathlib
 import numpy as np
 from scipy.ndimage import label
-import gen_ship as G, props, exterior, details, details2, details3, details4, details5, machines, signs
+import gen_ship as G, props, exterior, details, details2, details3, details4, details5, details6, machines, signs
 from gen_mesh import half, bw, ports, WHWIN
-ROOT = G.ROOT; LIB = {**props.LIB, **exterior.LIB, **details.LIB, **details2.LIB, **details3.LIB, **details4.LIB, **details5.LIB, **machines.LIB}; FT = .3048; ft = lambda f: (425-f)*FT; r3 = lambda v: round(float(v), 3)
+ROOT = G.ROOT; LIB = {**props.LIB, **exterior.LIB, **details.LIB, **details2.LIB, **details3.LIB, **details4.LIB, **details5.LIB, **details6.LIB, **machines.LIB}; FT = .3048; ft = lambda f: (425-f)*FT; r3 = lambda v: round(float(v), 3)
 D = json.loads((ROOT/'Data/rooms.json').read_text()); Z = D['decks']; AT = collections.defaultdict(list)
 def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     t = [r3(x), r3(y), r3(z), r3(yaw % 360), r3(pitch), r3(roll), r3(s)]
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
     AT[n].append(t)
+VAR = dict(trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
+def variant(n, x, y): V = VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
 @functools.lru_cache(None)
 def shape(n): P = LIB[n][0]().arrays()[0]; return P, float(P[..., 2].min()), float(P[..., 2].max())
 @functools.lru_cache(None)
@@ -25,7 +27,7 @@ def leaves(e):                                                         # room in
     return (a if (mid(a) < e[v]) == low else b)['id'], out
 class Room:
     def __init__(s, r, doors, stairs, ladders, ends=()):
-        s.r = r; s.z0 = Z[r['deck']]; s.q = np.random.default_rng(r['id']+7); T = .06; s.x0, s.x1 = r['x0']+T, r['x1']-T; s.occ = []; s.log = []; s.solid = []; s.tg = []; s.kids = {}; s.hung = []; s.dw = []; top = min(r['h'], 1.9)
+        s.r = r; s.z0 = Z[r['deck']]; s.q = np.random.default_rng(r['id']+7); T = .06; s.x0, s.x1 = r['x0']+T, r['x1']-T; s.occ = []; s.log = []; s.solid = []; s.tg = []; s.kids = {}; s.hung = []; s.dw = []; s.lad = ladders; top = min(r['h'], 1.9)
         if (r['hullP'] or r['hullS']) and s.x1-s.x0 > 3:               # rooms tapering towards stem or stern: keep the part that gives the largest rectangle
             X = np.linspace(s.x0, s.x1, 25); z = s.z0+G_sheer(X); hb = np.maximum(0, bw(r['deck'], X)-.5 if r['deck'] in ('A', 'BOAT') else np.minimum(half(X, z), half(X, z+top))-.42); lo = -hb if r['hullP'] else np.full(25, r['y0']); hi = hb if r['hullS'] else np.full(25, r['y1'])
             A_, i, j = max(((X[j]-X[i])*max(0, hi[i:j+1].min()-lo[i:j+1].max()), i, j) for i in range(24) for j in range(i+1, 25))
@@ -37,7 +39,7 @@ class Room:
             w = d['w']/2+.12; big = .75 if d['kind'] == 'open' else 1.0; s.occ.append((d['x']-big, d['y']-w, d['x']+big, d['y']+w) if d['axis'] == 'x' else (d['x']-w, d['y']-big, d['x']+w, d['y']+big)); s.tg.append((d['x'], d['y'])); s.dw.append((d['axis'], d['x'], d['y'], d['w']/2+.14, d['kind']))
             if (lf := leaves(d)) and lf[0] == r['id']: s.solid += lf[1]         # the open leaf stands in this room
         for t in stairs:                                               # landings before the first and behind the last step stay free
-            st = t['kind'] in ('stair_out', 'edge_f', 'edge_a') or (t['kind'] == 'stair' and t['y1']-t['y0'] <= 1.7); s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-(1.4 if t['kind'] != 'grand' else 2.2), t['y0']-.5, t['x1']+(1.4 if st else .25), t['y1']+.5)); t['kind'] != 'grand' and s.occ.extend([(t['x0']-1.3, t['y0']-1.0, t['x0']+.1, t['y1']+1.0), (t['x1']-.1, t['y0']-1.0, t['x1']+1.3, t['y1']+1.0)])   # room to turn at both ends
+            st = t['kind'] in ('stair_out', 'edge_f', 'edge_a') or (t['kind'] == 'stair' and t['y1']-t['y0'] <= 1.7); s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-(1.4 if t['kind'] != 'grand' else 2.2), t['y0']-.5, t['x1']+(1.4 if st else .25), t['y1']+.5)); t['kind'] not in ('grand', 'ladder') and s.occ.extend([(t['x0']-1.3, t['y0']-1.0, t['x0']+.1, t['y1']+1.0), (t['x1']-.1, t['y0']-1.0, t['x1']+1.3, t['y1']+1.0)])   # room to turn at both ends
         for l in ladders: s.occ.append((l['x']-1.1, l['y']-.6, l['x']+.4, l['y']+.6))
         for x, y in ends: s.occ.append((x-.4, y-.4, x+.4, y+.4)); s.tg.append((x, y))
     L = property(lambda s: s.x1-s.x0); W = property(lambda s: s.y1-s.y0); cx = property(lambda s: (s.x0+s.x1)/2); cy = property(lambda s: (s.y0+s.y1)/2)
@@ -47,7 +49,7 @@ class Room:
         d, w = fp or LIB[n][3]; k = int(round(yaw/90)) % 2; a, b = (w, d) if k else (d, w); bx = (x-a/2-pad, y-b/2-pad, x+a/2+pad, y+b/2+pad)
         if pad: bx = (max(bx[0], min(s.x0, x-a/2)), max(bx[1], min(s.y0, y-b/2)), min(bx[2], max(s.x1, x+a/2)), min(bx[3], max(s.y1, y+b/2)))
         if not force and not s.free(bx): return False
-        if n == 'shelf': n = ('shelf', 'shelf2', 'shelf3')[int(abs(x*7.3+y*3.1)*10) % 3]
+        n = variant(n, x, y)
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
         if not s.log: return False
@@ -107,7 +109,7 @@ class Room:
                 x, y, yaw = {'P': (u, s.y0-.02+out, 90), 'S': (u, s.y1+.02-out, 270), 'A': (s.x0-.02+out, u, 0), 'F': (s.x1+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
                 if any(abs((dx if k in 'PS' else dy)-u) < w/2+dw and abs((dy if k in 'PS' else dx)-(y if k in 'PS' else x)) < .3+gap and (lo_ < 2.1 or kd == 'open') for ax, dx, dy, dw, kd in s.dw): continue
                 if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid): continue
-                put(n, x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
+                put(variant(n, x, y), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
         return False
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall
         d, w = LIB[n][3]
@@ -218,7 +220,7 @@ def lifts(s, us):                                                      # gates o
 def loose(s, n, k=1):
     c = 0
     for _ in range(k*14):
-        if s.at(n if n != 'sack' else ('sack', 'sack2', 'sack3')[s.q.integers(3)], s.q.uniform(s.x0+.3, s.x1-.3), s.q.uniform(s.y0+.3, s.y1-.3), 90*s.q.integers(4), .02, jitter=14): c += 1
+        if s.at(n if n != 'sack' else (('mailbag', 'mailbag2', 'mailbag3') if s.r['type'] in ('mail_room', 'post_office') else ('sack', 'sack2', 'sack3'))[s.q.integers(3)], s.q.uniform(s.x0+.3, s.x1-.3), s.q.uniform(s.y0+.3, s.y1-.3), 90*s.q.integers(4), .02, jitter=14): c += 1
         if c >= k: break
     return c
 def coal_floor(s, x0, x1, y0, y1, n):
@@ -272,6 +274,7 @@ def furnish(s):
     elif t in ('crew', 'crew_dorm', 'berths3'):
         s.grid('bunk', 2.35, 1.75, m=.15); [w('sea_chest', 'PSAF', 'any') for _ in range(int(min(6, A_/12)))]; loose(s, 'suitcase', min(5, int(A_/11))); loose(s, 'vest', min(4, int(A_/14))); loose(s, 'boots', min(6, int(A_/8))); loose(s, 'chair_3rd', 1); [s.hang('hooks', k, 1.7, 'any') for k in 'PSAF']; [s.hang(n, 'PSAF', 1.7, 'any') for n in (('oilskin', 'coat2', 'oilskin', 'coat') if t != 'berths3' else ('coat', 'coat2', 'coat3'))]; A_ > 25 and s.at('table_long', s.cx, s.cy, 0) and (s.on('mess'), s.on('lantern', 0, .9)); s.hang('notice', 'AFPS', 1.2); t != 'berths3' and [w('lockers', k, 'any') for k in 'AFPS'[:1+int(A_ > 30)]]; s.hang('clothesline', 'AFPS', 1.95, 'any'); s.q.random() < .4 and loose(s, 'concertina')
     elif t == 'bath': w('bathtub', 'PSAF') and bath_mat(s); A_ > 13 and w('bathtub', 'SPFA', 'end') and bath_mat(s); A_ > 13 and (w('cubicle', 'PSAF', 'any'), near_wall(s, 'screen')); w('basin'); w('toilet'); s.hang('shelf_glass', 'AFPS', 1.25, 'any'); loose(s, 'stool3'); [s.hang('towels', k, 1.35, 'any') for k in 'AF']; loose(s, 'laundry') if A_ > 14 else None
+    elif t == 'lav' and s.r['hullS'] and s.lad: [w('cubicle_s', 'S', 'row', gap=.01) for _ in range(4)]; [w('basin', 'AF', pad=.05) for _ in range(2)]; s.hang('towels', 'AFPS', 1.35, 'any')      # a ladder in the middle: one row along the ship's side
     elif t == 'lav': [w('cubicle_shut' if k % 3 == 1 else 'cubicle', 'PSAF', 'row', gap=.01) or w('cubicle_s', 'PSAF', 'row', gap=.01) or w('toilet', 'PSAF', pad=.12) for k in range(int(A_/3.6)+1)]; s.r['id'] % 2 and A_ > 9 and [w('urinal', 'SPFA', 'row') for _ in range(min(4, int(A_/6)))]; [w('basin', 'SPFA', pad=.1) for _ in range(int(A_/4)+1)]; loose(s, 'bucket'); s.hang('towels', 'AFPS', 1.35, 'any'); s.hang('broom', 'AFPS', .0, 'any', gap=.3)
     elif t == 'reception':
         columns(s, 'column', h, 5.2, 5.2); [w('sofa', k, 'mid') for k in 'PSPS']; w('piano', 'FA', 'mid') and (s.on('flowers', -.15, .5), band(s)); [w('kentia', k, 'any') for k in 'PSAFPS']; seating(s, 'wicker', 'table_wicker', 3.1, 3.0); s.hang('pic12', 'AF', 1.2); s.hang('wall_clock', 'FA', 2.0)
@@ -318,7 +321,7 @@ def furnish(s):
     elif t == 'bridge': [s.at('telegraph', s.x1-1.3, y, 90, force=True) for y in (-5, -2.4, 2.4, 5)]; s.at('binnacle', s.x1-1.3, 0, 0, force=True); s.at('wheel', s.x1-2.35, 0, 0); [s.at('locker', s.x0+.5, y, 0) for y in (-6.3, 6.3)]; [s.at('chart_table', s.x1-1.6, 7.0, 0) and s.on('lantern', -.3, -.6)]
     elif t in ('store', 'linen', 'cold_store', 'engine_stores', 'workshop', 'baggage', 'mail_room', 'post_office', 'cargo', 'cold_cargo'):
         if t == 'post_office': [w('post_rack', k) for k in 'PSAFSF']; w('counter_oak') and (s.on('scale', 0, -.4), s.on('letters', 0, .3)); s.grid('sort_table', 2.6, 3.6, m=1.); s.hang('wall_clock', 'AFPS', 1.7); loose(s, 'sack', 14); loose(s, 'chair_oak', 2)
-        elif t == 'mail_room': [w('post_rack', k) for k in 'SAF']; s.at('sort_table', s.cx+2, s.cy, 0); [s.at('sack_pile', x, y, 0) for x, y in ((s.x0+2.2, s.y0+2), (s.cx, s.y0+2), (s.x1-2, s.cy+2))]; loose(s, 'sack', 60)
+        elif t == 'mail_room': [w('post_rack', k) for k in 'SAF']; s.at('sort_table', s.cx+2, s.cy, 0); [s.at('mail_pile', x, y, 0) for x, y in ((s.x0+2.2, s.y0+2), (s.cx, s.y0+2), (s.x1-2, s.cy+2))]; loose(s, 'sack', 60)
         elif t == 'baggage': [w(('luggage_pile', 'luggage_pile2')[i % 2], k, 'any', pad=.05) for i, k in enumerate('PSAFPSPS')]; loose(s, 'trunk', 24); loose(s, 'suitcase', 30); loose(s, 'crate', 6); loose(s, 'pram', 2); loose(s, 'tea_chest', 4); loose(s, 'wardrobe_trunk', 5); loose(s, 'hatbox', 8); loose(s, 'carpetbag', 8); loose(s, 'sea_chest', 4)
         elif t == 'cargo': (s.r['deck'] == 'O' and s.x0 > 81 and s.x0 < 87 and s.at('renault', s.cx, s.cy+4, 0)); stow(s, [k for k in ('crate_stack', 'crate_stack2', 'cask_row', 'bales', 'sack_pile', 'crate_stack') if shape(k)[2] < h-.15], int(A_/17)); n = int(min(60, A_/6)); loose(s, 'crate_big', n//4); loose(s, 'crate', n//2); loose(s, 'barrel', n//2); loose(s, 'tea_chest', n//2); loose(s, 'sack', n//3)
         elif t in ('cold_store', 'cold_cargo'): [w('coldpipes', k) for k in 'PSAF']; t == 'cold_cargo' and stow(s, ['crate_stack', 'crate_stack2', 'cask_row', 'sack_pile'], 12); meat(s, min(24, int(A_/2.2))) if s.r['id'] % 2 or t == 'cold_cargo' else loose(s, 'basket_veg', 4); loose(s, 'crate', min(10, int(A_/4))); loose(s, 'barrel', min(6, int(A_/7))); [w('shelf', k) for k in 'AF']
@@ -360,7 +363,7 @@ def outside(lamps):
     for f, y in ((372, 4), (350, -4), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
     put('dome', 31.0, 0, zb(31.0)+rf+.02); put('dome_aft', -39.6, 0, zb(-39.6)+1.02); put('bridge', ft(185), 0, zb(ft(185)))
     # clock and cherub of the forward grand staircase, on the landing between A and boat deck
-    x = ft(308); za, zq = Z['A']+float(G_sheer(x)), zb(x); zm = (za+zq)/2; put('clock', x-.12, 0, zm+.02, 180); put('cherub', 29.70-.1, 0, za)
+    x = ft(308); za, zq = Z['A']+float(G_sheer(x)), zb(x); zm = (za+zq)/2; put('clock', x-.12, 0, zm+.02, 180); put('cherub', 29.70-.1, 0, za, 180)
     cz = lambda d, x: Z[d]+float(G_sheer(x)); fx = ft(120); put('foremast', fx, 0, cz('B', fx)); mx = ft(690); put('mainmast', mx, 0, zb(mx)-3)
     zf_, zm_ = cz('B', fx)+41, zb(mx)-3+38; mid = (fx-6+mx-6)/2; put('aerial', mid, 0, (zf_+zm_)/2, 0, float(np.degrees(np.arctan2(zf_-zm_, fx-mx))))
     for x, y in ((ft(16), 0),): put('anchor', x, y, cz('B', x)); put('crane', x-6, 0, cz('B', x-6), 0)
