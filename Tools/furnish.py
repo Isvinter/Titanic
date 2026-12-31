@@ -337,7 +337,7 @@ def furnish(s):
     elif t == 'windlass': s.at('capstan_gear', 116.4, 0, 0) or print('windlass: no room for the capstan gear'); [w('hawser_reel', k, 'any', pad=.1) for k in 'PSPS']; w('paint_pots', 'PS', 'any'); s.hang('fire_buckets', 'APS', 1.5, 'any'); [s.at('chain_pipe', ft(38), y, 0) for y in (-1.6, 1.6)]; loose(s, 'barrel', 3); loose(s, 'rope_coil', 6); w('workbench', 'A', 'any') and s.on('lantern', 0, .3); s.hang('oilskin', 'A', 1.7, 'any')
     elif t.startswith('boiler_room'):
         n = int(t[-1]); ys = {6: (-8.4, -2.85, 2.85, 8.4)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx if n > 1 else s.x0+3.2
-        for y in ys: z = s.z(xb); wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, 0, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), [put('uptake', xb+e, y, z+4.4) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
+        for i, y in enumerate(ys): turn = 180*(i % 2) if n > 1 else 0; z = s.z(xb); wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, turn, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), put('furnace_fire' if n > 1 else 'furnace_fire1', xb, y, z, turn), [put('uptake', xb+e, y, z+4.4, 0 if e > 0 else 180) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
         for sg, xw in ((-1, s.x0), (1, s.x1)):                         # stokehold plates at each end: coal, tools, men's barrows
             xa, xc = sorted((xw, xb+sg*(3.9 if n > 1 else 2.6)))
             if xc-xa < 2: continue

@@ -137,6 +137,7 @@ void ATitanicShip::BuildProps()
 				Spins.Add({ C, B, E.GetRotation(), !bShaft ? 2 : FMath::Abs(B.Y) < 100 ? 1 : 0 });
 			}
 			if (Key == TEXT("engine")) for (const FTransform& E : T[P]) AddEngine(E, P);
+			if (Key.StartsWith(TEXT("furnace_fire"))) { I->SetCastShadow(false); for (int32 k = 0; k < T[P].Num(); ++k) Fires.Add({ I, k, Sim->FindRoom(T[P][k].GetLocation() + FVector(0, 0, 100)), P, T[P][k] }); }
 			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
 		}
 	}
@@ -261,13 +262,17 @@ void ATitanicShip::BuildLamps()
 		for (const TSharedPtr<FJsonValue>& J : *A)
 		{
 			const TArray<TSharedPtr<FJsonValue>>& P = J->AsArray(); FLamp L; L.Pos = FVector(P[0]->AsNumber(), P[1]->AsNumber(), P[2]->AsNumber()) * 100; L.Lumen = P[3]->AsNumber(); L.Radius = P[4]->AsNumber() * 100; L.Color = FLinearColor(1, .75f, .48f);
-			if (P.Num() > 5 && P[5]->AsNumber() > 0) L.Color = FLinearColor(1, .32f, .07f);                 // furnace glow
+			if (P.Num() > 5 && P[5]->AsNumber() > 0) { L.Color = FLinearColor(1, .32f, .07f); L.bFire = true; }   // furnace glow
 			L.Room = Sim->FindRoom(L.Pos - FVector(0, 0, 20)); L.PartIdx = L.Pos.X / 100 >= XBreak ? 0 : 1; Lamps.Add(L);
 		}
 	for (int32 i = 0; i < NumLights; ++i)
 	{
 		UPointLightComponent* C = NewObject<UPointLightComponent>(this); C->SetupAttachment(Part[0]); C->SetMobility(EComponentMobility::Movable); C->SetIntensityUnits(ELightUnits::Lumens); C->SetIntensity(0); C->SetSourceRadius(5); C->SetSoftSourceRadius(6); C->SetVisibility(false); C->RegisterComponent(); LightPool.Add(C); SlotLamp.Add(-1);
 	}
+}
+bool ATitanicShip::Drowned(const FVector& P, int32 Room, int32 PartIdx) const
+{
+	return Sim->Rooms.IsValidIndex(Room) && Sim->Rooms[Room].Node >= 0 && Sim->Rooms[Room].Level > Sim->Height(P) + .4 && PartIdx == (Sim->IsBroken() ? Sim->RefPart : PartIdx);
 }
 void ATitanicShip::TickLamps(float Dt)
 {
@@ -285,17 +290,25 @@ void ATitanicShip::TickLamps(float Dt)
 		for (const auto& K : Q) if (!LampSlot.Contains(K.Value) && Free.Num())
 		{
 			const int32 s = Free.Pop(); const FLamp& L = Lamps[K.Value]; UPointLightComponent* C = LightPool[s]; if (C->GetAttachParent() != Part[L.PartIdx]) C->AttachToComponent(Part[L.PartIdx], FAttachmentTransformRules::KeepRelativeTransform);
-			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.Lumen * P); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
+			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.bFire ? L.Lumen : L.Lumen * P); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
 		}
 		for (int32 s : Free) if (LightPool[s]->IsVisible()) LightPool[s]->SetVisibility(false);
 		LastPower = -1;
+		for (FFire& F : Fires) if (const bool bOut = Drowned(F.Home.GetLocation() + FVector(0, 0, 150), F.Room, F.PartIdx); bOut != F.bOut)      // water over the grates puts the fires out
+		{
+			F.bOut = bOut; FTransform Z = F.Home; if (bOut) Z.SetScale3D(FVector(.0001)); F.Ism->UpdateInstanceTransform(F.Index, Z, false, true, true);
+		}
+	}
+	for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] >= 0 && Lamps[SlotLamp[s]].bFire)
+	{
+		const FLamp& L = Lamps[SlotLamp[s]]; const float T = float(Sim->Time) * 3 + SlotLamp[s] * 7.3f; LightPool[s]->SetIntensity(Drowned(L.Pos, L.Room, L.PartIdx) ? 0 : L.Lumen * (1 + .14f * FMath::PerlinNoise1D(T) + .08f * FMath::PerlinNoise1D(T * 3.1f)));
 	}
 	if (FMath::Abs(P - LastPower) > .01f)
 	{
-		for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] >= 0)
+		for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] >= 0 && !Lamps[SlotLamp[s]].bFire)
 		{
-			const FLamp& L = Lamps[SlotLamp[s]]; const bool bDrowned = Sim->Rooms.IsValidIndex(L.Room) && Sim->Rooms[L.Room].Node >= 0 && Sim->Rooms[L.Room].Level > Sim->Height(L.Pos) + .4 && L.PartIdx == (Sim->IsBroken() ? Sim->RefPart : L.PartIdx);
-			LightPool[s]->SetIntensity(bDrowned ? 0 : L.Lumen * P); LightPool[s]->SetLightColor(FMath::Lerp(L.Color * FLinearColor(1, .55f, .3f), L.Color, FMath::Clamp(P, 0.f, 1.f)));
+			const FLamp& L = Lamps[SlotLamp[s]];
+			LightPool[s]->SetIntensity(Drowned(L.Pos, L.Room, L.PartIdx) ? 0 : L.Lumen * P); LightPool[s]->SetLightColor(FMath::Lerp(L.Color * FLinearColor(1, .55f, .3f), L.Color, FMath::Clamp(P, 0.f, 1.f)));
 		}
 		LastPower = P;
 	}
