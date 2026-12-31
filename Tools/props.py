@@ -118,23 +118,6 @@ def potted_palm():
     return m
 def painting(w=1.1, h=.8): m = Mesh(); [rb(m, a, b, 'gilt', .02) for a, b in (((-.02, -w/2, 0), (.05, w/2, .09)), ((-.02, -w/2, h-.09), (.05, w/2, h)), ((-.02, -w/2, 0), (.05, -w/2+.09, h)), ((-.02, w/2-.09, 0), (.05, w/2, h)))]; m.quad((.01, -w/2+.08, .08), (.01, w/2-.08, .08), (.01, w/2-.08, h-.08), (.01, -w/2+.08, h-.08), 'painting', U=[(0, 1), (1, 1), (1, 0), (0, 0)]); return m
 # ---- machinery ------------------------------------------------------------------------------------------------------------
-def boiler(L=6.1, R=2.4, double=True):                                 # Scotch boiler, axis along x, three furnaces per end
-    m = Mesh(); z = R+.75; m.lathe([(R, 0), (R, L)], 'steel_dark', n=48); m = Mesh().add(m, roty(PI/2), (-L/2, 0, z))
-    for x in np.linspace(-L/2+.12, L/2-.12, 5):
-        a = np.linspace(0, 2*PI, 49); m.tube([(x, R*1.004*np.cos(t), z+R*1.004*np.sin(t)) for t in a], .05, 'steel_dark', 6, closed=True)
-        for t in np.linspace(0, 2*PI, 56, endpoint=False): m.lathe([(.032, 0), (.024, .02), (0, .028)], 'steel_dark', (0, 0, 0), 6) if 0 else None
-    for s in ((-1, 1) if double else (1,)):
-        X = s*L/2; m.disc((X, 0, z), R, 'steel_dark', 48, s, 0)
-        if s < 0 or double or True:
-            for y, zz in ((-1.25, -1.0), (0, -1.45), (1.25, -1.0)):
-                c = (X, y, z+zz); a = np.linspace(0, 2*PI, 33); m.tube([(X+s*.03, y+.55*np.cos(t), z+zz+.55*np.sin(t)) for t in a], .055, 'iron', 8, closed=True); m.disc((X+s*.02, y, z+zz), .54, 'iron', 32, s, 0)
-                lo, hi = sorted((X+s*.02, X+s*.10)); rb(m, (lo, y-.30, z+zz-.02), (hi, y+.30, z+zz+.34), 'iron', .03); m.box((min(X+s*.1, X+s*.105), y-.2, z+zz-.12), (max(X+s*.1, X+s*.105), y+.2, z+zz-.06), 'fire'); m.box((min(X+s*.02, X+s*.05), y-.4, z+zz-.45), (max(X+s*.02, X+s*.05), y+.4, z+zz-.15), 'fire_dim'); m.cyl((X+s*.13, y-.2, z+zz+.16), (X+s*.13, y+.2, z+zz+.16), .016, 'steel', 8)
-            lo, hi = sorted((X, X+s*.55)); rb(m, (lo, -1.7, z+.1), (hi, 1.7, z+1.7), 'steel_dark', .1); [rb(m, (min(X+s*.55, X+s*.6), y-.5, z+.25), (max(X+s*.55, X+s*.6), y+.5, z+1.5), 'steel_dark', .03) for y in (-1.1, 0, 1.1)]
-            m.disc((X+s*.57, 0, z+1.95), .14, 'china', 24, s, 0); m.lathe([(.16, 0), (.16, .05)], 'brass', n=20) if 0 else None
-        if not double: m.disc((-L/2, 0, z), R, 'steel_dark', 48, -1, 0)
-    for x in (-L/3, L/3): rb(m, (x-.25, -1.9, 0), (x+.25, 1.9, 1.35), 'steel_dark', .03)
-    m.tube([(0, 0, z+R), (0, 0, z+R+.7), (0, 1.0, z+R+1.0)], .16, 'canvas', 14); m.lathe([(.22, 0), (.22, .3), (.1, .4), (.1, .7)], 'iron', (.8, 0, z+R-.02), 16)
-    lo, hi = ((-L/2-.55, L/2+.55) if double else (0, L/2+.55)); return m
 def pool(l=9.1, w=4.3, h=.95):
     m = Mesh(); t = .28
     for a, b in (((-l/2-t, -w/2-t), (l/2+t, -w/2)), ((-l/2-t, w/2), (l/2+t, w/2+t)), ((-l/2-t, -w/2), (-l/2, w/2)), ((l/2, -w/2), (l/2+t, w/2))): m.box((*a, -.2), (*b, h-.06), 'tile_blue'); rb(m, (a[0]-.03, a[1]-.03, h-.06), (b[0]+.03, b[1]+.03, h), 'marble', .015)
