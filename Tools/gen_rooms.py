@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import gen_ship as G
 ROOT, FT, H = G.ROOT, .3048, 99
 ORDER = ['TT', 'O', 'G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT']
 SOLID = {'casing', 'roof', 'hatch', 'machinery_void'}
-SMALL = {'cab1', 'cab2', 'cab3', 'suite', 'crew', 'bath', 'lav', 'store', 'office', 'cold_store', 'officer', 'berths', 'engineer', 'hospital', 'linen', 'chart_room', 'navigating_room'}
+SMALL = {'cab1', 'cab2', 'cab3', 'suite', 'crew', 'bath', 'lav', 'store', 'office', 'cold_store', 'officer', 'berths', 'engineer', 'hospital', 'linen', 'chart_room', 'navigating_room', 'marconi', 'barber'}
 def L(d, *r, n=9): return dict(d=d, r=r, n=n)                     # strip filled with rooms of type d, except the listed ones
 DECKS = {k: [] for k in ORDER}
 def S(deck, x0, x1, *strips): DECKS[deck].append((x0, x1, strips))
@@ -48,7 +48,7 @@ def cdeck(a, b, cas, stbin='cab1', out='cab1', outs=None):
     S('C', a, b, (-H, -27, L(out, n=10)), (-27, -22.5, 'corr'), *core, (22.5, 27, 'corr'), (27, H, outs or L(out, n=10)))
 cdeck(178, 226, 0); cdeck(226, 272, 1); cdeck(272, 284, 0)
 S('C', 284, 338, (-H, -27, L('cab1', (310, 338, 'cloakroom'))), (-27, 27, 'grand_stair'), (27, H, L('cab1', (310, 324, 'purser'), (324, 338, 'enquiry'))))
-cdeck(338, 391, 1); cdeck(391, 458, 0); cdeck(458, 487, 1); cdeck(487, 543, 1, 'maids_saloon'); S('C', 543, 570, (-H, -27, L('cab1')), (-27, 27, 'aft_grand_stair'), (27, H, L('cab1')))
+cdeck(338, 391, 1); cdeck(391, 458, 0); cdeck(458, 487, 1); cdeck(487, 543, 1, 'maids_saloon'); S('C', 543, 570, (-H, -27, L('cab1')), (-27, 27, 'aft_grand_stair'), (27, H, L('cab1', (543, 558, 'barber'))))
 cdeck(570, 612, 1); cdeck(612, 632, 0, outs=L('cab1', (622, 632, 'surgery')))
 full('C', 632, 640, 'promenade2'); pr = lambda h, t: [(-H, -h, 'promenade2'), (-h, h, t), (h, H, 'promenade2')]
 S('C', 640, 663, *pr(28, 'hall2')); S('C', 663, 707, *pr(30, 'library2')); S('C', 707, 735, *pr(14, 'hall2')); full('C', 735, 774, 'well_deck')
