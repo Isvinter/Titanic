@@ -1,13 +1,14 @@
 """Fifth set of fittings: lavatory cubicles, the barber's shop, the wireless apparatus, bath and hall furniture. Conventions and LIB as in props.py."""
 import numpy as np
 from meshlib import *
-from props import rb, cushion, legs, toilet, PI
+from props import rb, cushion, legs, PI
+from fittings import toilet
 from details import Mesh, slab, gear
 from details3 import ring, X_, dial, bell
 from details4 import scaled
 q_ = np.random.default_rng
 def cubicle(ajar=70, w=.98, d=1.45, h=2.0):                            # closet behind painted partitions on brass feet; origin at the middle of its footprint, back towards -x
-    m = Mesh(); t = Mesh(); t.add(toilet()); m.add(t, None, (-d/2+.24, 0, 0)); x0, x1 = -d/2, d/2-.04
+    m = Mesh(); t = Mesh(); t.add(toilet(False)); m.add(t, None, (-d/2+.24, 0, 0)); x0, x1 = -d/2, d/2-.04
     for s in (-1, 1):
         y = s*(w/2-.02); rb(m, (x0, y-.018, .16), (x1, y+.018, h), 'panel_white', .004); [rb(m, (a, y-.024, .30), (b, y+.024, h-.12), 'trim_white', .004) for a, b in ((x0+.10, x0+.14), (x1-.14, x1-.10))]; [m.cyl((x, y, 0), (x, y, .17), .014, 'brass', 10) for x in (x0+.08, x1-.05)]; rb(m, (x1-.03, y-.03, .10), (x1+.03, y+.03, h+.05), 'trim_white', .006)
     rb(m, (x1-.03, -w/2, h), (x1+.03, w/2, h+.07), 'trim_white', .008); g = Mesh(); dw = w-.12; rb(g, (-.016, 0, .18), (.016, dw, h-.05), 'mahogany', .004); [rb(g, (-.022, .08, a), (.022, dw-.08, b), 'mahogany', .006) for a, b in ((.30, .95), (1.08, h-.18))]; g.cyl((-.05, dw-.05, 1.02), (.05, dw-.05, 1.02), .012, 'brass', 10); [g.cyl((s*.05, dw-.05, 1.02), (s*.072, dw-.05, 1.02), .024, 'brass', 12) for s in (-1, 1)]; [g.box((-.02, -.01, z), (.02, .05, z+.09), 'brass') for z in (.35, 1.6)]
@@ -60,7 +61,6 @@ def spark_set():                                                       # the pla
     for j in (-.09, .09): m.tube([(j, .20, 1.19), (j, .58, 1.19)], .005, 'brass', 6)
     m.tube([(0, -.16, .89), (.12, .0, .84), (.09, .20, 1.19)], .006, 'cable', 6); rb(m, (-.28, .02, .23), (.28, .62, .56), 'mahogany', .01); rb(m, (.12, -.72, .78), (.26, -.62, .80), 'mahogany', .004); m.tube([(.19, -.70, .82), (.19, -.60, .825)], .006, 'brass', 7); m.cyl((.19, -.70, .82), (.19, -.70, .85), .018, 'black', 14); return m
 def pneu_tube(): m = Mesh(); m.tube([(.10, 0, 1.32), (.10, 0, .52), (.12, 0, .40), (.18, 0, .32)], .042, 'brass', 16); [m.cyl((.10, 0, z), (.10, 0, z+.03), .055, 'brass', 18) for z in (.55, 1.02, 1.29)]; [m.box((0, -.02, z), (.08, .02, z+.02), 'brass') for z in (.60, 1.10)]; m.lathe([(.05, 0), (.058, .01), (.05, .02)], 'brass', (.19, 0, .30), 18) if 0 else None; rb(m, (.02, -.16, .0), (.34, .16, .02), 'mahogany', .004); [rb(m, a, b, 'mahogany', .004) for a, b in (((.02, -.16, .02), (.04, .16, .16)), ((.32, -.16, .02), (.34, .16, .12)), ((.04, -.16, .02), (.32, -.145, .14)), ((.04, .145, .02), (.32, .16, .14)))]; g = Mesh(); g.cyl((0, -.07, 0), (0, .07, 0), .034, 'leather_brown', 16); [g.cyl((0, s*.075-.006, 0), (0, s*.075+.006, 0), .039, 'brass', 16) for s in (-1, 1)]; m.add(g, rotz(.5), (.17, .0, .06)); return m
-def msg_spike(): m = Mesh(); m.lathe([(0, 0), (.04, 0), (.042, .008), (.012, .016), (0, .018)], 'brass', n=18); m.cyl((0, 0, .01), (0, 0, .15), .002, 'steel', 6); r = q_(8); [m.add(M1(lambda g: g.box((-.055, -.08, 0), (.055, .08, .0008), 'paper')), rotz(r.uniform(-.5, .5)), (r.uniform(-.01, .01), r.uniform(-.01, .01), .022+.006*k)) for k in range(12)]; return m
 def M1(f): g = Mesh(); f(g); return g
 def headphones(): m = Mesh(); [(m.cyl((s*.0, s*.075-.011, .035), (0, s*.075+.011, .035), .032, 'black', 18), m.cyl((0, s*.075+s*.011, .035), (0, s*.075+s*.016, .035), .024, 'brass', 16)) for s in (-1, 1)]; a = np.linspace(0, PI, 13); m.tube([(.02+.13*np.sin(t), .085*np.cos(t), .035) for t in a], .005, 'steel', 7); m.tube([(-.02, .07, .02), (-.08, .05, .006), (-.12, -.04, .006), (-.06, -.09, .006), (.0, -.06, .006)], .004, 'cable', 6); return m
 def towel_horse(): m = Mesh(); [m.tube([(-.12, y, 0), (0, y, .86), (.12, y, 0)], .014, 'mahogany', 8) for y in (-.36, .36)]; [m.cyl((x, -.36, z), (x, .36, z), .011, 'mahogany', 8) for x, z in ((0, .85), (-.05, .52), (.05, .52))]; [m.quads([[(s*.014, -.27, .865), (s*.014, .27, .865), (s*.05, .27, .34), (s*.05, -.27, .34)][::e] for e in (1, -1)], 'linen') for s in (-1, 1)]; m.quads([[(-.014, -.27, .866), (.014, -.27, .866), (.014, .27, .866), (-.014, .27, .866)]], 'linen'); return m
@@ -76,7 +76,7 @@ def moved(g, dx):
     o = Mesh(); o.add(g, None, (dx, 0, 0)); c = getattr(g, 'col', None)
     if c: o.col = [(b[0]+dx, b[1], b[2], b[3]+dx, b[4], b[5]) for b in c]
     return o
-LIB = dict(cubicle=(cubicle, 0, 0, (1.47, .98), 1), cubicle_s=(F(cubicle, 80, .84, 1.16), 0, 0, (1.18, .84), 1), cubicle_shut=(F(cubicle, 0), 0, 0, (1.47, .98), 1), urinal=(mid(urinal, -.22), 0, 0, (.46, .62), 1), barber_chair=(barber_chair, 0, 0, (1.12, .66), 1), barber_unit=(mid(barber_unit, -.26), 0, 0, (.54, 2.40), 1), barber_pole=(barber_pole, 0, 0, (.22, .14), 0), souvenirs=(souvenirs, 0, 0, (.48, 1.50), 1), marconi_wall=(marconi_wall, 0, 0, (.26, 1.52), 0), spark_set=(spark_set, 0, 0, (.66, 1.52), 1), pneu_tube=(pneu_tube, 0, 0, (.36, .34), 0), msg_spike=(msg_spike, .15, .0002, (.12, .17), 1), headphones=(headphones, .3, .0003, (.18, .20), 1),
+LIB = dict(cubicle=(cubicle, 0, 0, (1.47, .98), 1), cubicle_s=(F(cubicle, 80, .84, 1.16), 0, 0, (1.18, .84), 1), cubicle_shut=(F(cubicle, 0), 0, 0, (1.47, .98), 1), urinal=(mid(urinal, -.22), 0, 0, (.46, .62), 1), barber_chair=(barber_chair, 0, 0, (1.12, .66), 1), barber_unit=(mid(barber_unit, -.26), 0, 0, (.54, 2.40), 1), barber_pole=(barber_pole, 0, 0, (.22, .14), 0), souvenirs=(souvenirs, 0, 0, (.48, 1.50), 1), marconi_wall=(marconi_wall, 0, 0, (.26, 1.52), 0), spark_set=(spark_set, 0, 0, (.66, 1.52), 1), pneu_tube=(pneu_tube, 0, 0, (.36, .34), 0), headphones=(headphones, .3, .0003, (.18, .20), 1),
     towel_horse=(towel_horse, 3, .006, (.28, .76), 1), weigh_scale=(mid(weigh_scale, -.23), 0, 0, (.68, .72), 1), kennel=(kennel, 0, 0, (.92, 2.55), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':

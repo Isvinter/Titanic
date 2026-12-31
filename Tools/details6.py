@@ -202,7 +202,7 @@ def vest(sd=1, crossed=.10):                                           # cork li
     for s in (-1, 1): m.grid([[(-.235-d*1.0, s*.12+w, z) for w in (-.035, .035)] for d, z in ((0, .022), (.030, .030), (.045, .055), (.030, .082), (-.01, .092))], 'canvas'); m.grid([[(-.235-d*1.0, s*.12+w, z) for w in (-.035, .035)] for d, z in ((0, .022), (.030, .030), (.045, .055), (.030, .082), (-.01, .092))], 'canvas', flip=True)
     u = np.linspace(0, 1, 14)
     for s, x0 in ((-1, .02), (1, .06), (1, -.10)): p = r.uniform(0, 6, 2); L = r.uniform(.16, .26); _tape(m, [(x0+.05*k*np.sin(3*k+p[0])+.03*np.sin(7*k+p[1])*k, s*(.20+L*k), max(.004, .055*(1-k*3.2))) for k in u])
-    return m
+    m.col = [(-.27, -.215, 0, .27, .215, .115)]; return m
 def vest_hung():                                                       # hanging by its straps from a hook, origin at the hook
     m = Mesh(); r = q_(9); g = Mesh(); _panel(g, np.eye(3), (0, 0, 0), r); M = A([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]); m.add(g, M, (.075, 0, -.40)); m.add(g, M@np.diag([1, 1, 1.]), (.018, .01, -.42))
     for s in (-1, 1): m.tube([(.05, s*.12, -.17), (.07, s*.08, -.06), (.055, s*.015, .0), (.03, s*.08, -.08), (.02, s*.12, -.19)], .012, 'canvas', 6)
