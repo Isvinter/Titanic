@@ -130,6 +130,11 @@ void ATitanicShip::BuildProps()
 			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
 			if (Key.EndsWith(TEXT("_water"))) I->SetCastShadow(false);
 			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false);
+			if (Key == TEXT("shaft") || Key == TEXT("dynamo")) for (const FTransform& E : T[P])
+			{
+				const bool bShaft = Key == TEXT("shaft"); const FVector B = E.GetLocation() + E.GetRotation().RotateVector(FVector(0, 0, bShaft ? 130 : 125)); UStaticMeshComponent* C = AddMesh(Mesh(bShaft ? TEXT("shaft_rot") : TEXT("dyn_rot")), P, FTransform(E.GetRotation(), B), false); C->SetCullDistance(9000);
+				Spins.Add({ C, B, E.GetRotation(), !bShaft ? 2 : FMath::Abs(B.Y) < 100 ? 1 : 0 });
+			}
 			if (Key == TEXT("engine")) for (const FTransform& E : T[P]) AddEngine(E, P);
 			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
 		}
@@ -145,6 +150,10 @@ void ATitanicShip::AddEngine(const FTransform& T, int32 P)
 }
 void ATitanicShip::TickEngines(float Dt)
 {
+	// wing shafts turn with the engines, the centre shaft with the turbine (ahead and at speed only), the dynamos until the steam or the current fails
+	DynamoRpm = FMath::FInterpTo(DynamoRpm, Sim->Power > .02f ? 325. : 0., Dt, .12); const double Main = Sim->EngineRpm(), Speed[3] = { Main, Main > 50 ? Main * 2.2 : 0, DynamoRpm };
+	if (!Sim->bPaused) for (int32 k = 0; k < 3; ++k) SpinAngle[k] = FMath::Fmod(SpinAngle[k] + Speed[k] / 60 * TWO_PI * Dt, TWO_PI);
+	for (const FSpin& S : Spins) if (FMath::Abs(Speed[S.Kind]) > .5 && FVector::DistSquared(ViewPoint(), S.Base) < FMath::Square(5000.)) S.C->SetRelativeRotation(S.Turn * FQuat(FVector::ForwardVector, SpinAngle[S.Kind]));
 	const double Rpm = Sim->EngineRpm(); if (bPosed && (FMath::Abs(Rpm) < .01 || Sim->bPaused || !Throws.Num() || FVector::DistSquared(ViewPoint(), Throws[0].Base) > FMath::Square(9000.))) return;
 	CrankAngle = FMath::Fmod(CrankAngle + Rpm / 60 * TWO_PI * Dt, TWO_PI); bPosed = true;
 	for (const FThrow& W : Throws)

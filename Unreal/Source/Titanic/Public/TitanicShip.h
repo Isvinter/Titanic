@@ -30,6 +30,7 @@ public:
 private:
 	struct FDoorLeaf { UStaticMeshComponent* C; int32 Door; FVector Base; float Closed, Swing, Cur; };
 	struct FLoose { UInstancedStaticMeshComponent* Ism; int32 Index; UStaticMesh* Mesh; FTransform Home; float Mass; int32 PartIdx; float Volume; UStaticMeshComponent* Body = nullptr; double Asleep = 0; };
+	struct FSpin { UStaticMeshComponent* C; FVector Base; FQuat Turn; int32 Kind; };
 	struct FThrow { UStaticMeshComponent* Crank, *Rod, *Cross, *VRod, *VTop; FVector Base; FQuat Turn; double X, XV, Phase; };
 	struct FLamp { FVector Pos; float Lumen; FLinearColor Color; float Radius; int32 Room, PartIdx; };
 	struct FBoat { UStaticMeshComponent* C; int32 No; FVector P; double Side, T; int32 PartIdx; };
@@ -39,5 +40,5 @@ private:
 	FVector ViewPoint() const;
 	UPROPERTY() TObjectPtr<UShipSim> Sim; UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Meshes; UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water; UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LightPool;
-	TArray<FDoorLeaf> Leaves; TArray<FLoose> Loose; TArray<FLamp> Lamps; TArray<FBoat> Boats; TArray<FThrow> Throws; double CrankAngle = 0; bool bPosed = false; TMap<int32, int32> LampSlot; TArray<int32> SlotLamp; int32 LooseCursor = 0; float LastPower = -1; double LampClock = 0, WaterClock = 0;
+	TArray<FDoorLeaf> Leaves; TArray<FLoose> Loose; TArray<FLamp> Lamps; TArray<FBoat> Boats; TArray<FThrow> Throws; TArray<FSpin> Spins; double SpinAngle[3] = { 0, 0, 0 }, DynamoRpm = 325; double CrankAngle = 0; bool bPosed = false; TMap<int32, int32> LampSlot; TArray<int32> SlotLamp; int32 LooseCursor = 0; float LastPower = -1; double LampClock = 0, WaterClock = 0;
 };
