@@ -65,4 +65,13 @@ def ovals():                                                           # tall li
         p.ell(.5, y, .10, .050, AM, 7); [p.poly([(.5, y), (.5+.10*np.cos(a-.35), y+.05*np.sin(a-.35)), (.5+.10*np.cos(a+.35), y+.05*np.sin(a+.35))], (GR, CR)[k % 2], 4) for k, a in enumerate(np.arange(8)*PI/4)]
     for x0 in (.06, .53): p.poly([(x0+.41*u, .955+.022*np.sin(PI*u)) for u in np.linspace(0, 1, 13)]+[(x0+.41*u, .935+.012*np.sin(PI*u)) for u in np.linspace(1, 0, 13)], GR, 5)
     p.border((.90, .78, .48), CR, .05, 20); return p.done()
+def dial(N=1024, S=3):                                                 # clock face without hands: the shader draws those from the ship's time
+    from gen_prints import font
+    i = Image.new('RGB', (N*S, N*S), (236, 230, 212)); d = ImageDraw.Draw(i); c = N*S/2; P = lambda r, a: (c+r*c*np.sin(a), c-r*c*np.cos(a)); [d.ellipse([c-r*c, c-r*c, c+r*c, c+r*c], outline=(20, 18, 16), width=w*S) for r, w in ((.985, 5), (.92, 3), (.60, 2))]
+    for k in range(60): a = 2*PI*k/60; d.line([P(.925, a), P(.98, a)], fill=(20, 18, 16), width=(9 if k % 5 == 0 else 3)*S)
+    F = font(118*S, True)
+    for k, t in enumerate(('XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI')):
+        b = F.getbbox(t); w = int(b[2]-b[0]+20*S); h = int(b[3]-b[1]+20*S); g = Image.new('L', (w, h), 0); ImageDraw.Draw(g).text((10*S-b[0], 10*S-b[1]), t, fill=255, font=F); g = g.resize((int(w*min(1, 190*S/w)), h)).rotate(-30*k, expand=True, resample=Image.BICUBIC); x, y = P(.76, 2*PI*k/12); i.paste((20, 18, 16), (int(x-g.width/2), int(y-g.height/2)), g)
+    i.resize((N, N), Image.LANCZOS).save(O/'clockface.png'); print('clockface.png')
+dial()
 A = Image.new('RGB', (4096, 2048)); [A.paste(f(), (1024*i, 0)) for i, f in enumerate((quarries, ship, flowers, ovals))]; A.save(O/'glasswin.png'); print('glasswin.png', A.size)

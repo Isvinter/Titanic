@@ -226,6 +226,7 @@ void ATitanicShip::BuildLamps()
 void ATitanicShip::TickLamps(float Dt)
 {
 	const float P = Sim->Power; if (MPC) UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Power"), P);
+	if (MPC) UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Time"), float(FMath::Fmod(23 * 60 + 40 + Sim->Time / 60, 720.)));   // ship's clocks, minutes on the dial
 	LampClock -= Dt;
 	if (LampClock <= 0)
 	{
