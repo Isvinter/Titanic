@@ -91,18 +91,25 @@ void ATitanicShip::TickDoors(float Dt)
 	}
 }
 void ATitanicShip::SetDoor(int32 I, bool bOpen, bool bSnap) { if (Sim->Doors.IsValidIndex(I)) { Sim->Doors[I].bOpen = bOpen; if (bSnap) TickDoors(1000); } }
-bool ATitanicShip::UseDoor(const FVector& Eye, const FVector& Dir)
+int32 ATitanicShip::DoorAt(const FVector& Eye, const FVector& Dir) const
 {
 	int32 Best = -1; double BD = 1e9;
 	for (int32 i = 0; i < Sim->Doors.Num(); ++i)
 	{
-		const FShipDoor& D = Sim->Doors[i]; const FVector C = D.Pos + FVector(0, 0, D.H * 50), To = C - Eye; const double L = To.Size();
+		const FShipDoor& D = Sim->Doors[i]; if (FMath::Abs(D.Pos.X - Eye.X) > 260 || FMath::Abs(D.Pos.Y - Eye.Y) > 260) continue; const FVector C = D.Pos + FVector(0, 0, D.H * 50), To = C - Eye; const double L = To.Size();
 		if (L < 260 && L < BD && FVector::DotProduct(To / FMath::Max(L, 1.), Dir) > .45) { BD = L; Best = i; }
 	}
-	if (Best < 0) return false;
-	FShipDoor& D = Sim->Doors[Best]; if (D.Class == TEXT("wtd") && D.Deck == TEXT("TT") && Sim->Time > 0) return true;  // held shut from the bridge
-	const double Head = Sim->DoorHead(Best); if (!D.bOpen && Head > .35 && D.Class != TEXT("wtd")) return true;   // the water leans on it with more than a man can push
-	D.bOpen = !D.bOpen; return true;
+	return Best;
+}
+int32 ATitanicShip::DoorHeld(int32 i) const
+{
+	const FShipDoor& D = Sim->Doors[i]; if (D.Class == TEXT("wtd")) return D.Deck == TEXT("TT") && Sim->Time > 0 ? 1 : 0;
+	return !D.bOpen && Sim->DoorHead(i) > .35 ? 2 : 0;   // more than a man can push
+}
+bool ATitanicShip::UseDoor(const FVector& Eye, const FVector& Dir)
+{
+	const int32 i = DoorAt(Eye, Dir); if (i < 0) return false;
+	if (!DoorHeld(i)) Sim->Doors[i].bOpen = !Sim->Doors[i].bOpen; return true;
 }
 void ATitanicShip::BuildProps()
 {
@@ -123,8 +130,33 @@ void ATitanicShip::BuildProps()
 			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
 			if (Key.EndsWith(TEXT("_water"))) I->SetCastShadow(false);
 			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false);
+			if (Key == TEXT("engine")) for (const FTransform& E : T[P]) AddEngine(E, P);
 			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
 		}
+	}
+}
+// Moving parts of the main engines; dimensions as in Tools/machines.py (metres there, centimetres here).
+static constexpr double EngShaft = 160, EngCrank = 95, EngRod = 335, EngEcc = 12, EngVRod = 300;
+void ATitanicShip::AddEngine(const FTransform& T, int32 P)
+{
+	static const double X[] = { -700, -240, 220, 700 }, XV[] = { -498, -442, -10, 460 };
+	auto Add = [&](const TCHAR* N) { UStaticMeshComponent* C = AddMesh(Mesh(N), P, T, false); C->SetCullDistance(9000); return C; };
+	for (int32 i = 0; i < 4; ++i) Throws.Add({ Add(TEXT("eng_crank")), Add(TEXT("eng_rod")), Add(TEXT("eng_cross")), Add(TEXT("eng_vrod")), Add(TEXT("eng_vtop")), T.GetLocation(), T.GetRotation(), X[i], XV[i], i * HALF_PI + (T.GetLocation().Y > 0 ? PI / 4 : 0) });
+}
+void ATitanicShip::TickEngines(float Dt)
+{
+	const double Rpm = Sim->EngineRpm(); if (bPosed && (FMath::Abs(Rpm) < .01 || Sim->bPaused || !Throws.Num() || FVector::DistSquared(ViewPoint(), Throws[0].Base) > FMath::Square(9000.))) return;
+	CrankAngle = FMath::Fmod(CrankAngle + Rpm / 60 * TWO_PI * Dt, TWO_PI); bPosed = true;
+	for (const FThrow& W : Throws)
+	{
+		// lower pin on a circle about the shaft, upper pin guided on the centre line
+		auto Pose = [&W](UStaticMeshComponent* Low, UStaticMeshComponent* Top, double At, double R, double L, double A)
+		{
+			const FVector P(At, R * FMath::Sin(A), EngShaft + R * FMath::Cos(A)), Q(At, 0, P.Z + FMath::Sqrt(L * L - P.Y * P.Y));
+			Low->SetRelativeLocationAndRotation(W.Base + W.Turn.RotateVector(P), W.Turn * FRotationMatrix::MakeFromZX(Q - P, FVector::ForwardVector).ToQuat()); Top->SetRelativeLocationAndRotation(W.Base + W.Turn.RotateVector(Q), W.Turn);
+		};
+		const double A = W.Phase + CrankAngle; Pose(W.Rod, W.Cross, W.X, EngCrank, EngRod, A); Pose(W.VRod, W.VTop, W.XV, EngEcc, EngVRod, A + 2.1);
+		W.Crank->SetRelativeLocationAndRotation(W.Base + W.Turn.RotateVector(FVector(W.X, 0, EngShaft)), W.Turn * FRotationMatrix::MakeFromZX(FVector(0, FMath::Sin(A), FMath::Cos(A)), FVector::ForwardVector).ToQuat());
 	}
 }
 FVector ATitanicShip::ViewPoint() const
@@ -276,6 +308,6 @@ void ATitanicShip::ApplyGravity()
 void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
-	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
+	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); TickEngines(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
 	if (Sim->IsBroken()) SyncParts();
 }

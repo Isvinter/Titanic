@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import gen_ship as G
 ROOT, FT, H = G.ROOT, .3048, 99
 ORDER = ['TT', 'O', 'G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT']
 SOLID = {'casing', 'roof', 'hatch', 'machinery_void'}
-SMALL = {'cab1', 'cab2', 'cab3', 'suite', 'crew', 'bath', 'lav', 'store', 'office', 'cold_store', 'officer', 'berths'}
+SMALL = {'cab1', 'cab2', 'cab3', 'suite', 'crew', 'bath', 'lav', 'store', 'office', 'cold_store', 'officer', 'berths', 'engineer', 'hospital', 'linen'}
 def L(d, *r, n=9): return dict(d=d, r=r, n=n)                     # strip filled with rooms of type d, except the listed ones
 DECKS = {k: [] for k in ORDER}
 def S(deck, x0, x1, *strips): DECKS[deck].append((x0, x1, strips))

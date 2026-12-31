@@ -74,7 +74,7 @@ void ATitanicEvents::Tick(float Dt)
 	Super::Tick(Dt); ATitanicCharacter* P = Cast<ATitanicCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); if (!Sim || !Sim->bReady || !P) return;
 	if (Now < -1e8) Now = Sim->Time; Last = Now; Now = Sim->Time; if (Now - Last > 30) Last = Now; if (Sim->bPaused) return;
 	const FVector E = P->GetActorLocation(); const FShipRoom* R = Sim->Rooms.IsValidIndex(P->Room) ? &Sim->Rooms[P->Room] : nullptr; const bool bIn = R && !R->bOut; const FString Ty = R ? R->Type.ToString() : FString(); bUnder = P->IsUnder();
-	const double T = Now, Way = T < 0 ? 1 : Sim->bHit ? FMath::Exp(-T / 210) : 1, Hi = FMath::Clamp((E.Z - 1900) / 900, 0., 1.), Engine = Sim->bHit ? FMath::Clamp(1 - (T - 8) / 14, 0., 1.) : 1, End = Sim->Sim.breakTime > 0 ? Sim->Sim.breakTime : 1e9;
+	const double T = Now, Way = T < 0 ? 1 : Sim->bHit ? FMath::Exp(-T / 210) : 1, Hi = FMath::Clamp((E.Z - 1900) / 900, 0., 1.), Engine = FMath::Clamp(FMath::Abs(Sim->EngineRpm()) / 60, 0., 1.), End = Sim->Sim.breakTime > 0 ? Sim->Sim.breakTime : 1e9;
 	const double Near = FMath::Clamp(1 - FVector::Dist(E, FVector(-3700, 0, 700)) / 16000, .08, 1.), Dry = bUnder ? .2 : 1;
 	Loop(TEXT("engine_lp"), Engine * Near * Near * Dry, Dt); Loop(TEXT("dynamo_lp"), Sim->Power * FMath::Clamp(1 - FVector::Dist(E, FVector(-7500, 0, 400)) / 3500, 0., 1.) * .8 * Dry, Dt);
 	Loop(TEXT("vent_lp"), bIn ? .5 * Sim->Power * Dry : 0, Dt); Loop(TEXT("wind_lp"), (bIn ? .05 : .9) * Way * Dry, Dt); Loop(TEXT("sea_lp"), (bIn ? .03 : .6) * Dry, Dt);

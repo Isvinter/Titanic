@@ -20,7 +20,7 @@ public:
 	virtual void Tick(float Dt) override;
 	bool Begin(ATitanicShip*, ATitanicEvents*);
 	EPhase Phase = EPhase::Idle; FString RoleName, Title, Body, Note, Carry; TArray<FStep> Steps; TArray<FMark> Marks; int32 At = 0; double Stay = 0; float NoteTime = 0; bool bMan = true, bWon = false;
-	FString Clock() const; FString Place() const;
+	FString Clock() const; FString Place() const; FString Hint() const;
 	UPROPERTY() TObjectPtr<ATitanicCharacter> P; UPROPERTY() TObjectPtr<UShipSim> Sim; UPROPERTY() TObjectPtr<ATitanicShip> Ship; UPROPERTY() TObjectPtr<ATitanicEvents> Events;
 private:
 	void Load(const TSharedPtr<class FJsonObject>& Role, int32 Seed); void Prepare(); void Next(); void End(bool bWin, const FString& T, const FString& B); bool OnUse(); bool OnConfirm(); bool Standing(const FString& Room, const FString& Deck, double XMax = 1e9) const; void Say(const FString& S) { Note = S; NoteTime = 6; }
