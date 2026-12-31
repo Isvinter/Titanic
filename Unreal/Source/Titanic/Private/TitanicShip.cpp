@@ -16,7 +16,7 @@
 #include "ShipSim.h"
 
 static constexpr double XBreak = -5;                        // metres, equals XB in Tools/gen_mesh.py
-static constexpr int32 NumLights = 160;
+static constexpr int32 NumLights = 288;
 ATitanicShip::ATitanicShip()
 {
 	PrimaryActorTick.bCanEverTick = true; PrimaryActorTick.TickGroup = TG_PrePhysics;
@@ -229,7 +229,8 @@ void ATitanicShip::TickLamps(float Dt)
 	if (LampClock <= 0)
 	{
 		LampClock = .25; const FVector View = ViewPoint(); TArray<TPair<double, int32>> Q;
-		for (int32 i = 0; i < Lamps.Num(); ++i) { const FVector D = Lamps[i].Pos - View; const double K = D.X * D.X + D.Y * D.Y + D.Z * D.Z * 5; if (K < 4500. * 4500) Q.Add({ K - (LampSlot.Contains(i) ? 200. * 200 : 0), i }); }
+		for (int32 i = 0; i < Lamps.Num(); ++i) { const FVector D = Lamps[i].Pos - View; const bool bRow = FMath::Abs(D.Z) < 260; const double Kx = bRow && FMath::Abs(D.Y) < 260 ? .22 : 1, Ky = bRow && FMath::Abs(D.X) < 260 ? .4 : 1;   // lamps down the same passage stay lit much further away
+			const double K = D.X * D.X * Kx + D.Y * D.Y * Ky + D.Z * D.Z * (bRow ? 5 : 12); if (K < 4500. * 4500) Q.Add({ K - (LampSlot.Contains(i) ? 200. * 200 : 0), i }); }
 		Q.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; }); if (Q.Num() > NumLights) Q.SetNum(NumLights);
 		TSet<int32> Want; for (const auto& K : Q) Want.Add(K.Value);
 		TArray<int32> Free; for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] < 0 || !Want.Contains(SlotLamp[s])) { if (SlotLamp[s] >= 0) LampSlot.Remove(SlotLamp[s]); SlotLamp[s] = -1; Free.Add(s); }

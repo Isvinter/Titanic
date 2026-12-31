@@ -34,7 +34,7 @@ R = D['rooms']; BY = collections.defaultdict(list)
 # first-class rooms differ: painted panels or papered walls; the B-deck suites in silk, oak or white and gold
 CAB1 = [S1, S1, S1]+[st(f'paper_{n}', 'panel_white', f, 'ceil_white', 'p') for n, f in (('rose', 'axm_rose'), ('green', 'carpet_green'), ('blue', 'carpet_blue'), ('gold', 'axm_red'))]
 SUITE = [st('damask_red', 'mahogany', 'axm_red', 'ceil_orn', 'p'), st('damask_green', 'oak', 'axm_green', 'strapwork', 'p'), st('damask_gold', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('oak', 'oak', 'axm_green', 'strapwork', 'p'), st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('paper_blue', 'panel_white', 'carpet_blue', 'ceil_white', 'p'), st('walnut', 'walnut', 'axm_red', 'ceil_white', 'p')]
-for r in R: BY[r['deck']].append(r); r['s'] = CAB1[r['id']*5 % len(CAB1)] if r['type'] == 'cab1' else SUITE[r['id']*3 % len(SUITE)] if r['type'] == 'suite' else STY.get(r['type']) or CORR.get(r['deck'], SC)
+for r in R: BY[r['deck']].append(r); r['s'] = CAB1[r['id']*5 % len(CAB1)] if r['type'] == 'cab1' else {**S2, 'f': ('lino_red', 'lino_green', 'lino_red', 'lino_blue')[r['id']*7 % 4]} if r['type'] == 'cab2' else SUITE[r['id']*3 % len(SUITE)] if r['type'] == 'suite' else STY.get(r['type']) or CORR.get(r['deck'], SC)
 def zone(d, x):                                                        # 3rd-class corridors at the ends use the plain style
     return None
 for r in R:
@@ -447,7 +447,7 @@ def balustrade(m, a, b, h=.98):                                        # oak rai
         m.lathe([(0, -.03), (.03, 0), (0, .03)], 'gilt', tuple(c+up*.48), 8)
 if __name__ == '__main__':
     OUTD.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUTD.glob('st_*.tmesh')]
-    structure(); DR = doors(); CL = stairs(); CH['shell'] = shell(); tot = 0; names = []
+    structure(); DR = doors(); CL = stairs(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
     rng = np.random.default_rng(1912); ph = rng.uniform(0, 6.28, (6, 2)); fr = rng.uniform(.5, 5, (6, 2))
     jag = lambda P: P[:, 0]-XB+sum(.55/(1+i*.6)*np.sin(fr[i, 0]*P[:, 1]+ph[i, 0])*np.cos(fr[i, 1]*P[:, 2]+ph[i, 1]) for i in range(6))
     for k, m in sorted(CH.items()):
@@ -456,7 +456,7 @@ if __name__ == '__main__':
         for part, sgn in (('bow', 1), ('stern', -1)):
             if (sgn > 0 and X.max() < XB-2) or (sgn < 0 and X.min() > XB+2): continue
             c = m if (X.min() > XB+2 or X.max() < XB-2) else m.clip(lambda P: sgn*jag(P))
-            if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh', nanite=not k.endswith('_ramp'), nocoll=k.endswith('_tread')); names.append(n)
+            if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh', nanite=not k.endswith('_ramp'), nocoll=k.endswith(('_tread', '_pipe'))); names.append(n)
     rooms = [dict(id=r['id'], h=round(r.get('ht', 0), 3), out=r['type'] in OUT or r['type'] == 'promenade2', open=bool(r.get('open')), sty=r['s']['k'], wall=r['s']['w']) for r in R]
     (ROOT/'build/struct.json').write_text(json.dumps(dict(meshes=names, doors=DR, ladders=CL, rooms=rooms, xb=XB)))
     print(len(names), 'meshes', tot, 'triangles', len(PORTS), 'ports', len(DR), 'doors', len(CL), 'ladders', sorted({x for m in CH.values() for x in m.mats}))

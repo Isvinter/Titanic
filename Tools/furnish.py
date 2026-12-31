@@ -327,7 +327,7 @@ def furnish(s):
     elif t == 'electric_engine_room': [s.at('dynamo', s.cx+dx, y, 0) for dx in (-5, 2.2) for y in (-2.9, 2.9)]; w('switchboard', 'FA', 'mid'); [w('pump', k) for k in 'PS']; w('evaporator', 'PS', 'any'); w('evaporator', 'SP', 'any'); [s.hang('gauges', k, 1.1, 'any') for k in 'AF']; w('workbench', 'AFPS', 'any') and s.on('oilcan', .1, -.3); loose(s, 'oilcan', 2)
     elif t == 'shaft_tunnel': [put('shaft', s.x0+5+10*i, y, s.z(s.cx)) for i in range(max(1, int(s.L/10))) for y in ((-5.2, 0, 5.2) if s.W > 13 else (0,))]
     elif t == 'steering_gear': s.at('steering_engine', -129.1, 0, 180, force=True); [w('workbench', k, 'any') and s.on('oilcan', .1, -.3) for k in 'FP']; w('evaporator', 'S', 'any'); w('shelf', 'PSF', 'any'); s.hang('gauges', 'F', 1.1, 'any'); [loose(s, n, k) for n, k in (('barrel', 3), ('rope_coil', 4), ('oilcan', 3), ('lantern', 2), ('bucket', 1))]
-    elif t in ('scotland_road', 'corr'): (s.L > 6 and s.r['sty'] == 's') and [put('pipes', x, (s.y0+.2 if t == 'corr' else s.y1-.5), s.z(x)+h-.32) for x in np.arange(s.x0+1.6, s.x1-1.5, 3.0)]; passage(s)
+    elif t in ('scotland_road', 'corr'): passage(s)
     elif t == 'private_promenade': [w('kentia', k, 'any') for k in 'AF']; seating(s, 'wicker', 'table_wicker', 3.6, 3, None, ('tea_tray', 'flowers', 'cooler')); w('chaise', 'PS', 'any')
     elif t == 'promenade2' and s.W > 3: [w('bench', k, 'mid') for k in 'PSPS']
     elif t == 'deck' and s.r['deck'] == 'A' and s.L > 8: [s.at('deckchair', x, y, 270 if s.cy > 0 else 90, jitter=3) for x in np.arange(s.x0+.6, s.x1-.5, .85) for y in ((s.y0+1.1) if s.cy > 0 else (s.y1-1.1),) if abs(s.cy) > 5 and int(x*1.2) % 5]
