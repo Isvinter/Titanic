@@ -7,7 +7,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent)); import gen_ship as G
 ROOT, FT, H = G.ROOT, .3048, 99
 ORDER = ['TT', 'O', 'G', 'F', 'E', 'D', 'C', 'B', 'A', 'BOAT']
 SOLID = {'casing', 'roof', 'hatch', 'machinery_void'}
-SMALL = {'cab1', 'cab2', 'cab3', 'suite', 'crew', 'bath', 'lav', 'store', 'office', 'cold_store', 'officer', 'berths'}
+SMALL = {'cab1', 'cab2', 'cab3', 'suite', 'crew', 'bath', 'lav', 'store', 'office', 'cold_store', 'officer', 'berths', 'engineer', 'hospital', 'linen', 'chart_room', 'navigating_room'}
 def L(d, *r, n=9): return dict(d=d, r=r, n=n)                     # strip filled with rooms of type d, except the listed ones
 DECKS = {k: [] for k in ORDER}
 def S(deck, x0, x1, *strips): DECKS[deck].append((x0, x1, strips))
@@ -16,7 +16,7 @@ def sym(o, c, mid, od, mt, ot2=None):                             # outer strips
     return [(-H, -o, od), (-o, -c, 'corr'), *mid, (c, o, 'corr'), (c + o - c, H, ot2 or od)]
 # ---- boat deck
 dk = lambda h, *m: [(-H, -h, 'deck'), *m, (h, H, 'deck')]
-full('BOAT', 185, 200, 'bridge'); S('BOAT', 200, 221, *dk(15, (-15, 15, 'wheelhouse')))
+full('BOAT', 185, 200, 'bridge'); S('BOAT', 200, 221, *dk(15, (-15, 15, L(None, (200, 211, 'wheelhouse'))), *[(a, b, L(None, (211, 221, t))) for a, b, t in ((-15, -5, 'chart_room'), (-5, 5, 'navigating_room'), (5, 15, 'officer'))]))
 S('BOAT', 221, 307, *dk(22, (-22, -13, L('officer', (290, 307, 'marconi'))), (-13, -10, 'corr'), (-10, 10, L('office', (221, 268, 'casing'), (283, 296, 'officers_smoke'), n=15)), (10, 13, 'corr'), (13, 22, L('officer', (221, 246, 'captain')))))
 S('BOAT', 307, 340, *dk(28, (-28, 28, 'grand_stair'))); S('BOAT', 340, 387, *dk(28, (-28, -10, 'deck'), (-10, 10, 'casing'), (10, 28, 'gymnasium')))
 S('BOAT', 387, 475, *dk(28, (-28, 28, 'roof'))); S('BOAT', 475, 505, *dk(10, (-10, 10, 'casing'))); full('BOAT', 505, 517, 'deck'); S('BOAT', 517, 566, *dk(23, (-23, 23, 'roof')))
@@ -76,8 +76,8 @@ aft('E', 665, 703, L('lav', n=12), 'cab3', 'cab2'); aft('E', 703, 757, L('lav', 
 # ---- F
 full('F', 0, 46, 'store'); full('F', 46, 78, 'crew_dorm'); spiral('F'); full('F', 91, 115, 'hall3')
 fw = lambda a, b, core: S('F', a, b, (-H, -12, L('cab3')), (-12, -8, 'corr'), (-8, 8, core), (8, 12, 'corr'), (12, H, L('cab3')))
-fw(115, 142, 'hatch'); S('F', 142, 154, (-H, -12, L('cab3', n=12)), (-12, -8, 'corr'), (-8, 8, L('cab3', n=12)), (8, 12, 'corr'), (12, H, L('cab3', n=12))); full('F', 154, 175, 'hall3')
-S('F', 175, 193, (-H, -15, L('cab3', n=10)), (-15, -10, 'corr'), (-10, 10, 'squash_gallery'), (10, 15, 'corr'), (15, H, L('cab3', n=10)))
+fw(115, 142, 'hatch'); S('F', 142, 154, (-H, -13.5, L('cab3', n=12)), (-13.5, -9, 'corr'), (-9, 9, L('cab3', n=12)), (9, 13.5, 'corr'), (13.5, H, L('cab3', n=12))); S('F', 154, 175, (-H, -10, 'hall3'), (-10, 10, L(None, (154, 163, 'squash_gallery'))), (10, H, 'hall3'))   # the racquet court on G deck is two decks high, seen from the gallery
+S('F', 175, 193, (-H, -15, L('cab3', n=10)), (-15, -10, 'corr'), (10, 15, 'corr'), (15, H, L('cab3', n=10)))
 fm = lambda a, b, p, s, core='casing': S('F', a, b, (-H, -20, p), (-20, -16, 'corr'), (-16, 16, core), (16, 20, 'corr'), (20, H, s))
 fm(193, 247, L('cab3'), L('cab3')); fm(247, 304, L('linen', n=28), 'swimming_bath'); fm(304, 320, 'linen', 'turkish_shampoo', 'hall_baths'); fm(320, 361, L('crew', n=20), L('turkish_bath', (320, 345, 'turkish_cooling')))
 full('F', 361, 418, 'dining3'); full('F', 418, 478, 'dining3'); full('F', 478, 514, 'galley3')
@@ -86,7 +86,7 @@ full('F', 640, 665, 'hall2'); aft('F', 665, 703, L('lav', n=12), 'cab2', 'cab2')
 aft('F', 757, 785, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('F', 785, 814, 'hall3'); S('F', 814, 835, (-H, -3, L('cab3', n=7)), (-3, 3, 'corr'), (3, H, L('cab3', n=7))); full('F', 835, 848, 'store')
 # ---- G
 full('G', 0, 46, 'store'); full('G', 46, 78, 'crew_dorm'); spiral('G'); full('G', 91, 142, 'berths3')
-S('G', 142, 156, (-H, H, 'baggage')); S('G', 156, 193, (-H, -10, 'berths3'), (-10, 10, 'squash_court'), (10, H, 'post_office'))
+S('G', 142, 156, (-H, H, 'baggage')); S('G', 156, 193, (-H, -10, 'berths3'), (-10, 10, L('store', (163, 193, 'squash_court'))), (10, H, 'post_office'))
 S('G', 514, 583, (-H, -24, 'engine_stores'), (-24, 24, 'machinery_void'), (24, H, 'workshop')); S('G', 583, 640, (-H, -24, 'engine_stores'), (-24, 24, 'machinery_void'), (24, H, 'engine_stores'))
 full('G', 640, 665, 'hall2'); aft('G', 665, 703, L('cold_store', n=13), 'cold_store', 'cold_store'); aft('G', 703, 757, L('lav', (711, 737, 'hall2'), (737, 749, 'hatch'), (749, 757, 'store')), 'cab2', 'cab2'); aft('G', 757, 785, L('store', (762, 772, 'hatch')), 'cab3', 'cab3'); full('G', 785, 814, 'hall3')
 S('G', 814, 830, (-H, -2, L('cab3', n=8)), (-2, 2, 'corr'), (2, H, L('cab3', n=8)))
@@ -146,6 +146,7 @@ def build():
                         if t: items.append((a, b, t))
                         cur = max(cur, b)
                 for a, b, t in items:
+                    if t is None: continue                        # open to the room below
                     zm = zfloor(d)+G.sheer((425-(a+b)/2)*FT)+1.0; hw = min(half(a, zm), half(b, zm)) if d not in ('BOAT', 'A') else 46.25
                     hw = max(hw, max(half(a, zm), half(b, zm))*.5)
                     p, q = max(y0, -hw), min(y1, hw)
@@ -181,13 +182,14 @@ def doors(rooms):
             done.add(key); small = a['type'] in SMALL or b['type'] in SMALL; n = 1 if small or hi-lo < 24 else 2
             for k in range(n):
                 c = lo+(hi-lo)*(k+.5)/n if not bk else 0 if bk == 'E' and d == 'TT' else min(max(8, lo+1.6), hi-1.6)
-                w = 2.4 if small else 3.2 if hi-lo < 8 else 5.0; same = a['type'] == b['type'] and not small and not bk or {a['type'], b['type']} <= {'corr', 'scotland_road'} and not bk
+                w = 2.4 if small else 3.2 if hi-lo < 8 or bk else 5.0; same = a['type'] == b['type'] and not small and not bk or {a['type'], b['type']} <= {'corr', 'scotland_road'} and not bk
                 out.append(dict(a=a['id'], b=b['id'], deck=d, axis=ax, x=at if ax == 'x' else c, y=c if ax == 'x' else at, w=round(min(w, hi-lo-.4) if not same else hi-lo-.4, 2), kind='wtd' if bk else 'open' if same else 'door', bulkhead=bk))
                 if bk or same: break
         for r in rs:
             if r['type'] in SMALL:
                 c = [n for n in adj[r['id']] if n[0]['type'] not in SMALL and n[0]['type'] != 'private_promenade'] or adj[r['id']]
-                if c: add(r, *min(c, key=lambda n: (rank(n[0]['type']), bulk_at(n[2], d) is not None and n[1] == 'x', -(n[4]-n[3]))))
+                if r['type'] == 'chart_room': [add(r, *n) for n in c if n[0]['type'] == 'corr']
+                if c: add(r, *min(c, key=lambda n: (-1 if n[0]['type'] == 'wheelhouse' and r['type'].endswith('_room') else rank(n[0]['type']), bulk_at(n[2], d) is not None and n[1] == 'x', -(n[4]-n[3]))))
             else:
                 for n in adj[r['id']]:
                     if n[0]['type'] not in SMALL: add(r, *n)
@@ -256,7 +258,7 @@ def simnode(r, names):
     if best is None and d == 'G': best = next((n for n, a, b in names if n.endswith('_L') and a <= x <= b), None)
     return best
 if __name__ == '__main__':
-    R = build(); D = doors(R); T, bad = stairs(R); err = list(bad); area = 0
+    R = build(); D = doors(R); g_, c_ = (next(r for r in R if r['type'] == t) for t in ('squash_gallery', 'squash_court')); D.append(dict(a=g_['id'], b=c_['id'], deck='F', axis='x', x=163, y=0, w=19., kind='open', bulkhead=None)); T, bad = stairs(R); err = list(bad); area = 0
     for i, a in enumerate(R):
         for b in R[i+1:]:
             if a['deck'] == b['deck'] and min(a['x1'], b['x1'])-max(a['x0'], b['x0']) > .1 and min(a['y1'], b['y1'])-max(a['y0'], b['y0']) > .1: err.append(f"overlap {a['deck']} {a['type']}/{b['type']} at {a['x0']:.0f}")

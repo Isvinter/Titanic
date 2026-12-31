@@ -15,7 +15,7 @@ Tools/play.sh -free                 # nur umsehen, ohne Aufgabe; Beginn eine Min
 Tools/play.sh -t=100 -at=E:scotland_road   # Minute 100 nach dem Aufprall, bestimmter Raum
 Tools/play.sh -free -lead=28        # Ruder 28 statt 25 s vor dem Berg; -turn=0 hält Kurs
 ```
-WASD gehen, Umschalt laufen, E benutzen, F Lampe, Leertaste springen und auftauchen, Strg ducken, T Zeit raffen.
+WASD gehen, Umschalt laufen, E benutzen (die Anzeige sagt, was E gerade bewirkt), F Lampe, Leertaste springen und auftauchen, Strg ducken, T Zeit raffen.
 
 ## Rollen
 `Data/runs.json` beschreibt zehn Rollen mit Startraum, Startzeit und Zielen (Heizer, Auswanderer, Steward, Postbeamter, Reisende der ersten Klasse, Funker, Ingenieur, blinder Passagier, Bäcker, Wachoffizier). Neue Rollen brauchen nur einen Eintrag dort. Vier sind von Anfang an offen, die übrigen nach ein bis drei geretteten Nächten.
@@ -28,6 +28,7 @@ Tools/explore.sh                                           # läuft das ganze Sc
 Tools/look.sh 1 cab1@C#5 lounge smoking_room               # Bilder von Räumen (Minute, Raum@Deck#Nummer) nach build/look1.jpg, look2.jpg
 python3 Tools/gallery.py bell camel steering_engine        # Kontaktabzug einzelner Gegenstände nach build/gallery/sheet.jpg
 python3 Tools/empty.py                                     # Räume mit wenig Einrichtung
+python3 Tools/cells.py 91                                  # begehbare Zellen um einen Raum, nach explore.sh
 Tools/shots.sh build/none.txt -runtest                     # Ziellogik aller Rollen, per Teleport
 Tools/shots.sh build/none.txt -waterdump=$PWD/build/water.txt && python3 Tools/routes.py build/water.txt   # sind die Ziele zu Fuß rechtzeitig erreichbar?
 ```

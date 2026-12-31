@@ -76,6 +76,7 @@ public:
 	FTransform SeaDrift = FTransform::Identity;
 	/** Difference of the water levels on both sides of a door above its sill, metres. */
 	double DoorHead(int32 Door) const;
+	double EngineRpm() const;                                   // reciprocating engines, ahead positive
 	TArray<FShipRoom> Rooms; TArray<FShipDoor> Doors; TArray<FShipLadder> Ladders;
 	TSharedPtr<class FJsonObject> Level;
 	bool bReady = false;

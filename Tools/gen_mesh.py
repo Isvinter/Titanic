@@ -21,9 +21,9 @@ def st(w, dado, f, c, k): return dict(w=w, d=dado, f=f, c=c, k=k)
 S1 = st('panel_white', 'panel_white', 'carpet_red', 'ceil_white', 'p'); S2 = st('panel_white', 'oak', 'lino_red', 'ceil_white', 'n'); S3 = st('steel_white', 'pine', 'floor_pine', 'steel_white', 's'); SC = st('steel_white', 'steel_white', 'floor_pine', 'steel_white', 's')
 SW = st('steel_grey', 'steel_grey', 'floor_steel', 'steel_grey', 's'); SG = st('tile_white', 'tile_white', 'tile_red', 'steel_white', 's'); SO = st('steel_white', 'steel_white', 'deck', 'steel_white', 'o'); OAK = st('oak', 'oak', 'lino_tile', 'ceil_white', 'p'); MAH = st('mahogany', 'mahogany', 'lino_tile', 'ceil_white', 'p')
 STY = dict(cab1=S1, suite=st('panel_white', 'oak', 'carpet_green', 'ceil_white', 'p'), cab2=S2, cab3=S3, corr=None, scotland_road=SC, lav=SG, bath=st('panel_white', 'tile_white', 'lino_tile', 'ceil_white', 'n'), crew=SC, crew_dorm=SC, crew_mess=SC, crew_galley=SG, engineer=S2, engineers_mess=S2,
-    grand_stair=OAK, aft_grand_stair=OAK, hall2=st('oak', 'oak', 'lino_red', 'ceil_white', 'p'), hall3=S3, spiral_hall=SC, hall_baths=S2, lounge=st('oak', 'oak', 'carpet_green', 'ceil_white', 'p'), reading_room=st('panel_white', 'panel_white', 'carpet_red', 'ceil_white', 'p'), smoking_room=st('mahogany', 'mahogany', 'lino_red', 'ceil_white', 'p'), verandah=st('panel_white', 'trellis', 'tile_checker', 'ceil_white', 'n'),
-    reception=st('panel_white', 'panel_white', 'carpet_red', 'ceil_white', 'p'), dining1=st('panel_white', 'panel_white', 'lino_tile', 'ceil_white', 'p'), restaurant=st('walnut', 'walnut', 'carpet_red', 'ceil_white', 'p'), restaurant_reception=S1, cafe_parisien=st('trellis', 'trellis', 'tile_checker', 'ceil_white', 'n'), dining2=st('oak', 'oak', 'lino_red', 'ceil_white', 'p'), library2=MAH, smoke2=st('oak', 'oak', 'lino_red', 'ceil_white', 'p'),
-    dining3=st('steel_white', 'steel_white', 'lino_red', 'steel_white', 's'), general3=S3, smoke3=st('oak', 'oak', 'floor_pine', 'steel_white', 's'), open_space3=S3, berths3=S3, purser=S2, enquiry=S2, cloakroom=S2, maids_saloon=S2, surgery=SG, hospital=st('panel_white', 'panel_white', 'lino_red', 'ceil_white', 'n'), gymnasium=st('oak', 'panel_white', 'lino_tile', 'ceil_white', 'p'), officers_smoke=S2, officer=S2, captain=st('panel_white', 'oak', 'carpet_blue', 'ceil_white', 'p'), marconi=S2, office=S2, wheelhouse=st('oak', 'oak', 'floor_pine', 'ceil_white', 'n'),
+    grand_stair=st('oak', 'oak', 'lino_tile', 'ceil_orn', 'p'), aft_grand_stair=st('oak', 'oak', 'lino_tile', 'ceil_orn', 'p'), hall2=st('oak', 'oak', 'lino_hall2', 'ceil_white', 'p'), hall3=S3, spiral_hall=SC, hall_baths=S2, lounge=st('oak', 'oak', 'axm_green', 'ceil_orn', 'p'), reading_room=st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), smoking_room=st('mahogany', 'mahogany', 'lino_smoke', 'strapwork', 'p'), verandah=st('panel_white', 'trellis', 'tile_checker', 'ceil_white', 'n'),
+    reception=st('panel_white', 'panel_white', 'axm_red', 'strapwork', 'p'), dining1=st('panel_white', 'panel_white', 'lino_tile', 'strapwork', 'p'), restaurant=st('walnut', 'walnut', 'axm_rose', 'ceil_orn', 'p'), restaurant_reception=S1, cafe_parisien=st('trellis', 'trellis', 'tile_checker', 'ceil_white', 'n'), dining2=st('oak', 'oak', 'lino_dining2', 'ceil_white', 'p'), library2=st('mahogany', 'mahogany', 'axm_green', 'ceil_white', 'p'), smoke2=st('oak', 'oak', 'lino_smoke', 'ceil_white', 'p'),
+    dining3=st('steel_white', 'steel_white', 'lino_red', 'steel_white', 's'), general3=S3, smoke3=st('oak', 'oak', 'floor_pine', 'steel_white', 's'), open_space3=S3, berths3=S3, purser=S2, enquiry=S2, cloakroom=S2, maids_saloon=S2, surgery=SG, hospital=st('panel_white', 'panel_white', 'lino_red', 'ceil_white', 'n'), chart_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), navigating_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), gymnasium=st('oak', 'panel_white', 'lino_tile', 'ceil_white', 'p'), officers_smoke=S2, officer=S2, captain=st('panel_white', 'oak', 'carpet_blue', 'ceil_white', 'p'), marconi=S2, office=S2, wheelhouse=st('panel_white', 'oak', 'floor_pine', 'ceil_white', 'n'),
     pantry=SG, pantry2=SG, galley=SG, galley3=SG, swimming_bath=st('tile_white', 'tile_blue', 'tile_checker', 'steel_white', 's'), turkish_bath=st('tile_turk', 'tile_turk', 'tile_turk', 'ceil_white', 'n'), turkish_cooling=st('tile_turk', 'tile_blue', 'tile_turk', 'gilt', 'p'), turkish_shampoo=SG, squash_court=st('panel_white', 'panel_white', 'pine', 'steel_white', 'n'), squash_gallery=S2, linen=S2, store=SC, mail_room=SC, post_office=S2, baggage=SC, cargo=st('steel_grey', 'steel_grey', 'pine', 'steel_grey', 's'), cold_store=st('panel_white', 'panel_white', 'floor_steel', 'panel_white', 'n'), cold_cargo=SC,
     windlass=SC, steering_gear=SW, engine_stores=SW, workshop=SW, firemens_tunnel=SW, shaft_tunnel=SW, reciprocating_engine_room=SW, turbine_room=SW, electric_engine_room=SW, machinery_void=SW, private_promenade=st('steel_white', 'trellis', 'deck', 'ceil_white', 'n'), promenade2=SO, deck=SO, well_deck=SO, bridge=st('steel_white', 'oak', 'deck', 'ceil_white', 'o'))
 for i in range(1, 7): STY[f'boiler_room_{i}'] = st('steel_dark', 'steel_dark', 'floor_steel', 'steel_dark', 's')
@@ -31,7 +31,10 @@ CORR = dict(BOAT=S2, A=S1, B=S1, C=S1, D=S1, E=S2, F=S3, G=S3)
 OUT = {'deck', 'well_deck', 'bridge'}; SOLID = {'casing', 'roof', 'hatch'}; VOID = {'machinery_void'}
 T = .04; CEIL = .28                                                     # half wall thickness, deck depth above the ceiling lining
 R = D['rooms']; BY = collections.defaultdict(list)
-for r in R: BY[r['deck']].append(r); r['s'] = STY.get(r['type']) or CORR.get(r['deck'], SC)
+# first-class rooms differ: painted panels or papered walls; the B-deck suites in silk, oak or white and gold
+CAB1 = [S1, S1, S1]+[st(f'paper_{n}', 'panel_white', f, 'ceil_white', 'p') for n, f in (('rose', 'axm_rose'), ('green', 'carpet_green'), ('blue', 'carpet_blue'), ('gold', 'axm_red'))]
+SUITE = [st('damask_red', 'mahogany', 'axm_red', 'ceil_orn', 'p'), st('damask_green', 'oak', 'axm_green', 'strapwork', 'p'), st('damask_gold', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('oak', 'oak', 'axm_green', 'strapwork', 'p'), st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('paper_blue', 'panel_white', 'carpet_blue', 'ceil_white', 'p'), st('walnut', 'walnut', 'axm_red', 'ceil_white', 'p')]
+for r in R: BY[r['deck']].append(r); r['s'] = CAB1[r['id']*5 % len(CAB1)] if r['type'] == 'cab1' else SUITE[r['id']*3 % len(SUITE)] if r['type'] == 'suite' else STY.get(r['type']) or CORR.get(r['deck'], SC)
 def zone(d, x):                                                        # 3rd-class corridors at the ends use the plain style
     return None
 for r in R:
@@ -44,7 +47,7 @@ def inter(a, b): x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[
 HOUSE = dict(roof=1.0, casing=2.62)
 def is_void(s, tall_to): return s['type'] in VOID or (s['type'] == 'casing' and tall_to is not None and IDX[s['deck']] < tall_to)
 def column(r):                                                         # -> [(rect, deck above or None)], next covering deck
-    pend, out, first = [rect(r)], [], None; tall = IDX[r['ceil']] if (r['type'] in VOID or r['type'].endswith(('engine_room', 'turbine_room'))) and r['ceil'] else None
+    pend, out, first = [rect(r)], [], None; tall = IDX[r['ceil']] if (r['type'] in VOID or r['type'].endswith(('engine_room', 'turbine_room', 'squash_court'))) and r['ceil'] else None
     for e in ORDER[IDX[r['deck']]+1:]:
         touched = False
         for s in BY[e]:
@@ -66,6 +69,13 @@ CUT = collections.defaultdict(list)                                     # deck -
 for s in D['stairs']:
     if s['kind'] == 'lift' or s['kind'].startswith('edge'): continue
     for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]+1]: CUT[d].append((s['x0']-front(s), s['y0'], s['x1'], s['y1']))
+DOMES = dict(dome=('BOAT', 31.0, 0., 9.0, 8.0, 1.9, 2.62), dome_aft=('A', -39.6, 0., 6.2, 6.5, 1.5, None))     # deck of the room below, centre x y, length, width, height, roof above that deck (None: 1 m house on the deck above)
+def vault(m, q, zfun, mat, up, d, inset=0., lo='x'):                    # slab with the round openings of the stair domes left out
+    H = [v for v in DOMES.values() if lo == v[0] and q[0] < v[1] < q[2] and q[1] < v[2] < q[3]]
+    if not H: slab(m, q, zfun, mat, up, d, inset); return
+    _, x, y, l, w = H[0][:5]; B = (x-l/2-.1, y-w/2-.1, x+l/2+.1, y+w/2+.1); [slab(m, p, zfun, mat, up, d, inset) for p in rect_minus(q, [B])]
+    a = np.linspace(0, 2*np.pi, 65); sq = lambda t: np.sign(t)*abs(t)**.55; u, v = sq(np.cos(a)), sq(np.sin(a)); k = 1/np.maximum(abs(u), abs(v)); P = lambda X, Y: np.stack([X, Y, zfun(X)], 1); I, O = P(x+l/2*u, y+w/2*v), P(x+(l/2+.1)*u*k, y+(w/2+.1)*v*k); Q = np.stack([I[:-1], O[:-1], O[1:], I[1:]], 1); m.quads(Q if up else Q[:, ::-1], mat)
+WHWIN = (-3.75, -.95, 0., .95, 3.75)                                      # windows in the front of the wheelhouse
 CH = {}
 def ch(r_or_x, deck, extra=''):
     x = r_or_x; k = f"{deck}_{int((x+140)//24):02d}{extra}"; return CH.setdefault(k, Mesh())
@@ -112,7 +122,7 @@ def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels,
     s = r['s']; k = s['k']; at = at+n*T; L = b-a
     if L < .12: return
     z = lambda u: float(zb(u) if ax == 'y' else zb(at))
-    trim = 'trim_white' if s['w'].startswith(('panel', 'steel', 'tile')) else s['w']
+    trim = 'trim_white' if s['w'].startswith(('panel', 'steel', 'tile')) or (s['w'].startswith(('paper', 'damask')) and s['d'] == 'panel_white') else s['d'] if s['w'].startswith('damask') else s['w']
     if k in 'pn':
         strip(m, ax, at, n, a, b, zb, .14, .018, trim); strip(m, ax, at, n, a, b, lambda x: zb(x)+.92, .06, .025, trim); strip(m, ax, at, n, a, b, lambda x: zb(x)+ht-.12, .12, .05, trim)
     if k == 'p' and L > .5:
@@ -182,7 +192,7 @@ def structure():
             if d in ('BOAT',) or t == 'hatch':
                 h = HOUSE.get(t, .9); top = column(r)[2] if t == 'hatch' else None
                 if t == 'hatch' and top and d != 'C': continue
-                slab(m, rect(r), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d)
+                vault(m, rect(r), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d, lo='A' if t == 'roof' else 'x')
             continue
         cover, bare, first = column(r); outdoor = t in OUT
         # floor and ceiling
@@ -192,10 +202,10 @@ def structure():
         for q, e in cover:
             hh = float(zf(e, cx)-zf(d, cx))-CEIL
             hsm = min(hsm, hh)
-            for p in rect_minus(q, CUT[e] if IDX[e] == IDX[d]+1 or t in VOID or r['ceil'] == e else []): slab(m, p, lambda x: zf(e, x)-CEIL, s['c'], False, d, .1)
+            for p in rect_minus(q, CUT[e] if IDX[e] == IDX[d]+1 or t in VOID or r['ceil'] == e else []): vault(m, p, lambda x: zf(e, x)-CEIL, s['c'], False, d, .1, d if e == 'BOAT' else 'x')
         house = 2.42 if d == 'BOAT' else float(ZD[ORDER[min(IDX[d]+1, 9)]]-ZD[d])-CEIL
         if not outdoor:
-            for q in bare: slab(m, q, lambda x: fl(x)+house, s['c'], False, d, .1); slab(m, q, lambda x: fl(x)+house+.2, 'roof', True, d)
+            for q in bare: vault(m, q, lambda x: fl(x)+house, s['c'], False, d, .1, d); vault(m, q, lambda x: fl(x)+house+.2, 'roof', True, d, 0., d)
         ht = hsm if hsm < 90 else house; top = ht+.05
         if t in VOID or t.endswith(('engine_room', 'turbine_room')): top = ht = float(ZD[first]-ZD[d]) if first else ht
         r['ht'] = ht; ar = lambda Q: sum((q[2]-q[0])*(min(q[3], 14)-max(q[1], -14)) for q in Q); r['open'] = ar(bare) > ar([q for q, _ in cover])
@@ -208,8 +218,8 @@ def structure():
                     if b-a > .3: m.box((x-.006, a, z-.16), (x+.006, b, z), s['c'], '+z'); m.box((x-.045, a, z-.17), (x+.045, b, z-.158), s['c'])
         if s['k'] == 'p' and t not in ('corr',) and (r['x1']-r['x0']) > 5 and ht < 5:
             for x in np.linspace(r['x0'], r['x1'], round((r['x1']-r['x0'])/2.6)+1)[1:-1]:
-                z = float(fl(x))+ht
-                for p in rect_minus((x-.1, max(r['y0'], -float(bw(d, x))+.25), x+.1, min(r['y1'], float(bw(d, x))-.25)), CUT[ORDER[min(9, IDX[d]+1)]]):
+                z = float(fl(x))+ht; V = [(v[1]-v[3]/2-.1, v[2]-v[4]/2-.1, v[1]+v[3]/2+.1, v[2]+v[4]/2+.1) for v in DOMES.values() if v[0] == d]
+                for p in rect_minus((x-.1, max(r['y0'], -float(bw(d, x))+.25), x+.1, min(r['y1'], float(bw(d, x))-.25)), CUT[ORDER[min(9, IDX[d]+1)]]+V):
                     if p[2]-p[0] > .19: m.box((p[0], p[1], z-.12), (p[2], p[3], z), s['c'], '+z')
         # walls
         for side in ('x0', 'x1', 'y0', 'y1'):
@@ -249,10 +259,13 @@ def structure():
                     if q is None: wallq(m, ax, at, -n, a, b, *((float(fl(at))-CEIL-.05, float(fl(at))+.02) if ax == 'x' else (lambda x: fl(x)-CEIL-.05, lambda x: fl(x)+.02)), 'steel_white', .02)
                     continue
                 if q is not None and q['type'] in VOID and t in VOID: continue
-                H = top
+                if t == 'squash_gallery' and side == 'x0': rail(m, [(at+.08, a, float(fl(at))), (at+.08, b, float(fl(at)))]); continue      # looks down into the court
+                H = top if (t, side) != ('squash_court', 'x1') else float(zf('F', at)-zf('G', at))
                 if outdoor: H = min(top, HOUSE.get(q['type'], .9 if q['type'] == 'hatch' else 2.62)) if d == 'BOAT' or q['type'] == 'hatch' else top
+                if t == 'bridge': H = 2.75                               # up to the roof of the bridge
                 mats = s['w'] if not outdoor else ('coaming' if q['type'] == 'hatch' else 'steel_white')
                 ops = [(e['y' if ax == 'x' else 'x']-e['w']/2, e['y' if ax == 'x' else 'x']+e['w']/2, 99 if e['kind'] == 'open' else dh(e), e) for e in DOORS[r['id']] if e['axis'] == ax and abs((e['x'] if ax == 'x' else e['y'])-at) < .03 and q is not None and q['id'] in (e['a'], e['b'])]
+                if q is not None and {t, q['type']} == {'wheelhouse', 'bridge'}: ops += [(y-.42, y+.42, -1, None) for y in WHWIN]
                 ops = sorted(((max(o[0], a), min(o[1], b), o[2], o[3]) for o in ops if min(o[1], b)-max(o[0], a) > .05), key=lambda o: o[0]); cur = a
                 full = any(o[2] > 90 and o[1]-o[0] > (b-a)-.3 for o in ops)
                 if full: continue
@@ -281,6 +294,8 @@ def structure():
                         for i in range(k):
                             u = cur+(i+.5)*(o[0]-cur)/k; z0 = float(zb(u))+1.0; c = at+n*T
                             for dz0, dz1, du, th, mt in ((0, 1.0, .42, .03, 'teak'), (.06, .94, .36, .034, 'port_out')): vbox(m, ax, c, n, u, 2*du, z0+dz0, z0+dz1, th, mt)
+                    if o[2] < 90 and o[1]-o[0] > .1 and not outdoor and s['k'] in 'pn': strip(m, ax, at+n*T, n, o[0], o[1], lambda x: zb(x)+min(H, ht)-.12, .12, .05, 'trim_white' if s['w'].startswith(('panel', 'steel', 'tile')) or (s['w'].startswith(('paper', 'damask')) and s['d'] == 'panel_white') else s['d'] if s['w'].startswith('damask') else s['w'])   # cornice runs on over doors
+                    if o[2] == -1: face(o[0], o[1], 0, 1.0); face(o[0], o[1], 1.95, H)      # window between wheelhouse and bridge
                     if o[3] is not None and o[2] < 90: face(o[0], o[1], o[2], H)
                     cur = max(cur, o[1])
                 if q is None and not outdoor:                          # outer skin of a deckhouse without a deck beside it

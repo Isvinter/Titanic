@@ -128,6 +128,12 @@ void UShipSim::UpdateFlow(double Dt)
 	FlowDebt += Dt; if (FlowDebt > 20) { Flow.settle(Sim); FlowDebt = 0; }
 	while (FlowDebt >= .2) { const double D = FMath::Min(1., FlowDebt); Flow.step(Sim, D); FlowDebt -= D; }
 }
+double UShipSim::EngineRpm() const
+{
+	// Full ahead, stopped by the bridge's order, a short spell astern, half ahead for some minutes, then stopped for good. The exact orders are disputed.
+	if (!bHit) return 75; static const double K[][2] = { { -22, 75 }, { -6, 20 }, { 2, 0 }, { 12, -35 }, { 38, -35 }, { 52, 0 }, { 150, 0 }, { 170, 32 }, { 560, 32 }, { 585, 0 } }; constexpr int32 N = UE_ARRAY_COUNT(K); if (Time <= K[0][0]) return K[0][1];
+	for (int32 i = 1; i < N; ++i) if (Time < K[i][0]) return FMath::Lerp(K[i - 1][1], K[i][1], (Time - K[i - 1][0]) / (K[i][0] - K[i - 1][0])); return 0;
+}
 double UShipSim::DoorHead(int32 I) const
 {
 	const FShipDoor& D = Doors[I]; const double Sill = Height(D.Pos); auto L = [&](int32 R) { return FMath::Max(Sill, Rooms[R].Node == -1 ? 0. : Rooms[R].Level); }; return FMath::Abs(L(D.A) - L(D.B));

@@ -40,7 +40,7 @@ void ATitanicGameMode::RestartPlayer(AController* C)
 }
 void ATitanicGameMode::StartPlay()
 {
-	Super::StartPlay(); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; }
+	Super::StartPlay(); GAreScreenMessagesEnabled = FParse::Param(FCommandLine::Get(), TEXT("messages")); if (FParse::Param(FCommandLine::Get(), TEXT("walktest"))) { WalkClock = 0; return; }
 	if (FParse::Value(FCommandLine::Get(), TEXT("explore="), ExploreFile)) { UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); S->bPaused = true; for (int32 i = 0; i < S->Doors.Num(); ++i) Ship->SetDoor(i, true, true); ExploreWait = 40; return; }
 	Events = GetWorld()->SpawnActor<ATitanicEvents>(); FString F; if (FString W; FParse::Value(FCommandLine::Get(), TEXT("gallery="), W)) Gallery(W);
 	if (FString W; FParse::Value(FCommandLine::Get(), TEXT("waterdump="), W))
@@ -77,7 +77,7 @@ void ATitanicGameMode::Tick(float Dt)
 	if (Cur < 0) { NextShot(); return; }
 	if (Cur < Shots.Num() && Shots[Cur].Name.StartsWith(TEXT("sea_"))) if (APawn* P = UGameplayStatics::GetPlayerPawn(this, 0)) { const UShipSim* Q = GetWorld()->GetSubsystem<UShipSim>(); P->SetActorLocation(Q->SeaOrigin() + Q->SeaFrame().RotateVector(Shots[Cur].P) - Q->Up() * 76); }
 	FrameMs = FMath::Lerp(FrameMs, FApp::GetDeltaTime() * 1000, .1);
-	if (--Wait == 8) { int32 Aw = 0, Mv = 0; if (Ship) Ship->LooseState(Aw, Mv); FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), false, false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f loose=%d moved=%d frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), Aw, Mv, FrameMs); }
+	if (--Wait == 8) { int32 Aw = 0, Mv = 0; if (Ship) Ship->LooseState(Aw, Mv); FScreenshotRequest::RequestScreenshot(OutDir / Shots[Cur].Name + TEXT(".png"), FParse::Param(FCommandLine::Get(), TEXT("hud")), false); const UShipSim* S = GetWorld()->GetSubsystem<UShipSim>(); UE_LOG(LogTitanic, Display, TEXT("TITANIC shot %s t=%.1f trim=%.2f heel=%.2f loose=%d moved=%d frame=%.1f ms"), *Shots[Cur].Name, S->Time / 60, S->TrimDeg(), S->HeelDeg(), Aw, Mv, FrameMs); }
 	else if (Wait <= 0) NextShot();
 }
 

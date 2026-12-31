@@ -116,6 +116,15 @@ bool ATitanicRun::OnUse()
 	if ((S.Do == TEXT("raft") || S.Do == TEXT("leave")) && Events->RaftAt(L)) { End(true, TEXT("Auf dem kieloben treibenden Faltboot"), TEXT("Du stehst bis zum Morgen auf dem glatten Rumpf, im Gleichgewicht mit dreißig anderen.")); return true; }
 	return false;
 }
+FString ATitanicRun::Hint() const
+{
+	if (Phase != EPhase::Live || !Steps.IsValidIndex(At)) return FString(); const FStep& S = Steps[At]; const FVector L = P->GetActorLocation(); double Side, Left;
+	if (S.Do == TEXT("take") || S.Do == TEXT("wake")) for (const FMark& M : Marks) if (!M.bDone && FVector::Dist(M.P + FVector(0, 0, 60), L) < 190) return S.Do == TEXT("take") ? TEXT("E – nehmen") : TEXT("E – wecken");
+	if (S.Do == TEXT("helm") && Sim->Time <= -5 && Standing(TEXT("wheelhouse"), TEXT("BOAT"))) return TEXT("E – hart Steuerbord");
+	if (S.Do == TEXT("boat") || S.Do == TEXT("leave")) if (const int32 No = Ship->BoatAt(L, Side, Left)) return FString::Printf(TEXT("E – in Boot %d steigen"), No);
+	if ((S.Do == TEXT("raft") || S.Do == TEXT("leave")) && Events->RaftAt(L)) return TEXT("E – auf das Faltboot ziehen");
+	return FString();
+}
 void ATitanicRun::Tick(float Dt)
 {
 	Super::Tick(Dt); NoteTime -= Dt; if (bTest) TestTick(Dt);
@@ -158,8 +167,16 @@ void ATitanicHUD::Text(const FString& S, float X, float Y, float Size, const FLi
 }
 void ATitanicHUD::DrawHUD()
 {
-	Super::DrawHUD(); if (!Run) for (TActorIterator<ATitanicRun> I(GetWorld()); I; ++I) Run = *I; if (!Run || Run->Phase == ATitanicRun::EPhase::Idle || !Run->P) return;
-	const float W = Canvas->SizeX, H = Canvas->SizeY, U = H / 1080; const FLinearColor Ivory(.93f, .88f, .74f, .95f), Dim(.8f, .77f, .68f, .7f), Red(.95f, .35f, .25f, .95f); const ATitanicCharacter* P = Run->P;
+	Super::DrawHUD(); if (!Run) for (TActorIterator<ATitanicRun> I(GetWorld()); I; ++I) Run = *I;
+	static const bool bQuiet = FString(FCommandLine::Get()).Contains(TEXT("-shots=")) && !FParse::Param(FCommandLine::Get(), TEXT("hud")) && !FParse::Param(FCommandLine::Get(), TEXT("runtest")); if (bQuiet) return;   // pictures without the display
+	const float W = Canvas->SizeX, H = Canvas->SizeY, U = H / 1080; const bool bRun = Run && Run->Phase != ATitanicRun::EPhase::Idle && Run->P;
+	if (const ATitanicCharacter* C = Cast<ATitanicCharacter>(GetOwningPawn()))
+	{
+		FString S = bRun ? Run->Hint() : FString(); if (S.IsEmpty()) S = C->Hint(); if (!S.IsEmpty()) Text(S, W / 2, H * .60f, 17, FLinearColor(.93f, .88f, .74f, .8f), true);
+		if (!bRun && GetWorld()->GetTimeSeconds() < 25 && !C->bLocked) Text(TEXT("WASD gehen · Umschalt laufen · E benutzen · F Lampe · Leertaste springen/auftauchen · T Zeit raffen"), W / 2, H * .92f, 15, FLinearColor(.8f, .77f, .68f, .7f), true);
+	}
+	if (!bRun) return;
+	 const FLinearColor Ivory(.93f, .88f, .74f, .95f), Dim(.8f, .77f, .68f, .7f), Red(.95f, .35f, .25f, .95f); const ATitanicCharacter* P = Run->P;
 	auto Wrap = [&](const FString& S, int32 N) { TArray<FString> Wd, Ln; S.ParseIntoArray(Wd, TEXT(" ")); FString L; for (const FString& w : Wd) { if (L.Len() + w.Len() > N) { Ln.Add(L); L.Empty(); } L += (L.IsEmpty() ? TEXT("") : TEXT(" ")) + w; } if (!L.IsEmpty()) Ln.Add(L); return Ln; };
 	if (Run->Phase != ATitanicRun::EPhase::Live)
 	{

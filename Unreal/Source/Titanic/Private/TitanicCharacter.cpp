@@ -51,18 +51,32 @@ void ATitanicCharacter::Use() { if (bLocked) { if (OnConfirm) OnConfirm(); retur
 void ATitanicCharacter::Lapse() { if (Sim && !bLocked) Sim->TimeScale = 20; }
 void ATitanicCharacter::LapseOff() { if (Sim) Sim->TimeScale = 1; }
 void ATitanicCharacter::Landed(const FHitResult& H) { Super::Landed(H); if (!bGhost && FVector::DotProduct(GetCharacterMovement()->Velocity, Sim ? Sim->Up() : FVector::UpVector) < -1250) bFell = true; }   // eight metres of free fall
-bool ATitanicCharacter::TryUse()
+FString ATitanicCharacter::Hint() const
 {
-	if (bClimbing) { bClimbing = false; Ladder = -1; GetCharacterMovement()->SetMovementMode(MOVE_Falling); return true; }
-	const FVector P = GetActorLocation(); if (!Sim) return false;
+	if (!Sim || !Sim->bReady || bLocked) return FString();
+	if (bClimbing) return TEXT("W/S – hinauf/hinab   E – loslassen");
+	bool bTop = false; if (LadderAt(bTop) >= 0) return bTop ? TEXT("E – Leiter hinab") : TEXT("E – Leiter hinauf");
+	const int32 D = Ship ? Ship->DoorAt(Cam->GetComponentLocation(), Cam->GetForwardVector()) : -1; if (D < 0) return FString();
+	if (const int32 H = Ship->DoorHeld(D)) return H == 1 ? TEXT("Schott, von der Brücke verriegelt") : TEXT("Wasser drückt gegen die Tür");
+	return Sim->Doors[D].bOpen ? TEXT("E – schließen") : TEXT("E – öffnen");
+}
+int32 ATitanicCharacter::LadderAt(bool& bAtTop) const
+{
+	const FVector P = GetActorLocation();
 	// Two ladders of a shaft meet at a landing: the upper one is taken unless the player looks down.
 	int32 Best = -1; double Score = 1e9;
 	for (int32 i = 0; i < Sim->Ladders.Num(); ++i)
 	{
 		const FShipLadder& L = Sim->Ladders[i]; const double Feet = P.Z - 88; if (Feet < L.Z0 - 40 || Feet > L.Z1 + 60) continue;
 		const bool bTop = Feet > L.Z1 - 60; const double Ds = FMath::Min(FVector::Dist2D(P, L.Pos), FVector2D::Distance(FVector2D(P), bTop ? L.Exit : L.Foot) + 40); if (Ds > 150) continue;
-		const double Sc = Ds + ((Pitch < -20) == bTop ? 0 : 500); if (Sc < Score) { Score = Sc; Best = i; }
+		const double Sc = Ds + ((Pitch < -20) == bTop ? 0 : 500); if (Sc < Score) { Score = Sc; Best = i; bAtTop = bTop; }
 	}
+	return Best;
+}
+bool ATitanicCharacter::TryUse()
+{
+	if (bClimbing) { bClimbing = false; Ladder = -1; GetCharacterMovement()->SetMovementMode(MOVE_Falling); return true; }
+	if (!Sim) return false; bool bTop = false; const int32 Best = LadderAt(bTop);
 	if (Best >= 0) { Ladder = Best; bClimbing = true; GetCharacterMovement()->SetMovementMode(MOVE_Flying); GetCharacterMovement()->Velocity = FVector::ZeroVector; return true; }
 	return Ship && Ship->UseDoor(Cam->GetComponentLocation(), Cam->GetForwardVector());
 }
