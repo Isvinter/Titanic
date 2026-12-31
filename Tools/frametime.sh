@@ -14,4 +14,4 @@ maschinenraum 40 -52 0 4 0 2 80
 kesselraum 40 30 0 4 180 0 80
 speisesaal_40 40 -14 3 18.2 180 0 80
 P
-RX=${RX:-2560} RY=${RY:-1440} LOG=$PWD/build/ft.log "$T" build/ft.txt > /dev/null 2>&1; grep "TITANIC shot" build/ft.log | sed 's/.*TITANIC shot //' | awk '{for(i=1;i<=NF;i++) if($i ~ /^frame=/) print $1, substr($i,7), "ms"}'
+RX=${RX:-2560} RY=${RY:-1440} LOG=$PWD/build/ft.log "$T" build/ft.txt "$@" > /dev/null 2>&1; grep "TITANIC shot" build/ft.log | sed 's/.*TITANIC shot //' | awk '{for(i=1;i<=NF;i++) if($i ~ /^frame=/) print $1, substr($i,7), "ms"}'

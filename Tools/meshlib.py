@@ -50,7 +50,9 @@ class Mesh:
         if flip: Q, NN, UU = Q[:, ::-1], NN[:, ::-1], UU[:, ::-1]
         return s.quads(Q, m, NN, UU)
     def tube(s, path, r, m, n=8, closed=False, caps=True):
-        p = A(path, float); r = np.broadcast_to(A(r, float), len(p)); t = norm(np.gradient(p, axis=0) if len(p) > 2 else np.repeat((p[1]-p[0])[None], len(p), 0))
+        p = A(path, float)
+        if closed and np.linalg.norm(p[0]-p[-1]) > 1e-6: p = np.vstack([p, p[:1]]); r = r if np.ndim(r) == 0 else np.append(r, r[0])   # a ring given without its last point
+        r = np.broadcast_to(A(r, float), len(p)); t = norm(np.gradient(p, axis=0) if len(p) > 2 else np.repeat((p[1]-p[0])[None], len(p), 0))
         if closed: t[0] = t[-1] = norm(p[1]-p[-2])
         ref = A([0, 0, 1.]) if abs(t[0][2]) < .9 else A([1., 0, 0]); u = norm(np.cross(t[0], ref)); R = []
         for i in range(len(p)):
@@ -102,6 +104,27 @@ class Mesh:
             f.write(struct.pack('<i', len(V))+V.astype('<f4').tobytes()+struct.pack('<i', len(T))+T.astype('<i4').tobytes()+N.astype('<f4').tobytes()+U.astype('<f4').tobytes()+M.astype('<i4').tobytes())
             if convex or C: B = A(C if C else [], float).reshape(-1, 6)*100; H = H if not C else H[:0]; f.write(struct.pack('<ii', len(B), len(H))+B.astype('<f4').tobytes()+H.astype('<f4').tobytes())
         return len(T)
+def step_boxes(m, n=8, most=9, force=False):                                        # loose furniture with a seat: boxes under its upper surface, so that things can lie on it; None if a hull does as well
+    P = m.arrays()[0]; e1, e2 = P[:, 1]-P[:, 0], P[:, 2]-P[:, 0]; ar = np.linalg.norm(np.cross(e1, e2), axis=1); q = np.random.default_rng(1); i = q.choice(len(P), 24000, p=ar/ar.sum()); u, v = q.random((2, 24000)); f = u+v > 1; u[f], v[f] = 1-u[f], 1-v[f]; S = P[i, 0]+u[:, None]*e1[i]+v[:, None]*e2[i]
+    lo, hi = S.min(0), S.max(0); c = (hi-lo)[:2]/n; ij = np.minimum(((S[:, :2]-lo[:2])/c).astype(int), n-1); H = np.zeros((n, n))
+    for a in range(n):
+        for b in range(n): z = S[(ij == (a, b)).all(1), 2]; H[a, b] = np.quantile(z, .97) if len(z) > 5 else 0
+    from scipy.spatial import ConvexHull
+    if not force and H.sum()*c[0]*c[1] > .80*ConvexHull(S[::6]).volume: return None
+    out = []; left = H > .02; K = H.copy()
+    while left.any() and len(out) < most:                              # largest nearly level rectangle first
+        best = None
+        for a0 in range(n):
+            for b0 in range(n):
+                for a1 in range(a0+1, n+1):
+                    for b1 in range(b0+1, n+1):
+                        w = K[a0:a1, b0:b1]
+                        if not left[a0:a1, b0:b1].all() or np.ptp(w) > .07: break
+                        g = w.sum()
+                        if best is None or g > best[0]: best = (g, a0, b0, a1, b1, w.mean())
+        if best is None: break
+        _, a0, b0, a1, b1, h = best; left[a0:a1, b0:b1] = False; out.append((lo[0]+a0*c[0], lo[1]+b0*c[1], lo[2], lo[0]+a1*c[0], lo[1]+b1*c[1], h))
+    return out
 def hull_points(V):                                                    # support points in 42 directions: a hull that rolls where the thing is round
     D = [A(d, float) for d in np.ndindex(3, 3, 3) if d != (1, 1, 1)]; D = [d-1 for d in D]+[A([np.cos(a)*c, np.sin(a)*c, z]) for a in (np.pi/8+np.arange(8)*np.pi/4) for c, z in ((1, .0), (.75, .66))]; i = {int(np.argmax(V@d+1e-6*(V@A([.3, .2, .1])))) for d in D}; return V[sorted(i)]
 def planar(P, g):                                                       # box projection in metres, v = up on walls

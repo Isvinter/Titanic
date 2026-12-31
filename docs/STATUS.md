@@ -1,15 +1,18 @@
 # Stand
 ## Was läuft
-- **Rumpf, Raumplan**: 1320 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 31 600 Gegenständen aus 409 Arten, dazu Emailleschilder, Bilder, Deckspläne und Bleiglasfenster. Friseursalon, Funkraum mit Löschfunkensender und Magnetdetektor, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
+- **Rumpf, Raumplan**: 1320 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 31 700 Gegenständen aus 450 Arten, dazu Emailleschilder, Bilder, Deckspläne und Bleiglasfenster. Friseursalon, Funkraum mit Löschfunkensender und Magnetdetektor, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
 - **Kollision**: Fahrdynamik und Kontakt mit dem Eis ergeben die Leckflächen je Abteilung. Ein anderer Ruderbefehl ergibt andere Schäden, auch einen Fehlschuss oder Frontalstoß.
 - **Flutung**: 83 Knoten im Kern, darunter Verteilung auf Räume durch Türen, Ritzen, Treppen. Türen klemmen ab 0,35 m Druckunterschied.
 - **Untergang**: Bruch nach 155 min, Heck fort nach 159 min (Vorgabe 160 ± 10 %). Schlagseite erst 3,5 Grad nach Steuerbord, ab Minute 60 nach Backbord bis 7 Grad. Das Heck sackt nach dem Bruch zurück, richtet sich auf und legt sich dabei bis 50 Grad nach Backbord; der Bug gleitet aufrecht und schräg in die Tiefe.
 - **Schornsteine**: stürzen, wenn das Wasser den Fuß erreicht, der Rumpf daneben reißt oder die Neigung zu groß wird, in Richtung der Schwerkraft; sie können den Spieler erschlagen.
-- **Einrichtung**: Starrkörper mit Auftrieb; rutscht ab etwa 20 Grad, Holz schwimmt auf.
+- **Einrichtung**: Starrkörper mit Auftrieb; rutscht ab etwa 20 Grad, Holz schwimmt auf. Lose Möbel haben gestufte Kollisionskörper, damit Dinge auf Sitzflächen liegen bleiben.
+- **Möbel und Hausrat**: Sofas, Sessel und Stühle mit Knopfheftung, Keder und Ziernägeln; Betten mit Laken, Kissen und Decke, gemacht oder verlassen; Tischdecken mit Faltenwurf, Bücherschränke, Flaschen, beschriftete Koffer, Kisten und Postsäcke. Häufige Dinge kommen in mehreren Ausführungen vor (`VAR` in `Tools/furnish.py`). Stiefel, Mäntel, Putto und Uhrenfiguren entstehen aus Abstandsfunktionen (`Tools/sculpt.py`).
+- **Stahl und Planken**: genietete Schotten und verlegte Decksplanken mit eigenen Texturen; Rettungsboote in Klinkerbauweise mit Namen.
 - **Maschinen**: Kurbeln, Pleuel, Kreuzköpfe, Schieber, Wellen und Dynamos laufen mit der Drehzahl, die die Brücke befiehlt; die genauen Befehle jener Nacht sind umstritten.
 - **Muster**: Linoleum, Teppiche, Tapeten, Seide und Stuckdecken sind eigene Entwürfe im Stil der Zeit (`Tools/gen_pat.py`), keine Kopien der Originale.
 - **Wege**: alle Treppen führen von Tür zu Tür, zu den offenen Decks führen Außentreppen; Leitern enden auf festem Boden.
 - **Wasser**: durchsichtig, Licht und Sicht nehmen mit der Tiefe ab.
+- **Spiegel**: zeigen den Raum mit richtigem Licht statt aus dem groben Zwischenspeicher; das kostet rund 5 ms je Bild.
 - **Nacht**: Eis auf dem Welldeck, Dampf, acht Raketen, Boote nach historischer Reihenfolge, Licht bis zum Bruch, Klang nach Ort und Wasserstand.
 - **Boote**: Davits schwenken aus, Taljen laufen, Insassen steigen ein, wenn niemand hinsieht, danach wird gerudert.
 - **Bruch**: beide Bruchenden zeigen verbogene Platten, Trägerstümpfe, hängende Kabel und Rohre.
@@ -23,7 +26,7 @@
 | Türen (`walk.sh`) | 1270 von 1270 passierbar |
 | Treppen und Leitern (`walk.sh`) | 147 von 147 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
 | Räume zu Fuß (`explore.sh`) | 1276 von 1278 erreichbar; zwei Kabinen auf dem G-Deck unter der schrägen Bordwand sind sehr eng |
-| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 5,4 bis 7,1 ms je Bild |
+| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 11 bis 15 ms je Bild mit voll beleuchteten Spiegelungen; ohne sie 5,4 bis 7,3 ms (`r.Lumen.HardwareRayTracing.LightingMode=0` in `DefaultEngine.ini`) |
 | `setup.sh` in frischem Klon (Texturen vorab kopiert; Stand PR 5, seither nicht wiederholt) | 3 min 17 s, danach startet das Spiel |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
