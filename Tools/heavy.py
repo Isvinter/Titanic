@@ -13,7 +13,13 @@ P = lambda t, z, o=0.: np.stack(np.broadcast_arrays((A_+o)*np.cos(t)-K_*np.asarr
 Nt = lambda t: norm(np.stack([B_*np.cos(t), A_*np.sin(t), 0*t+.10], -1))
 def even(n, o=0., a=A_, b=B_):                                           # angles at equal distances along the ellipse
     t = lin(0, 2*PI, 1441); s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(a*np.cos(t)), np.diff(b*np.sin(t))))]); return np.interp((np.arange(n)+o)/n*s[-1], s, t)
-def funnel():                                                           # 24'6" x 19', raked aft: in-and-out strakes with double riveted laps, steam pipes, whistles on their platform, ladder, stays with bottle screws
+def landing(x0):                                                         # where the stays of the funnel at x0 meet deck or roof, seen from the foot of the funnel
+    import json, pathlib; from gen_mesh import zf; R = [r for r in json.load(open(pathlib.Path(__file__).resolve().parent.parent/'Data/rooms.json'))['rooms'] if r['deck'] == 'BOAT']; up = 1.0 if x0 < -50 else 2.62; z0 = float(zf('BOAT', x0))+up; out = []
+    for dx, y in ((9, 8.0), (-9, 8.0), (2, 8.2)):
+        for s in (-1, 1):
+            r = next((r for r in R if r['x0'] <= x0+dx <= r['x1'] and r['y0'] <= s*y <= r['y1']), None); t = r['type'] if r else 'deck'; h = 0. if t in ('deck', 'bridge') else 1.0 if t == 'roof' else 2.62; out.append((dx, s*y if h else s*(y+1.3), float(zf('BOAT', x0+dx))+h-z0+.02))
+    return out
+def funnel(x0):                                                           # 24'6" x 19', raked aft: in-and-out strakes with double riveted laps, steam pipes, whistles on their platform, ladder, stays with bottle screws
     m = Mesh(); top = .78*H_; Z = [*lin(0, top, 10), *lin(top, H_, 4)[1:]]; T = lin(0, 2*PI, 97); q = r_(2)
     for i, (za, zb) in enumerate(zip(Z, Z[1:])):
         o = .014 if i % 2 else 0.; mat = 'funnel' if i < 9 else 'hull_black'; ea, eb = (.055 if i % 2 else 0), (.055 if i % 2 else 0); a, b = max(0, za-ea), min(H_, zb+eb)
@@ -36,9 +42,8 @@ def funnel():                                                           # 24'6" 
     m.tube([(x+.66, -.54, z-.50), (x+.66, .54, z-.50)], .055, 'funnel', 14); m.tube([(x+.66, 0, z-.50), (x+.44, 0, z-.62), (x+.33, 0, z-.70)], .060, 'funnel', 14); m.tube([(x+.60, .18, z+.20), (x+.20, .20, z+.10), (x+.12, .22, z-.6), (x+.12+.155*(z-1), .22, .8)], .006, 'iron', 6)
     t = PI-.36; y = B_*np.sin(t); e = .065; W = [P(np.array(t+s*.075), zz, .18) for s in (-1, 1) for zz in (0.3, H_+.25)]      # ladder up the after side
     m.tube([W[0], W[1]], .021, 'steel_grey', 8); m.tube([W[2], W[3]], .021, 'steel_grey', 8); [m.cyl(W[0]+(W[1]-W[0])*u, W[2]+(W[3]-W[2])*u, .0125, 'steel_grey', 7, caps=False) for u in np.arange(.01, .985, .0165)]; [m.tube([W[j]+(W[j+1]-W[j])*u, P(np.array(t+s*.075), .3+(H_-.05)*u, .0)], .014, 'steel_grey', 6) for u in lin(.04, .96, 12) for j, s in ((0, -1), (2, 1))]
-    for s in (-1, 1):                                                  # wire stays: eye plates under the black top, bottle screws at the deck
-        for x, yb in ((9, 8.5), (-9, 8.5), (2, 9.5)):
-            zt = H_*.86; t = np.arctan2(s*B_*.95/B_, x*.3/A_); p = P(np.array(t), zt, .02); d = A([x, s*yb, .1]); u = norm(p-d); m.tube([p, d+u*1.25], .0135, 'iron', 7, caps=False); rb(m, tuple(p-[.05, .012, .05]), tuple(p+[.05, .012, .05]), 'hull_black', .004); m.cyl(d+u*.30, d+u*1.10, .030, 'galvan', 12); [m.cyl(d+u*v, d+u*(v+.06), .040, 'galvan', 6) for v in (.30, 1.04)]; m.cyl(d+u*.05, d+u*.32, .016, 'steel', 8); m.cyl(d+u*1.08, d+u*1.28, .016, 'steel', 8)
+    for x, yb, zb in landing(x0):                                       # wire stays: eye plates under the black top, bottle screws at the deck
+            s = np.sign(yb); zt = H_*.86; t = np.arctan2(s*B_*.95/B_, x*.3/A_); p = P(np.array(t), zt, .02); d = A([x, yb, zb]); u = norm(p-d); rb(m, tuple(d-[.07, .07, .03]), tuple(d+[.07, .07, .012]), 'hull_black', .003); m.cyl(d, d+u*.10, .020, 'hull_black', 10); m.tube([p, d+u*1.25], .0135, 'iron', 7, caps=False); rb(m, tuple(p-[.05, .012, .05]), tuple(p+[.05, .012, .05]), 'hull_black', .004); m.cyl(d+u*.30, d+u*1.10, .030, 'galvan', 12); [m.cyl(d+u*v, d+u*(v+.06), .040, 'galvan', 6) for v in (.30, 1.04)]; m.cyl(d+u*.05, d+u*.32, .016, 'steel', 8); m.cyl(d+u*1.08, d+u*1.28, .016, 'steel', 8)
     m.col = [(-K_*z-a_, -b_, z, -K_*(z+1.6)+a_, b_, z+1.6) for z in np.arange(0, H_, 1.6) for a_, b_ in ((A_*.95, B_*.55), (A_*.62, B_*.90))]; return m
 def funnel_base():                                                      # casing round the foot of a funnel; it stays when the funnel has gone, with the torn stump inside
     m = Mesh(); C = 'hull_white'; T = lin(0, 2*PI, 97); E = lambda t, o, z: np.stack(np.broadcast_arrays((A_+o)*np.cos(t), (B_+o*.9)*np.sin(t), np.asarray(z, float)), -1); N = lambda t: norm(np.stack([B_*np.cos(t), A_*np.sin(t), 0*t], -1))
@@ -69,7 +74,8 @@ def breakwater(w=17.):                                                  # plated
             for off, fl in ((-.006, 1), (.006, -1)): T_ = [p+e*off for p in W]; sg = fl*s; m.tris([[T_[0], T_[i], T_[i+1]][::1 if sg > 0 else -1] for i in range(1, 4)], C)
             a_, b_ = Q(u, .10, .66), Q(u, h, .10); G = [[p-e*.045, p+e*.045] for p in (a_, b_)]; m.grid(G, C); m.grid(G, C, flip=True); nn = np.cross(b_-a_, e); nn = nn if nn[2] > 0 else -nn; zz = lin(.06, .94, 8); [heads(m, [a_+(b_-a_)*v+e*c for v in zz], [nn]*8, C, .012, .009) for c in (-.028, .028)]; rb(m, tuple(Q(u, 0, .34)-[.05, .05, .0]-[.0, .0, .004]), tuple(Q(u, 0, .34)+[.05, .05, .012]), C, .003)
     m.tube([(-.12*z, 0, z) for z in lin(-.05, 1.32, 4)], .055, C, 14); return m
-LIB = dict(funnel=(funnel, 0, 0, (0, 0), 1), funnel_base=(funnel_base, 0, 0, (0, 0), 1), breakwater=(breakwater, 0, 0, (0, 0), 1))
+FUNNELS = {'funnel': 245, 'funnel2': 366, 'funnel3': 490, 'funnel4': 611}      # feet from the bow
+LIB = dict(**{n: ((lambda f=f: funnel((425-f)*.3048)), 0, 0, (0, 0), 1) for n, f in FUNNELS.items()}, funnel_base=(funnel_base, 0, 0, (0, 0), 1), breakwater=(breakwater, 0, 0, (0, 0), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for k, v in LIB.items(): T = v[0]().arrays()[0]; assert np.isfinite(T).all(), k; print(f'{k:15s}{len(T):7d} tris lo {T.reshape(-1, 3).min(0).round(3)} hi {T.reshape(-1, 3).max(0).round(3)} foot {v[3]}')

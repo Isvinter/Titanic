@@ -52,6 +52,7 @@ class Room:
         d, w = fp or LIB[n][3]; k = int(round(yaw/90)) % 2; a, b = (w, d) if k else (d, w); bx = (x-a/2-pad, y-b/2-pad, x+a/2+pad, y+b/2+pad)
         if pad: bx = (max(bx[0], min(s.x0, x-a/2)), max(bx[1], min(s.y0, y-b/2)), min(bx[2], max(s.x1, x+a/2)), min(bx[3], max(s.y1, y+b/2)))
         if not force and not s.free(bx, beyond): return False
+        if not force and any(bx[0] < q[2] and bx[2] > q[0] and bx[1] < q[3] and bx[3] > q[1] and q[4] < shape(n)[2]-.02 and q[5] > dz for q in s.hung): return False      # nothing tall in front of what hangs there
         n = variant(n, x, y, s.own)
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
@@ -112,7 +113,7 @@ class Room:
             for u in c:
                 x, y, yaw = {'P': (u, at-.02+out, 90), 'S': (u, at+.02-out, 270), 'A': (at-.02+out, u, 0), 'F': (at+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
                 if any(abs((dx if k in 'PS' else dy)-u) < w/2+dw and abs((dy if k in 'PS' else dx)-(y if k in 'PS' else x)) < .3+gap and (lo_ < 2.1 or kd == 'open') for ax, dx, dy, dw, kd in s.dw): continue
-                if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid): continue
+                if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid) or any(np.hypot(x-c[0], y-c[1]) < w/2+.20 and c[2]-s.z(x)+shape(m)[2] > lo_ for v in s.kids.values() for m, c in v if m in ('table_lamp', 'oil_lamp', 'flowers', 'flowers2', 'flowers3')): continue      # nor coats into lampshades
                 put(variant(n, x, y, s.own), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
         return False
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall
@@ -193,8 +194,8 @@ def cabin(s, cls):
     if cls == 1:
         for n, t, b, _ in list(s.log):
             if n == 'dressing_table' and u[0] < .8: s.log.append((n, t, b, 0)); s.on('brush_set', .05, .02) ; s.log.pop()
-            if n in ('desk', 'sofa') and u[1] < .35: s.log.append((n, t, b, 0)); s.on('newspaper', .1, .55 if n == 'sofa' else .1, 25); s.log.pop(); u[1] = 1
-            if n == 'table_tea' and u[2] < .4: s.log.append((n, t, b, 0)); s.on('jewel_box' if u[3] < .3 else 'pipe_set', .18, .1, 30); s.log.pop()
+            if n in ('desk', 'sofa') and u[1] < .35: lay(s, (n, t, b, 0), 'newspaper', 12, 25); u[1] = 1
+            if n == 'table_tea' and u[2] < .4: lay(s, (n, t, b, 0), 'jewel_box' if u[3] < .3 else 'pipe_set', 12)
     u[4] < (.6 if cls == 1 else .35) and s.near('slippers', s.cx, s.cy, spread=3); u[5] < .16 and s.near('doll' if u[6] < .5 else 'toy_top', s.cx, s.cy, spread=2); cls == 1 and A_ > 13 and u[7] < .08 and s.near('pram', dx, dy, spread=2); cls == 1 and u[7] > .6 and s.near('umbrellas', dx, dy, spread=1)
     # on the walls: coats, towels, pictures, notices, curtains at the ports
     if cls == 1: s.hang(f'pic{(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19)[q0.integers(12)]}', q0.permutation(list('AFPS')), 1.25, 'any') and A_ > 13 and s.hang(f'pic{(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 8, 9, 20, 21)[q0.integers(16)]}', q0.permutation(list('AFPS')), 1.25, 'any'); s.hang(('coat', 'coat2', 'coat3')[q0.integers(3)], 'AFPS', 1.75, dx if abs(s.cx-dx) < s.L/2-.3 else dy)
@@ -367,7 +368,7 @@ BOATS = [(1, 212, 1, 'cutter'), (3, 243, 1, 'boat'), (5, 278, 1, 'boat'), (7, 31
 LAUNCH = {7: 60, 5: 63, 3: 75, 8: 80, 1: 85, 6: 90, 16: 100, 14: 105, 12: 110, 9: 110, 11: 115, 13: 120, 15: 121, 2: 125, 10: 130, 4: 130}   # minutes after the impact (Wormstedt, Fitch, Behe: approx. local time 0:40-1:50)
 def outside(lamps):
     zb = lambda x: Z['BOAT']+float(G_sheer(x)); X = []; rf = 2.62; boats = []
-    for f, h in ((245, rf), (366, rf), (490, rf), (611, 1.0)): [put(n, ft(f), 0, zb(ft(f))+h) for n in ('funnel', 'funnel_base')]
+    for n, f, h in (('funnel', 245, rf), ('funnel2', 366, rf), ('funnel3', 490, rf), ('funnel4', 611, 1.0)): [put(k, ft(f), 0, zb(ft(f))+h) for k in (n, 'funnel_base')]      # names and places as in heavy.py
     for no, f, sg, kind in BOATS:
         l = 7.7 if kind == 'cutter' else 9.14; x = ft(f); y = sg*12.45; boats.append(dict(no=no, x=r3(x), y=r3(y), z=r3(zb(x)+.35), side=sg, t=LAUNCH[no], mesh=kind, dv=[[r3(x+s*(l/2-.6)), r3(zb(x+s*(l/2-.6)))] for s in (-1, 1)])); [put('davit', x+s*(l/2-.6), sg*12.2, zb(x), 0 if sg > 0 else 180) for s in (-1, 1)]
     for sg in (-1, 1): put('collapsible', ft(228), sg*4.4, zb(ft(228))+rf+.05, 0)

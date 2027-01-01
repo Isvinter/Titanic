@@ -117,7 +117,7 @@ void ATitanicShip::BuildProps()
 	const TSharedPtr<FJsonObject>* Pr; if (!Sim->Level->TryGetObjectField(TEXT("props"), Pr)) return;
 	for (const auto& KV : (*Pr)->Values)
 	{
-		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue; const bool bFunnel = Key == TEXT("funnel");
+		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue; const bool bFunnel = Key.StartsWith(TEXT("funnel")) && Key != TEXT("funnel_base");
 		const TSharedPtr<FJsonObject> O = KV.Value->AsObject(); const float Mass = O->GetNumberField(TEXT("mass")), Vol = O->GetNumberField(TEXT("vol")); const bool bColl = O->GetBoolField(TEXT("coll"));
 		TArray<FTransform> T[2];
 		for (const TSharedPtr<FJsonValue>& J : O->GetArrayField(TEXT("at")))                      // flat [x,y,z,yaw(,pitch,roll,scale)]
