@@ -130,12 +130,13 @@ class Room:
                 if s.at(n, x, y, yaw, pad, dz, beyond=k in s.end): return (x, y, yaw)
         return None
     def grid(s, n, dx, dy, fn=None, m=.5, yaw=0, on=()):                      # regular pattern over the free area
-        d, w = LIB[n][3]; nx, ny = max(1, int((s.L-2*m+dx-d)/dx)), max(1, int((s.W-2*m+dy-w)/dy)); c = 0
+        N = n if isinstance(n, tuple) else (n,); d, w = np.max([LIB[k][3] for k in N], 0); nx, ny = max(1, int((s.L-2*m+dx-d)/dx)), max(1, int((s.W-2*m+dy-w)/dy)); c = 0      # several names: one after the other
         for i in range(nx):
             for j in range(ny):
                 x, y = s.cx+(i-(nx-1)/2)*dx, s.cy+(j-(ny-1)/2)*dy
-                if s.at(n, x, y, yaw): c += 1; on and s.on(on[s.q.integers(len(on))], jitter=40); fn and fn(x, y)
+                if s.at(N[(i*3+j) % len(N)], x, y, yaw): c += 1; on and s.on(on[s.q.integers(len(on))], jitter=40); fn and fn(x, y)
         return c
+APPL = ('egg_boiler', 'cutlery', 'slicer', 'moulds', 'toaster')
 def G_sheer(x): x = np.asarray(x, float); return np.where(x > 10, 3.96*np.maximum(0, (x-10)/119.5)**2, 1.52*np.maximum(0, (-x-30)/99.5)**2)
 def off(s, n, x, y, dx, dy, yaw, a): c, k = np.cos(np.radians(a)), np.sin(np.radians(a)); return s.at(n, x+dx*c-dy*k, y+dx*k+dy*c, yaw+a, jitter=4)
 def seat_table(s, tab, ch, x, y, sides=2, long=1.9):                   # chairs along the long sides (table axis x)
@@ -305,9 +306,14 @@ def furnish(s):
     elif t in ('hall2', 'hall3', 'open_space3', 'hall_baths', 'spiral_hall'): A_ > 25 and [w('settee3' if t != 'hall2' else 'settle', k, 'mid') for k in ('PS' if t not in ('open_space3', 'hall2') else 'PPPSSSAF' if t != 'hall2' else 'PSAF')]; t == 'open_space3' and (columns(s, 'pillar', h, 5, 5), gather(s)); t == 'hall2' and A_ > 100 and (lifts(s, (0,)), s.hang('letter_box', 'PSAF', .95, 'any'), w('umbrellas', 'PSAF', 'any'), w('kentia2', 'PS', 'any'), w('table_tea', 'PS', 'any') and s.on('newspaper', 0, 0, 20)); t in ('hall3', 'open_space3') and A_ > 60 and (s.hang('fountain', 'AFPS', .75, 'any'), [near_wall(s, n) for n, k in (('trunk', 2), ('suitcase', 4), ('carpetbag', 3), ('basket', 2), ('pram', 1)) for _ in range(k)]); halls(s)
     elif t in ('pantry', 'pantry2', 'galley', 'galley3', 'crew_galley'):
         big = A_ > 60; [w(n, k, 'any', pad=.05) for n, k in ((('oven', 'PSAF'), ('kettles', 'SPAF'), ('mixer', 'PSAF'), ('sink', 'AFPS'), ('sink', 'FAPS'), ('ice_box', 'AFPS')) if t in ('galley', 'galley3') else (('hot_press', 'AFPS'), ('sink', 'FAPS'), ('ice_box', 'PSAF')) if t in ('pantry', 'pantry2') else (('sink', 'PSAF'),))]; [s.hang('plate_rack', k, 1.2, 'any') for k in ('AF' if big else 'P')]; t in ('galley', 'galley3', 'crew_galley') and s.grid('range', 4.2, 3.4, lambda x, y: s.on('pots', .1, -.3) if s.q.random() < .8 else s.on('urn', 0, .5), m=1.2); columns(s, 'pillar', h, 6, 5)
-        s.grid('counter', 2.9, 2.7, lambda x, y: [s.on(n, dx, dy, jitter=20) for (dx, dy), n in zip(((-.05, -.62), (.02, -.1), (-.02, .5)), s.q.choice(['plates', 'cups', 'pots', 'basket_food', 'basket_veg', 'scale', 'plates', 'tea_tray', 'glasses', 'bottle', 'linen_stack'], 3, False)) if n != 'pots' or dy == -.1], m=1.3)
+        def dress_counter(x, y):                                       # one larger appliance and two small things, or three small things
+            if s.log[-1][0] != 'counter': return
+            if t in ('pantry', 'pantry2', 'galley') and s.q.random() < .62: s.on(APPL[len([e for e in s.log if e[0] == 'counter']) % len(APPL)], -.02, -.42, jitter=3); [s.on(n, .0, dy, jitter=25) for n, dy in zip(s.q.choice(['plates', 'cups', 'glasses', 'scale', 'linen_stack', 'basket_food'], 2, False), (.28, .74))]; return
+            [s.on(n, dx, dy, jitter=20) for (dx, dy), n in zip(((-.05, -.62), (.02, -.1), (-.02, .5)), s.q.choice(['plates', 'cups', 'pots', 'basket_food', 'basket_veg', 'scale', 'plates', 'tea_tray', 'glasses', 'bottle', 'linen_stack'], 3, False)) if n != 'pots' or dy == -.1]
+        t in ('pantry', 'pantry2') and (w('urns', 'PSAF', 'any', pad=.05), w('knife_cleaner', 'AFPS', 'any', pad=.1), loose(s, 'milk_churn', 3 if big else 1), loose(s, 'freezer', 1)); t == 'galley' and (w('urns', 'PSAF', 'any', pad=.05), loose(s, 'milk_churn', 3))
+        s.grid(('counter', 'service', 'counter', 'bain_marie', 'counter', 'dish_rack', 'counter') if t in ('pantry', 'pantry2') and big else ('counter', 'counter', 'service') if t == 'galley' else 'counter', 2.9, 2.7, dress_counter, m=1.3)
         [w('shelf', k, 'any') for k in 'PSAFPSAF'[:8 if big else 3]]; [w('bread', k, 'any') for k in ('AF' if big else 'A')]; big and [w('block', k, 'any') for k in 'PS']; [s.hang(n, 'AFPS', 1.95, 'any') for n in ('pan_rack', 'ladles', 'pan_rack')]; loose(s, 'bucket', 2); loose(s, 'sack', 3 if big else 1); loose(s, 'barrel', 2 if big else 0); s.hang('wall_clock', 'FAPS', 1.8, 'any')
-    elif t in ('crew_mess', 'engineers_mess'): s.grid('table_long', 2.3, 3.0, lambda x, y: (s.on('mess'), s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]), .5); w('shelf'); w('counter') and s.on('urn', 0, .5); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']
+    elif t in ('crew_mess', 'engineers_mess'): s.grid('table_long', 2.3, 3.0 if t != 'crew_mess' else 2.5, lambda x, y: (s.on('mess'), s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]), .5); w('shelf'); w('counter') and s.on('urn', 0, .5); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']
     elif t == 'gymnasium':
         s.hang('racedial', 'FA', 1.55); s.hang('pic14', 'PSAF', 1.2); s.hang('wall_clock', 'AF', 1.9); [w('wallbars', k, 'any') for k in 'PSPS']; [w('pulleys', k, 'any') for k in 'FA']; w('bench_long', 'P', 'any')
         for n, x, y, yaw in (('gymbike', 2.6, -1.2, 0), ('gymbike', 2.6, .6, 0), ('camel', .2, -1.1, 90), ('gymhorse', -1.4, -1.1, 90), ('gymhorse', -3.0, -1.1, 90), ('rower', -.6, 1.2, 0), ('rower', -3.6, 1.2, 0), ('punchball', 4.6, .2, 0), ('punchball', -5.2, -.4, 0)):
@@ -339,8 +345,8 @@ def furnish(s):
         else: [w('shelf', k) for k in 'PSAF']; loose(s, 'crate', min(7, int(A_/6))); loose(s, 'rope_coil', 1); loose(s, 'laundry', 1); s.hang('broom', 'AFPS', 0, 'any', gap=.3); loose(s, 'barrel', min(6, int(A_/7))); loose(s, 'sack', 2)
     elif t == 'windlass': s.at('capstan_gear', 116.4, 0, 0) or print('windlass: no room for the capstan gear'); [w('hawser_reel', k, 'any', pad=.1) for k in 'PSPS']; w('paint_pots', 'PS', 'any'); s.hang('fire_buckets', 'APS', 1.5, 'any'); [s.at('chain_pipe', ft(38), y, 0) for y in (-1.6, 1.6)]; loose(s, 'barrel', 3); loose(s, 'rope_coil', 6); w('workbench', 'A', 'any') and s.on('lantern', 0, .3); s.hang('oilskin', 'A', 1.7, 'any')
     elif t.startswith('boiler_room'):
-        n = int(t[-1]); ys = {6: (-8.4, -2.85, 2.85, 8.4), 5: (-9.9, -4.95, 0, 4.95, 9.9)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx-(.8 if n == 5 else 0) if n > 1 else s.x0+3.2      # room 5 narrows forward: its boilers stand closer together and a little further aft
-        for i, y in enumerate(ys): turn = 180*(i % 2) if n > 1 else 0; z = s.z(xb); wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, turn, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), put('furnace_fire' if n > 1 else 'furnace_fire1', xb, y, z, turn), [put('uptake', xb+e, y, z+4.4, 0 if e > 0 else 180) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
+        n = int(t[-1]); ys = {6: (-7.95, -2.65, 2.65, 7.95), 5: (-9.85, -4.92, 0, 4.92, 9.85)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx-(.8 if n == 5 else 0) if n > 1 else s.x0+3.2      # room 5 narrows forward: its boilers stand closer together and a little further aft
+        for i, y in enumerate(ys): turn = 180*(i % 2) if n > 1 else 0; up = .26 if n == 5 and abs(y) > 9 else 0; z = s.z(xb)+up; wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, turn, dz=up, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), put('furnace_fire' if n > 1 else 'furnace_fire1', xb, y, z, turn), [put('uptake', xb+e, y, z+4.4, 0 if e > 0 else 180) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
         for sg, xw in ((-1, s.x0), (1, s.x1)):                         # stokehold plates at each end: coal, tools, men's barrows
             xa, xc = sorted((xw, xb+sg*(3.9 if n > 1 else 2.6)))
             if xc-xa < 2: continue
