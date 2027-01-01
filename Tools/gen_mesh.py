@@ -248,7 +248,7 @@ def structure():
                     if t == 'well_deck': continue
                     solid = d == 'A' or (t == 'bridge'); gaps = [(e['x0'], e['x1']) for e in D['stairs'] if e['kind'] == 'stair_out' and e['y0']*sg > 0 and e['hi'] == d and 0]
                     if d == 'A' and r['x0'] > 0 and not solid: pass
-                    rail(m, hull_line(d, r['x0'], r['x1'], sg), solid=solid)
+                    rail(m, hull_line(d, r['x0'], r['x1']-(2.6 if t == 'bridge' else 0), sg), solid=solid)      # the wing cabs bring their own breast
                     if d == 'A':
                         for x in np.linspace(r['x0'], r['x1'], max(1, round((r['x1']-r['x0'])/2.8))+1)[:-1]: y = sg*(float(bw(d, x))-.1); m.cyl((x, y, float(fl(x))), (x, y, float(fl(x))+2.8), .055, 'paint_white', 10)
                 else: lining(m, r, sg, top if ht < 90 else 3)

@@ -30,10 +30,6 @@ def lifeboat(l=9.14, w=2.77, d=1.22, cover=True):
         for x in np.linspace(-l/2+1.4, l/2-1.4, 6): y = w/2*(1-abs(x/(l/2))**3.2)**.75-.03; rb(m, (x-.13, -y, .78), (x+.13, y, .82), 'pine', .008)
         for s in (-1, 1): m.tube([(-2.6, s*.5, .92), (2.6, s*.55, .92)], .03, 'pine', 8); rb(m, (2.2, s*.55-.09, .91), (3.1, s*.55+.09, .94), 'pine', .008)
     a = np.linspace(-l/2+.3, l/2-.3, 13); [m.tube([(x0, s*(w/2*(1-abs(x0/(l/2))**3.2)**.75+.03), .85), ((x0+x1)/2, s*(w/2*(1-abs((x0+x1)/l)**3.2)**.75+.06), .62), (x1, s*(w/2*(1-abs(x1/(l/2))**3.2)**.75+.03), .85)], .009, 'rope', 5, caps=False) for x0, x1 in zip(a, a[1:]) for s in (-1, 1)]; return m
-def cowl(r=.45, h=2.2):                                                 # ventilator: stem, turning ring with handles, bell mouth painted red inside
-    m = Mesh(); z = h*.7; m.tube([(0, 0, 0), (0, 0, z)], r*.62, 'paint_white', 28, caps=False); t = np.linspace(0, PI/2, 15); P = [(0, 0, z-.12), (0, 0, z-.04)]+[(r*1.1*(1-np.cos(a)), 0, z+r*1.1*np.sin(a)) for a in t]; W = lambda k: np.r_[r*.62*k, r*.62*k, r*k*(.62+.63*(t/(PI/2))**1.5)]
-    m.tube(P, W(1.0), 'paint_white', 28, caps=False); p, n, u, k = Mesh().tube(P, W(.97), 'paint_red', 28, caps=False).arrays(); m.tris(p[:, ::-1], 'paint_red', -n[:, ::-1], u[:, ::-1]); m.tube([(P[-1][0], r*1.25*np.cos(a), P[-1][2]+r*1.25*np.sin(a)) for a in np.linspace(0, 2*PI, 33)], .03, 'paint_white', 8, closed=True)
-    m.lathe([(r*.62, z-.2), (r*.70, z-.19), (r*.70, z-.10), (r*.62, z-.09)], 'paint_white', n=28); m.lathe([(r*.62, .0), (r*.86, .0), (r*.86, .05), (r*.62, .06)], 'paint_white', n=28); [m.tube([(0, s*r*.68, z-.15), (0, s*(r*.68+.16), z-.15), (0, s*(r*.68+.16), z-.32)], .013, 'brass', 8) for s in (-1, 1)]; return m
 def chain(l=9.): m = Mesh(); n = int(l/.42); [m.tube([(x+.28*np.cos(t), (.17*np.sin(t) if i % 2 else 0), .12+(0 if i % 2 else .17*np.sin(t))+.08) for t in np.linspace(0, 2*PI, 17)], .06, 'hull_black', 8, closed=True) for i, x in enumerate(np.linspace(-l/2, l/2, n))]; return m
 def propeller(R=3.58, n=3, sgn=1):
     m = Mesh(); g = Mesh(); g.lathe([(0, -1.0), (.35, -.9), (.62, -.5), (.66, .5), (.4, .9)], 'bronze', n=28); m.add(g, roty(PI/2))
@@ -43,15 +39,6 @@ def propeller(R=3.58, n=3, sgn=1):
             G = []
             for q in np.linspace(-1, 1, 11): c = w*q; t = .055*(1-q*q)*(1.15-r)*s*R*.6; a = th+sgn*c*np.cos(pit)/(r*R); G.append(np.stack([-c*np.sin(pit)+t, r*R*np.cos(a), r*R*np.sin(a)], 1))
             m.grid(G, 'bronze', flip=f != (sgn < 0)); m.grid(G, 'bronze', flip=f == (sgn < 0))
-    return m
-def bossing(): m = Mesh(); m.tube([(14, 0, .0), (8, .0, 0), (2.5, 0, 0), (0, 0, 0)], [2.2, 1.7, .95, .7], 'hull_side', 24); return m
-def bridge():                                                          # navigating bridge: glazed screen and roof amidships, open wings with cabs. Origin on deck at the front edge
-    m = Mesh(); W = 7.6; H = 2.45; d = 4.62
-    for y in np.linspace(-W, W, 12): rb(m, (-.09, y-.05, 1.05), (.03, y+.05, H-.2), 'teak', .01)
-    rb(m, (-.1, -W-.05, H-.3), (.04, W+.05, H-.05), 'steel_white', .01); rb(m, (-.12, -W-.05, 1.0), (.05, W+.05, 1.08), 'teak', .01); rb(m, (-d, -W-.25, H-.05), (.35, W+.25, H+.08), 'steel_white', .02); m.box((-d+.02, -W-.2, H-.06), (.3, W+.2, H-.05), 'ceil_white'); m.box((-d, -W-.25, H+.08), (.35, W+.25, H+.09), 'roof')
-    for s in (-1, 1):
-        [rb(m, (x-.05, s*W-.05, 0), (x+.05, s*W+.05, H-.05), 'steel_white', .01) for x in (-.1, -2.2, -4.2)]; y0, y1 = sorted((s*12.0, s*14.35)); rb(m, (-2.6, y0, H-.1), (.25, y1, H+.02), 'steel_white', .03); m.box((-2.6, y0, H+.02), (.25, y1, H+.03), 'roof'); [rb(m, (x-.05, y-.05, 0), (x+.05, y+.05, H-.1), 'steel_white', .01) for x in (-2.5, .1) for y in (y0+.1, y1-.1)]
-        q0, q1 = sorted((s*14.2, s*14.26)); rb(m, (-2.5, q0, .0), (.1, q1, 1.05), 'steel_white', .01); [rb(m, (.02, min(s*12.1, s*14.2)+(2.1*k/3), 1.05), (.1, min(s*12.1, s*14.2)+(2.1*k/3)+.06, H-.1), 'teak', .01) for k in range(4)]; y = s*14.62; m.lathe([(0, 0), (.13, 0), (.13, .3), (.06, .4), (0, .4)], 'lamp_red' if s < 0 else 'lamp_green', (-.6, y-.1*s, 1.1), 14); rb(m, (-1.4, min(y-.2*s, y-.26*s), .9), (0, max(y-.2*s, y-.26*s), 1.7), 'hull_black', .01)
     return m
 def dome(w=8.0, l=9.0, h=1.9, low=.24):                                        # wrought-iron and glass dome over the forward stair, seen from inside and outside
     m = Mesh(); a = np.linspace(0, 2*PI, 65); sq = lambda t, p=.55: np.sign(t)*abs(t)**p; el = lambda k, z: [(l/2*k*sq(np.cos(t)), w/2*k*sq(np.sin(t)), z) for t in a]; K = [(np.cos(q), h*np.sin(q)) for q in np.linspace(0, PI/2*.97, 10)]
@@ -77,7 +64,7 @@ def breakwater(w=17.):                                                 # plated 
         m.tube([P(0, H(0), .01), P(1, H(1), .01)], .035, 'hull_white', 8); m.tube([P(1, -.05, .01), P(1, H(1), .01)], .03, 'hull_white', 8); m.tube([P(0, .02, .03), P(1, .02, .03)], .03, 'hull_white', 6)
         for t in np.linspace(.08, .95, 8): a, b, c = P(t, 0, .02), P(t, 0, .62), P(t, H(t)-.12, .02); m.quads([[a, b, c, c], [c, c, b, a]], 'hull_white'); m.tube([b, c], .018, 'hull_white', 6)
     return m
-LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('funnel', funnel, 1), ('funnel_base', funnel_base, 0), ('boat', lambda: D6().lifeboat(), 1), ('boat_open', lambda: D6().lifeboat(cover=False), 1), ('cutter', lambda: D6().lifeboat(7.67, 2.18, .91), 1), ('cutter_open', lambda: D6().lifeboat(7.67, 2.18, .91, False), 1), ('collapsible', lambda: lifeboat(8.36, 2.44, .55), 1), ('cowl', cowl, 1), ('cowl_big', lambda: cowl(.75, 3.4), 1), ('chain', chain, 1), ('prop_wing_p', lambda: propeller(3.58, 3, 1), 1), ('prop_wing_s', lambda: propeller(3.58, 3, -1), 1), ('prop_center', lambda: propeller(2.6, 4, 1), 1), ('bossing', bossing, 1), ('bridge', bridge, 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 6.2, 1.5, 1.32), 1), ('clock', clock, 1), ('aerial', aerial, 0), ('breakwater', breakwater, 1))}
+LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('funnel', funnel, 1), ('funnel_base', funnel_base, 0), ('boat', lambda: D6().lifeboat(), 1), ('boat_open', lambda: D6().lifeboat(cover=False), 1), ('cutter', lambda: D6().lifeboat(7.67, 2.18, .91), 1), ('cutter_open', lambda: D6().lifeboat(7.67, 2.18, .91, False), 1), ('collapsible', lambda: lifeboat(8.36, 2.44, .55), 1), ('chain', chain, 1), ('prop_wing_p', lambda: propeller(3.58, 3, 1), 1), ('prop_wing_s', lambda: propeller(3.58, 3, -1), 1), ('prop_center', lambda: propeller(2.6, 4, 1), 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 6.2, 1.5, 1.32), 1), ('clock', clock, 1), ('aerial', aerial, 0), ('breakwater', breakwater, 1))}
 if __name__ == '__main__':
     import pathlib, sys
     O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; mats = set(); tot = 0
