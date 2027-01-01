@@ -111,9 +111,9 @@ class Room:
             out = max(gap, .115) if rib and w >= .76 else gap if rib else gap+.018   # in front of the panel mouldings
             if side: out = -.13                                        # the deep case bridges the gap to the lining
             for u in c:
-                x, y, yaw = {'P': (u, at-.02+out, 90), 'S': (u, at+.02-out, 270), 'A': (at-.02+out, u, 0), 'F': (at+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
+                x, y, yaw = {'P': (u, at-.02+out, 90), 'S': (u, at+.02-out, 270), 'A': (at-.02+out, u, 0), 'F': (at+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q, e=0.: b[2]+e*(k == 'A') > q[0]+.01 and b[0]-e*(k == 'F') < q[2]-.01 and b[3]+e*(k == 'P') > q[1]+.01 and b[1]-e*(k == 'S') < q[3]-.01      # e: room left in front
                 if any(abs((dx if k in 'PS' else dy)-u) < w/2+dw and abs((dy if k in 'PS' else dx)-(y if k in 'PS' else x)) < .3+gap and (lo_ < 2.1 or kd == 'open') for ax, dx, dy, dw, kd in s.dw): continue
-                if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid) or any(np.hypot(x-c[0], y-c[1]) < w/2+.20 and c[2]-s.z(x)+shape(m)[2] > lo_ for v in s.kids.values() for m, c in v if m in ('table_lamp', 'oil_lamp', 'flowers', 'flowers2', 'flowers3')): continue      # nor coats into lampshades
+                if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2], 0 if deep else .22) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid) or any(np.hypot(x-c[0], y-c[1]) < w/2+.20 and c[2]-s.z(x)+shape(m)[2] > lo_ for v in s.kids.values() for m, c in v if m in ('table_lamp', 'oil_lamp', 'flowers', 'flowers2', 'flowers3')): continue      # nor coats into lampshades
                 put(variant(n, x, y, s.own), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
         return False
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall

@@ -6,6 +6,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShipSim.h"
+#include "TitanicAir.h"
 #include "Sound/SoundBase.h"
 #include "TitanicCharacter.h"
 #include "TitanicShip.h"
@@ -63,7 +64,7 @@ void ATitanicEvents::Rocket(float Dt)
 	}
 	if (Burst <= 0 && Stars.Num())
 	{
-		const double A = -Burst, F = FMath::Clamp(1 - A / 7, 0., 1.); Flash->SetIntensity(120000 * F * F * FMath::Min(1., A / .1));
+		const double A = -Burst, F = FMath::Clamp(1 - A / 7, 0., 1.); Flash->SetIntensity(120000 * F * F * FMath::Min(1., A / .1)); if (Air) { Air->FlashAt = Flash->GetComponentLocation(); Air->FlashCd = F > 0 ? Flash->Intensity : 0; }
 		for (int32 i = 0; i < Stars.Num(); ++i) { StarV[i] = StarV[i] * FMath::Exp(-Dt * .9) - U * 260 * Dt; Stars[i]->AddWorldOffset(StarV[i] * Dt); Stars[i]->SetWorldScale3D(FVector(.55 * F + .001)); if (F <= 0) Stars[i]->SetVisibility(false); }
 		if (F <= 0) { Flash->SetVisibility(false); Burst = -10; }
 	}
