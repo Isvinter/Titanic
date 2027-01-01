@@ -79,11 +79,11 @@ void ATitanicShip::BuildDoors()
 		auto Rank = [&](int32 R) { const FString T = Sim->Rooms[R].Type.ToString(); return T.Contains(TEXT("spiral")) ? 4 : T.Contains(TEXT("stair")) || T.StartsWith(TEXT("hall")) ? 2 : T == TEXT("corr") || T == TEXT("scotland_road") ? 3 : 1; };
 		const FShipRoom& RA = Sim->Rooms[D.A]; const double Mid = D.bAxisX ? (RA.X0 + RA.X1) / 2 : (RA.Y0 + RA.Y1) / 2, At = (D.bAxisX ? D.Pos.X : D.Pos.Y) / 100;
 		const bool bALow = Mid < At, bToLow = Rank(D.A) == Rank(D.B) ? D.bAxisX : (Rank(D.A) < Rank(D.B)) == bALow; const float Flip = bToLow == D.bAxisX ? 1 : -1; float Slide = 1;
-		if (D.Class == TEXT("wtd")) for (const FShipDoor& O : Sim->Doors) if (&O != &D && O.Deck == D.Deck && FVector::Dist2D(O.Pos, D.Pos + (D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0)) * D.W * 100) < 50 + O.W * 50) Slide = -1;
+		if (D.Class == TEXT("wtd") && D.Face) Slide = D.Slide; else if (D.Class == TEXT("wtd")) for (const FShipDoor& O : Sim->Doors) if (&O != &D && O.Deck == D.Deck && FVector::Dist2D(O.Pos, D.Pos + (D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0)) * D.W * 100) < 50 + O.W * 50) Slide = -1;
 		for (int32 k = 0; k < N; ++k)
 		{
 			const float Sg = k ? -1 : 1; const FVector Along = D.bAxisX ? FVector(0, 1, 0) : FVector(1, 0, 0);
-			FDoorLeaf L; L.Door = i; L.Base = D.Pos - Along * Sg * D.W * 50; L.Closed = (D.bAxisX ? 90 : 0) + (k ? 180 : 0); L.Swing = (D.Class == TEXT("wtd") ? Slide : 95.f * Flip) * (k ? -1 : 1); L.Cur = 0;
+			FDoorLeaf L; L.Door = i; L.Base = D.Pos - Along * Sg * D.W * 50 + (D.bAxisX ? FVector(1, 0, 0) : FVector(0, 1, 0)) * D.Face * 10.3; L.Closed = (D.bAxisX ? 90 : 0) + (k ? 180 : 0); L.Swing = (D.Class == TEXT("wtd") ? Slide : 95.f * Flip) * (k ? -1 : 1); L.Cur = 0;
 			L.C = AddMesh(M, P, FTransform(FRotator(0, L.Closed, 0), L.Base)); L.C->ComponentTags.Add(TEXT("Door")); Leaves.Add(L);
 		}
 		// Public rooms stood open that night; cabins, stores and the bulkhead doors on the tank top were shut.

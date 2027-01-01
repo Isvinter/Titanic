@@ -23,10 +23,15 @@ def berg():                                                            # height 
 def leaf(c, w, h):                                                     # hinge at origin, leaf along +x, thickness in y
     m = Mesh(); g = .006; W = w-2*g; mat = {'white': 'trim_white', 'oak': 'oak', 'steel': 'steel_white', 'wtd': 'steel_grey'}[c]; t = .021
     if c == 'wtd':
-        m.box((g, -.03, 0), (w-g, .03, h-.01), mat)
-        for z in np.linspace(.12, h-.12, 5): m.box((.03, .03, z-.03), (w-.03, .075, z+.03), mat); m.box((.03, -.075, z-.03), (w-.03, -.03, z+.03), mat)
-        for z in np.linspace(.2, h-.2, 4):
-            for x in (.06, w-.06): m.cyl((x, -.1, z), (x, .1, z), .02, 'steel', 8)
+        m.box((g, -.012, .004), (w-g, .012, h-.008), mat)               # cast plate with a frame and ribs on both faces, no deeper than the bulkhead
+        for s in (-1, 1):
+            Y = lambda d: sorted((s*.012, s*d)); bx = lambda x0, x1, z0, z1, d=.034: m.box((x0, Y(d)[0], z0), (x1, Y(d)[1], z1), mat)
+            for z0, z1 in ((.004, .060), (h-.064, h-.008)): bx(g, w-g, z0, z1)
+            for x0, x1 in ((g, .060), (w-.060, w-g)): bx(x0, x1, .06, h-.064)
+            for z in np.linspace(.06, h-.064, 7)[1:-1]: bx(.060, w-.060, z-.016, z+.016, .030)
+            bx(w/2-.016, w/2+.016, .06, h-.064, .030)
+            for z in np.linspace(.12, h-.12, 9):
+                for x in (.033, w-.033): c = np.linspace(0, 2*np.pi, 9); P = [(x+.010*np.cos(t), s*.034, z+.010*np.sin(t)) for t in c]; Q = [(x+.006*np.cos(t), s*.0375, z+.006*np.sin(t)) for t in c]; k = -s; m.quads([[P[i], P[i+1], Q[i+1], Q[i]][::k] for i in range(8)], mat); m.tris([[(x, s*.0375, z), Q[i], Q[i+1]][::k] for i in range(8)], mat)
         return m
     m.box((g, -t, .012), (w-g, t, h-.014), mat)
     if c in ('white', 'oak'):
