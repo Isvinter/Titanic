@@ -71,10 +71,10 @@ void ATitanicRun::Prepare()
 	{
 		// Targets within reach of the start, on floors that will stay dry long enough to get there.
 		TArray<int32> C = Find(S.Room, S.Deck).FilterByPredicate([this](int32 I) { const FShipRoom& R = Sim->Rooms[I]; const FVector M((R.X0 + R.X1) * 50, (R.Y0 + R.Y1) * 50, R.Z0 * 100); return FMath::Abs(M.Z - P->GetActorLocation().Z) < 900 && FMath::Abs(M.X - P->GetActorLocation().X) < 9000 && R.Level < Sim->Height(M) + .4; });
-		if (!C.Num()) C = Find(S.Room, S.Deck); if (!C.Num()) { UE_LOG(LogTitanic, Error, TEXT("TITANIC run: no room %s"), *S.Room); return; }
+		if (!C.Num()) C = Find(S.Room, S.Deck); if (S.Do == TEXT("wake")) { const TArray<int32> Z = C.FilterByPredicate([this](int32 I) { return Ship->Dark(I); }); if (Z.Num() >= S.Count) C = Z; } if (!C.Num()) { UE_LOG(LogTitanic, Error, TEXT("TITANIC run: no room %s"), *S.Room); return; }
 		for (int32 k = 0; k < S.Count && C.Num(); ++k)
 		{
-			const int32 j = Rnd.RandHelper(C.Num()); FMark M; M.P = Spot(C[j]) - FVector(0, 0, 88); C.RemoveAtSwap(j);
+			const int32 j = Rnd.RandHelper(C.Num()); FMark M; M.P = Spot(C[j]) - FVector(0, 0, 88); M.Room = C[j]; if (S.Do == TEXT("wake") && Ship->Dark(M.Room)) Ship->SleepIn(M.Room, S.By * 60); C.RemoveAtSwap(j);   // they sleep until you come
 			if (S.Do == TEXT("take")) { M.C = NewObject<UStaticMeshComponent>(this); M.C->SetMobility(EComponentMobility::Movable); M.C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/SM_%s.SM_%s"), *S.Item, *S.Item))); M.C->SetCollisionEnabled(ECollisionEnabled::NoCollision); M.C->RegisterComponent(); M.C->SetWorldLocation(M.P); }
 			Marks.Add(M);
 		}
@@ -97,7 +97,7 @@ bool ATitanicRun::OnUse()
 	if (Phase != EPhase::Live || !Steps.IsValidIndex(At)) return false; FStep& S = Steps[At]; const FVector L = P->GetActorLocation(); const double T = Sim->Time;
 	if (S.Do == TEXT("take") || S.Do == TEXT("wake")) for (FMark& M : Marks) if (!M.bDone && FVector::Dist(M.P + FVector(0, 0, 60), L) < 190)
 	{
-		M.bDone = true; if (M.C) { M.C->DestroyComponent(); M.C = nullptr; Carry = S.Item; Events->Play(TEXT("pickup"), .8f); } else { Events->Play(TEXT("thud"), .5f); Say(TEXT("»Ziehen Sie sich warm an. Nur eine Vorsichtsmaßnahme.«")); }
+		M.bDone = true; if (M.C) { M.C->DestroyComponent(); M.C = nullptr; Carry = S.Item; Events->Play(TEXT("pickup"), .8f); } else { Ship->Switch(M.Room, true); Events->Play(TEXT("thud"), .5f); Say(TEXT("»Ziehen Sie sich warm an. Nur eine Vorsichtsmaßnahme.«")); }
 		if (!Marks.ContainsByPredicate([](const FMark& K) { return !K.bDone; })) Next(); return true;
 	}
 	if (S.Do == TEXT("helm") && Standing(TEXT("wheelhouse"), TEXT("BOAT")))

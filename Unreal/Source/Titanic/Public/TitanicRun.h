@@ -15,7 +15,7 @@ class TITANIC_API ATitanicRun : public AActor
 public:
 	ATitanicRun() { PrimaryActorTick.bCanEverTick = true; }
 	struct FStep { FString Do, Room, Alt, Item, Deck, Text; double By = -1, Minutes = 0, XMax = 1e9; int32 Count = 1; };
-	struct FMark { FVector P; bool bDone = false; UStaticMeshComponent* C = nullptr; };
+	struct FMark { FVector P; int32 Room = -1; bool bDone = false; UStaticMeshComponent* C = nullptr; };
 	enum class EPhase { Idle, Intro, Live, Over };
 	virtual void Tick(float Dt) override;
 	bool Begin(ATitanicShip*, ATitanicEvents*);

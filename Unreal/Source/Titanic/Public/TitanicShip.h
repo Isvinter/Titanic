@@ -31,9 +31,15 @@ public:
 	bool Crushed(const FVector& P) const; int32 FunnelsDown = 0, Splashes = 0; FVector LastFunnel = FVector::ZeroVector, SplashA = FVector::ZeroVector, SplashB = FVector::ZeroVector;
 	/** World transform of funnel i while it still stands. */
 	bool FunnelAt(int32 i, FTransform& Out) const; FVector PartWorld(int32 P, const FVector& Local) const; static double BreakX();
+	/** Cabins whose people sleep: lamps out until the given second or until somebody throws the switch. */
+	void SleepIn(int32 Room, double Until) { FNight& N = Night.FindOrAdd(Room); N.Until = Until; N.Hand = -1; LampClock = 0; } bool Dark(int32 Room) const; void Switch(int32 Room, bool bOn) { Night.FindOrAdd(Room).Hand = bOn; LampClock = 0; }
+	/** The thrown-back blanket of the bed at L (ship space, cm) lies there or is away, because somebody sleeps under it. */
+	void Cover(const FVector& L, bool bUpper, bool bThere);
 private:
+	struct FCover { UInstancedStaticMeshComponent* Ism; int32 Index; FTransform Home; bool bUpper; }; TArray<FCover> Covers;
+	struct FNight { double Until = -1e9; int32 Hand = -1; bool bOut = false; }; TMap<int32, FNight> Night; struct FFixture { UInstancedStaticMeshComponent* Ism; int32 Index, Room; }; TArray<FFixture> Fixtures;
 	struct FDoorLeaf { UStaticMeshComponent* C; int32 Door; FVector Base; float Closed, Swing, Cur; };
-	struct FLoose { UInstancedStaticMeshComponent* Ism; int32 Index; UStaticMesh* Mesh; FTransform Home; float Mass; int32 PartIdx; float Volume; UStaticMeshComponent* Body = nullptr; double Asleep = 0; };
+	struct FLoose { UInstancedStaticMeshComponent* Ism; int32 Index; UStaticMesh* Mesh; FTransform Home; float Mass; int32 PartIdx; float Volume; UStaticMeshComponent* Body = nullptr; double Asleep = 0; bool bLamp = false; }; void Unlit(UStaticMeshComponent* C, bool bOut);
 	struct FSpin { UStaticMeshComponent* C; FVector Base; FQuat Turn; int32 Kind; };
 	struct FThrow { UStaticMeshComponent* Crank, *Rod, *Cross, *VRod, *VTop; FVector Base; FQuat Turn; double X, XV, Phase; };
 	struct FFunnel { UStaticMeshComponent* C; int32 PartIdx; FVector Home, Base; FQuat Q = FQuat::Identity; FVector W = FVector::ZeroVector, V = FVector::ZeroVector; int32 Phase = 0; bool bSplash = false; };   // 0 stands, 1 topples about its foot, 2 lies on the deck and slides, 3 in the sea, 4 gone

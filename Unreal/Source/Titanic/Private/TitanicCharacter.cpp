@@ -28,11 +28,11 @@ void ATitanicCharacter::BeginPlay()
 void ATitanicCharacter::SetupPlayerInputComponent(UInputComponent* C)
 {
 	Super::SetupPlayerInputComponent(C); UEnhancedInputComponent* E = Cast<UEnhancedInputComponent>(C); if (!E) return;
-	UInputAction* Mv = Action(TEXT("Move"), 2), * Lk = Action(TEXT("Look"), 2), * Us = Action(TEXT("Use"), 0), * Tc = Action(TEXT("Torch"), 0), * Gh = Action(TEXT("Ghost"), 0), * Rn = Action(TEXT("Run"), 0), * Jp = Action(TEXT("Jump"), 0), * Cr = Action(TEXT("Crouch"), 0), * La = Action(TEXT("Lapse"), 0);
+	UInputAction* Mv = Action(TEXT("Move"), 2), * Lk = Action(TEXT("Look"), 2), * Us = Action(TEXT("Use"), 0), * Tc = Action(TEXT("Torch"), 0), * Gh = Action(TEXT("Ghost"), 0), * Rn = Action(TEXT("Run"), 0), * Jp = Action(TEXT("Jump"), 0), * Cr = Action(TEXT("Crouch"), 0), * La = Action(TEXT("Lapse"), 0), * Li = Action(TEXT("Light"), 0);
 	Map = NewObject<UInputMappingContext>(this, TEXT("Map"));
 	auto Key = [this](UInputAction* A, FKey K, bool bSwizzle = false, bool bNeg = false) { FEnhancedActionKeyMapping& M = Map->MapKey(A, K); if (bSwizzle) M.Modifiers.Add(NewObject<UInputModifierSwizzleAxis>(Map)); if (bNeg) M.Modifiers.Add(NewObject<UInputModifierNegate>(Map)); };
 	Key(Mv, EKeys::W, true); Key(Mv, EKeys::S, true, true); Key(Mv, EKeys::D); Key(Mv, EKeys::A, false, true); Key(Mv, EKeys::Up, true); Key(Mv, EKeys::Down, true, true); Key(Mv, EKeys::Right); Key(Mv, EKeys::Left, false, true); Key(Mv, EKeys::Gamepad_Left2D);
-	Key(Lk, EKeys::Mouse2D); Key(Us, EKeys::E); Key(Us, EKeys::Gamepad_FaceButton_Left); Key(Tc, EKeys::F); Key(Gh, EKeys::V); Key(Rn, EKeys::LeftShift); Key(Jp, EKeys::SpaceBar); Key(Cr, EKeys::LeftControl); Key(La, EKeys::T); Key(Us, EKeys::Enter);
+	Key(Lk, EKeys::Mouse2D); Key(Us, EKeys::E); Key(Us, EKeys::Gamepad_FaceButton_Left); Key(Tc, EKeys::F); Key(Gh, EKeys::V); Key(Rn, EKeys::LeftShift); Key(Jp, EKeys::SpaceBar); Key(Cr, EKeys::LeftControl); Key(La, EKeys::T); Key(Us, EKeys::Enter); Key(Li, EKeys::L); Key(Li, EKeys::Gamepad_FaceButton_Top); E->BindAction(Li, ETriggerEvent::Started, this, &ATitanicCharacter::Light);
 	E->BindAction(La, ETriggerEvent::Started, this, &ATitanicCharacter::Lapse); E->BindAction(La, ETriggerEvent::Completed, this, &ATitanicCharacter::LapseOff);
 	E->BindAction(Mv, ETriggerEvent::Triggered, this, &ATitanicCharacter::Move); E->BindAction(Lk, ETriggerEvent::Triggered, this, &ATitanicCharacter::Look); E->BindAction(Us, ETriggerEvent::Started, this, &ATitanicCharacter::Use); E->BindAction(Tc, ETriggerEvent::Started, this, &ATitanicCharacter::ToggleTorch); E->BindAction(Gh, ETriggerEvent::Started, this, &ATitanicCharacter::Ghost);
 	E->BindAction(Rn, ETriggerEvent::Started, this, &ATitanicCharacter::Run); E->BindAction(Rn, ETriggerEvent::Completed, this, &ATitanicCharacter::Walk); E->BindAction(Jp, ETriggerEvent::Started, this, &ATitanicCharacter::RiseOn); E->BindAction(Jp, ETriggerEvent::Completed, this, &ATitanicCharacter::RiseOff);
@@ -46,6 +46,10 @@ void ATitanicCharacter::Walk() { GetCharacterMovement()->MaxWalkSpeed = 190; Get
 void ATitanicCharacter::RiseOn() { bRise = true; if (bClimbing) { bClimbing = false; Ladder = -1; GetCharacterMovement()->SetMovementMode(MOVE_Falling); } else if (GetCharacterMovement()->IsMovingOnGround()) Jump(); }
 void ATitanicCharacter::RiseOff() { bRise = false; StopJumping(); }
 void ATitanicCharacter::ToggleTorch() { Torch->SetVisibility(!Torch->IsVisible()); }
+void ATitanicCharacter::Light()                                // the switch by the door, in cabins and other small rooms
+{
+	if (bLocked || !Ship || !Sim || !Sim->Rooms.IsValidIndex(Room)) return; const FShipRoom& R = Sim->Rooms[Room]; if (R.bOut || (R.X1 - R.X0) * (R.Y1 - R.Y0) > 90) return; Ship->Switch(Room, Ship->Dark(Room)); if (OnLight) OnLight();
+}
 void ATitanicCharacter::Ghost() { bGhost = !bGhost; SetActorEnableCollision(!bGhost); GetCharacterMovement()->SetMovementMode(bGhost ? MOVE_Flying : MOVE_Falling); Walk(); }
 void ATitanicCharacter::Use() { if (bLocked) { if (OnConfirm) OnConfirm(); return; } if (OnUse && OnUse()) return; TryUse(); }
 void ATitanicCharacter::Lapse() { if (Sim && !bLocked) Sim->TimeScale = 20; }
@@ -56,7 +60,7 @@ FString ATitanicCharacter::Hint() const
 	if (!Sim || !Sim->bReady || bLocked) return FString();
 	if (bClimbing) return TEXT("W/S – hinauf/hinab   E – loslassen");
 	bool bTop = false; if (LadderAt(bTop) >= 0) return bTop ? TEXT("E – Leiter hinab") : TEXT("E – Leiter hinauf");
-	const int32 D = Ship ? Ship->DoorAt(Cam->GetComponentLocation(), Cam->GetForwardVector()) : -1; if (D < 0) return FString();
+	const int32 D = Ship ? Ship->DoorAt(Cam->GetComponentLocation(), Cam->GetForwardVector()) : -1; if (D < 0) return Ship && Ship->Dark(Room) && Sim->Power > .1 ? TEXT("L – Licht machen") : FString();
 	if (const int32 H = Ship->DoorHeld(D)) return H == 1 ? TEXT("Schott, von der Brücke verriegelt") : TEXT("Wasser drückt gegen die Tür");
 	return Sim->Doors[D].bOpen ? TEXT("E – schließen") : TEXT("E – öffnen");
 }

@@ -132,13 +132,20 @@ def step_boxes(m, n=8, most=9, force=False):                                    
         if best is None: break
         _, a0, b0, a1, b1, h = best; left[a0:a1, b0:b1] = False; out.append((lo[0]+a0*c[0], lo[1]+b0*c[1], lo[2], lo[0]+a1*c[0], lo[1]+b1*c[1], h))
     return out
-def hull_points(V):                                                    # support points in 42 directions: a hull that rolls where the thing is round
-    D = [A(d, float) for d in np.ndindex(3, 3, 3) if d != (1, 1, 1)]; D = [d-1 for d in D]+[A([np.cos(a)*c, np.sin(a)*c, z]) for a in (np.pi/8+np.arange(8)*np.pi/4) for c, z in ((1, .0), (.75, .66))]; i = {int(np.argmax(V@d+1e-6*(V@A([.3, .2, .1])))) for d in D}; return V[sorted(i)]
+def hull_points(V):                                                    # support points in 26 directions, and the faces it stands on and carries things with, so that it stands flat and still rolls where it is round
+    D = [A(d, float)-1 for d in np.ndindex(3, 3, 3) if d != (1, 1, 1)]; t = V@A([.3, .2, .1])*1e-6; P = [V[int(np.argmax(V@d+t))] for d in D if d[0] or d[1]]; lo, hi = V[:, 2].min(), V[:, 2].max(); h = hi-lo
+    for z, n, w in ((lo, 14, min(.4, .1*h)), (hi, 8, min(.15, .1*h))):
+        F = V[abs(V[:, 2]-z) <= w]; a = np.arange(n)*2*np.pi/n+.1
+        for b in a: q = F[int(np.argmax(F[:, 0]*np.cos(b)+F[:, 1]*np.sin(b)))]; P.append([q[0], q[1], z])
+    return np.unique(np.round(A(P), 3), axis=0)
 def planar(P, g):                                                       # box projection in metres, v = up on walls
     ax = np.argmax(np.abs(g)-A([0, 0, .15])*0, axis=1); U = np.empty(P.shape[:-1]+(2,))
     for k, (u, v) in enumerate(((1, 2), (0, 2), (0, 1))):
         i = ax == k; U[i, :, 0] = P[i][..., u]; U[i, :, 1] = -P[i][..., v] if k < 2 else P[i][..., v]
     return U
+def placed(P, t):                                                      # points of a fitting at its place [x, y, z, yaw(, pitch, roll, scale)], turned as Unreal does
+    y, p, r = np.radians([t[i] if len(t) > i else 0 for i in (3, 4, 5)]); cy, sy, cp, sp, cr, sr = np.cos(y), np.sin(y), np.cos(p), np.sin(p), np.cos(r), np.sin(r)
+    return np.asarray(P)*(t[6] if len(t) > 6 else 1)@np.array([[cp*cy, cp*sy, sp], [sr*sp*cy-cr*sy, sr*sp*sy+cr*cy, -sr*cp], [-(cr*sp*cy+sr*sy), cy*sr-cr*sp*sy, cr*cp]])+np.asarray(t[:3], float)
 def rotz(a): c, s = np.cos(a), np.sin(a); return A([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
 def rotx(a): c, s = np.cos(a), np.sin(a); return A([[1., 0, 0], [0, c, -s], [0, s, c]])
 def roty(a): c, s = np.cos(a), np.sin(a); return A([[c, 0, s], [0, 1., 0], [-s, 0, c]])

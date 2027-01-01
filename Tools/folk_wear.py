@@ -37,6 +37,7 @@ def sheet(m, c, X, mat, n0=None, thick=.002, U=None, flip=False, carry=True):   
     if (ref is not None and N[r//2, k//2]@ref < 0) or flip: Y, X, N = Y[:, ::-1], A(X)[:, ::-1], -N[:, ::-1]
     L = lambda a: np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))]); U = np.stack(np.meshgrid(L(A(X)[r//2]), L(A(X)[:, k//2])), -1); m.grid(Y, mat, U); b = np.concatenate([Y[0], Y[1:, -1], Y[-1, -2::-1], Y[-2:0:-1, 0]]); n = np.concatenate([N[0], N[1:, -1], N[-1, -2::-1], N[-2:0:-1, 0]]); j = np.roll(np.arange(len(b)), -1); q = np.stack([b, b-n*thick, b[j]-n[j]*thick, b[j]], 1); m.quads(q, mat); return Y
 class Person:
+    lay = None
     def __init__(s, name, sp):
         s.name, s.sp = name, sp; s.V = folk.body(sp['sex'], sp['age'], sp.get('weight', 0), sp.get('height', 0), sp.get('seed', 0), sp.get('face', ())); s.p = p = folk.Poser(s.V); s.X = p.V; B = folk.base(); s.q = np.random.default_rng(sp.get('seed', 0)+900); s.T = B[2][B[4] == 'helper-tights'][:, ::-1]; u = np.unique(s.T); Y = s.X[u]
         s.crotch = Y[abs(Y[:, 1]) < .008][:, 2].min(); s.foot = Y[:, 2].min(); s.k = (s.X[:13380, 2].max()-s.foot)/1.75; s.waist = p.H['spine04'][2]+.02; s.neck = p.H['neck01']; s.pose = sp['pose'](p) if callable(sp['pose']) else sp['pose']; s.Q = s.pose.at(1); s.m = Mesh(); m = s.skin(s.X); s.X1 = m
@@ -176,7 +177,7 @@ class Person:
             if hat: r = np.hypot((X[:, 0]-s.hx)/(s.ha+.006), X[:, 1]/(s.hb+.006)); h = np.clip((X[:, 2]-s.zh+.022)/.016, 0, 1); q = np.where(r > 1, 1+(1/np.maximum(r, 1)-1)*h, 1); X[:, 0] = s.hx+(X[:, 0]-s.hx)*q; X[:, 1] *= q; X[:, 2] = np.where(X[:, 2] > s.top-.004, s.top-.004, X[:, 2]); keep &= X[F][:, :, 2].max(1) < s.top-.012
             return X, keep
         s.part(D/f'{kind}.mhclo', mat, edit)
-        if kind == 'ponytail01': s.bun(mat)
+        if kind == 'ponytail01' and s.sp['wear'] != 'sleep': s.bun(mat)
     def bun(s, mat):                                                    # the long hair coiled at the back of the head: a rope of strands wound into a knot
         o = A([s.hx-s.ha-.012, 0, s.zh+.004]); t = np.linspace(0, 1, 90); a = t*2*PI*2.6; r = .040*(1-t)**.8+.006; x = -.012-.026*t**1.5; P = np.stack([o[0]+x, o[1]+r*np.cos(a), o[2]+r*np.sin(a)], 1); R = np.interp(t, [0, .06, .8, 1], [.006, .0165, .015, .006]); q = norm(np.gradient(P, axis=0)); u = norm(np.cross(q, [1, 0, 0])); v = np.cross(q, u); b = np.linspace(0, 2*PI, 15); G = [[P[i]+R[i]*(1+.10*np.sin(5*w+i*.45))*(np.cos(w+i*.10)*u[i]+np.sin(w+i*.10)*v[i]) for w in b] for i in range(len(P))]
         U = np.stack(np.meshgrid(np.linspace(.12, .30, len(b)), np.linspace(.75, .25, len(P))), -1); Y = s.rigid(A(G)); s.m.grid(Y, 'hairknot_'+s.sp.get('haircol', 'brown'), np.stack(np.meshgrid(np.linspace(0, .10, len(b)), np.linspace(0, 1.1, len(P))), -1), closed=True)
@@ -227,14 +228,37 @@ class Person:
             return 1. if side and not lip and p[2] > z-.070*k and p[0] > s.hx+.002 and p[2] < s.ear-.01 else 0.
         s.strands(test, n, length, lambda r, n: norm(n*.35+A([.10, 0, -1.])), 'whisker_'+col, .35, seed=seed+5, lift=.25)
     def shoes(s, kind='shoes03', mat=None): Y = s.part(ROOT/f'Assets/mhs/clothes/{kind}/{kind}.mhclo', mat or 'shoe_'+kind[-2:]); s.floor = Y[:, 2].min()
+    def sleep(s, bed, z, x0, x1, y0, y1, drop, mat, roll=0.):           # lying in a bed of the ship, the blanket up to the chin; z: top of the mattress, the head towards -x
+        B = Mesh.read(ROOT/f'build/mesh/{bed}.tmesh'); T = B.arrays()[0]; T = T[(T[..., 2].min(1) < z+.42) & (T[..., 2].max(1) > z-.25)]; U, I = np.unique(T.reshape(-1, 3).round(4), axis=0, return_inverse=True); I = I.reshape(-1, 3); I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 2] != I[:, 0])]; tr = BVHTree.FromPolygons(U.tolist(), I.tolist())
+        V, _, BF, _, _ = folk.base(); bf = BF[folk.base()[4] == 'body'][:, ::-1]; u, i = np.unique(bf, return_inverse=True); i = i.reshape(-1, 4); X = s.X1[u]; hd = s.X[u][:, 2] > s.neck[2]+.075*s.k; c = X[hd].mean(0); cy = (y0+y1)/2; a = np.radians(roll); R0 = A([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])@A([[0, 0, -1.], [0, 1, 0], [1, 0, 0]])
+        def under(P): return A([(lambda h: h[0][2] if h[0] is not None else z)(tr.ray_cast(Vector((float(np.clip(p[0], x0+.02, x1-.02)), float(np.clip(p[1], y0+.02, y1-.02)), z+.42)), Vector((0, 0, -1)))) for p in P])
+        def lie(t):                                                     # the head sinks into the pillow, the trunk comes down to the mattress
+            M = A([[np.cos(t), 0, np.sin(t)], [0, 1, 0], [-np.sin(t), 0, np.cos(t)]])@R0; Y = (X-c)@M.T; Y[:, 0] += x0+.225; Y[:, 1] += cy; k = np.where(hd)[0][::7]; dz = (under(Y[k])-Y[k][:, 2]).max()-.022; Y[:, 2] += dz; j = np.where(~hd & (Y[:, 0] > x0+.62))[0][::23]; return M, A([x0+.225, cy, dz])-M@c, Y, (Y[j][:, 2]-under(Y[j])).min()
+        lo, hi = -.05, .5
+        for _ in range(9): t = (lo+hi)/2; lo, hi = (t, hi) if lie(t)[3] > -.012 else (lo, t)
+        M, o, Y, _ = lie(t); nk = M@s.rigid([s.neck])[0]+o; xt = nk[0]-.030; nx, ny = int((x1-.01-xt)/.018), int((y1-y0+2*drop)/.018); G = np.stack(np.meshgrid(np.linspace(xt, x1-.01, nx), np.linspace(y0-drop, y1+drop, ny), indexing='ij'), -1).reshape(-1, 2); G = np.concatenate([G, np.full((len(G), 1), max(Y[~hd][:, 2].max(), z+.10)+.03)], 1)
+        J = np.arange(nx*ny).reshape(nx, ny); F = np.stack([J[:-1, :-1], J[1:, :-1], J[1:, 1:], J[:-1, 1:]], -1).reshape(-1, 4); F = F if quad_up(G, F) else F[:, ::-1]; f = OUT/f'{s.name}_blanket.npz'; h = repr(('bare', nx, ny, bed, z, drop, [round(float(v), 2) for v in (*o, *M.ravel(), Y.mean())], s.sp.get('again', 0)))
+        if f.exists() and str(np.load(f)['h']) == h: Q = np.load(f)['Q'].astype(float)
+        else: Q = fs.fall(G, F, [(Y, i), (U, I)], np.zeros(len(G)), frames=75, mass=.45, bend=1.2); OUT.mkdir(parents=True, exist_ok=True); np.savez_compressed(f, Q=Q.astype(np.float32), h=h)
+        Q = fs.smooth(Q, F, 2); up = np.zeros(len(Q))                                                           # what the bed still shows through is pushed under again
+        for a_, p_ in enumerate(Q): h_ = tr.ray_cast(Vector((float(p_[0]), float(p_[1]), float(p_[2])+.07)), Vector((0, 0, -1))); up[a_] = max(0, h_[0][2]+.014-p_[2]) if h_[0] is not None else 0
+        up = up.reshape(nx, ny); e_ = np.pad(up, 1, mode='edge'); up = np.maximum.reduce([e_[1+i_:nx+1+i_, 1+j_:ny+1+j_] for i_ in (-1, 0, 1) for j_ in (-1, 0, 1)]); Q = Q.reshape(nx, ny, 3); Q[..., 2] += up; m = Mesh(); uv = np.stack(np.meshgrid(np.arange(ny)*.018, np.arange(nx)*.018), -1); m.grid(Q, mat, uv, flip=not grid_up(Q)); m.grid(Q-[0, 0, .006], mat, uv, flip=grid_up(Q)); [m.tube(e, .005, mat, 6) for e in (Q[:, 0], Q[:, -1], Q[-1])]
+        du, dv = np.gradient(Q, axis=0), np.gradient(Q, axis=1); N = norm(np.cross(du, dv)); N = N if np.median(N[..., 2]) > 0 else -N; w = int(.17/.018); S = Q[:w]+N[:w]*np.linspace(.011, .008, w)[:, None, None]; S = np.concatenate([Q[:1]-N[:1]*.004+[-.008, 0, 0], Q[:1]+N[:1]*.004+[-.012, 0, 0], S]); m.grid(S, 'linen', uv[:len(S)], flip=not grid_up(S[3:])); m.tube(S[-1], .0035, 'linen', 6)     # the sheet turned down over it
+        bp, bf_, bw = s.B; yb = s.skin(bp+fs.quad_normals(bp, bf_)*.006, bw); zc_ = bp[bf_][..., 2]; kb = (zc_.max(1) < s.neck[2]+.045*s.k) & (zc_.min(1) > s.neck[2]-.17*s.k); nb = fs.quad_normals(yb, bf_); s.m.quads(yb[bf_[kb]], 'linen', nb[bf_[kb]])       # a nightshirt
+        s.collar(kind='fold', mat='linen')
+        s.lay = (M, o, m, float(np.median(Q[int(.28/.018), ny//2-4:ny//2+5, 2])))
     def write(s):                                                       # seated: the floor lies where the seat is as high as a chair, short legs dangle
-        own = ('skin_', 'hair', 'brow_', 'lash', 'eye_', 'whisker_', 'shoe_'); s.m.mats = [k if k.startswith(own) else 'folk_'+k for k in s.m.mats]; P = s.m.arrays()[0].reshape(-1, 3); z = min(s.floor, s.seat_fl+s.seat_z-folk.SEAT) if s.pose.sit else s.floor; O = A([0, 0, z]); s.seat_z = s.seat_fl+s.seat_z-z if s.pose.sit else 0; m = Mesh(); m.add(s.m, None, -O); H = s.rigid([s.p.H['head']])[0]-O; n = m.write(ROOT/f'build/mesh/folk_{s.name}.tmesh', nocoll=True); lo, hi = m.arrays()[0].reshape(-1, 3).min(0), m.arrays()[0].reshape(-1, 3).max(0)
+        own = ('skin_', 'hair', 'brow_', 'lash', 'eye_', 'whisker_', 'shoe_'); s.m.mats = [k if k.startswith(own) else 'folk_'+k for k in s.m.mats]; P = s.m.arrays()[0].reshape(-1, 3)
+        if s.lay:
+            M, o, b, zc = s.lay; b.mats = ['folk_'+k for k in b.mats]; m = Mesh(); m.add(s.m, M, o); m.add(b); n = m.write(ROOT/f'build/mesh/folk_{s.name}.tmesh', nocoll=True); p = m.arrays()[0].reshape(-1, 3); info = dict(neck=[0, 0, round(zc+.26, 3)], head=[0, 0, 1], lo=[round(float(x), 3) for x in p.min(0)], hi=[round(float(x), 3) for x in p.max(0)], sit=False, sleep=True, bed=s.sp['bed'][0], seat=0, tris=int(n), mats=m.mats); (OUT/f'{s.name}.json').write_text(json.dumps(info)); return info
+        z = min(s.floor, s.seat_fl+s.seat_z-folk.SEAT) if s.pose.sit else s.floor; O = A([0, 0, z]); s.seat_z = s.seat_fl+s.seat_z-z if s.pose.sit else 0; m = Mesh(); m.add(s.m, None, -O); H = s.rigid([s.p.H['head']])[0]-O; n = m.write(ROOT/f'build/mesh/folk_{s.name}.tmesh', nocoll=True); lo, hi = m.arrays()[0].reshape(-1, 3).min(0), m.arrays()[0].reshape(-1, 3).max(0)
         info = dict(neck=[round(float(x), 4) for x in H], head=[round(float(x), 4) for x in s.Q[0]['head'][:, 0]], lo=[round(float(x), 3) for x in lo], hi=[round(float(x), 3) for x in hi], sit=bool(s.pose.sit), seat=round(float(getattr(s, 'seat_z', 0)), 3), tris=int(n), mats=m.mats, hands={a: [round(float(x), 4) for x in s.Q[1]['wrist.'+a]-O] for a in 'RL'}); (OUT/f'{s.name}.json').write_text(json.dumps(info)); return info
 @__import__('functools').lru_cache(None)
 def clear():                                                            # the see-through cornea of the eyes: where the eye texture is transparent
     im = bpy.data.images.load(str(ROOT/'Assets/mhs/eyes/materials/blue_eye.png')); w, h = im.size; a = np.zeros(w*h*4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im); return a.reshape(h, w, 4)[..., 3]
 def iris(c): a = clear(); return a[np.clip((c[:, 1]*len(a)).astype(int), 0, len(a)-1), np.clip((c[:, 0]*len(a)).astype(int), 0, len(a)-1)] > .5
 def quad_up(P, F): return np.cross(P[F[0, 2]]-P[F[0, 0]], P[F[0, 3]]-P[F[0, 1]])[2] > 0
+def grid_up(G): a, b = len(G)//2, G.shape[1]//2; return np.cross(G[min(a+1, len(G)-1), b]-G[a-1, b], G[a, b+1]-G[a, b-1])[2] < 0
 def u3(u): return np.concatenate([u, 0*u[:, :1]], 1)
 if __name__ == '__main__' and '--' in sys.argv:
     import folk_cast

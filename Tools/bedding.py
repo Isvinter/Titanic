@@ -22,11 +22,12 @@ def bedding(m, x0, x1, y0, y1, z, th, blanket='blanket', made=True, drop=(.0, .0
     q = np.random.default_rng(sd); L, W = x1-x0, y1-y0; zt = z+th; cy = (y0+y1)/2; B = field(q, 5, (5, 13)); C = field(q, 4, (14, 30)); r = .03
     side = q.integers(2)*2-1 if min(drop) == max(drop) else (1 if drop[1] > drop[0] else -1)
     xb = lambda k: x0+.52+(0 if made else (.16+(.62*L-.52)*sm((side*k+.55)/1.35)+.05*np.sin(4*k+sd)))                                 # upper hem of the blanket across the bed
-    low = lambda x, k: .035*sm((x-xb(k)-.10)/.08)*(1-sm((x-x1+.12)/.08))*min(1, (1-min(abs(k), 1))/.12)                         # the mattress gives way where the blanket hides it, so coarse reflections do not mix the two
+    low = lambda x, k: 0 if not made else .035*sm((x-xb(k)-.10)/.08)*(1-sm((x-x1+.12)/.08))*min(1, (1-min(abs(k), 1))/.12)                         # the mattress gives way where the blanket hides it, so coarse reflections do not mix the two
     X, Y = np.linspace(x0, x1, 60), np.linspace(-1, 1, 30); edge = lambda k: 1-max(0, abs(k)-.86)/.14                                    # mattress in its sheet
     sheet(m, [[(x, cy+W/2*np.sign(k)*min(abs(k), 1), zt-.030*(1-min(edge(k), 1))**2-.030*(1-min(1, min(x-x0, x1-x)/.05))**2+(.010 if made else .020)*C(x, k*W/2)*min(edge(k), 1)-low(x, k)) for k in Y] for x in X], 'linen')
     for a, b, n in (((x0, y0), (x1, y0), -1), ((x1, y0), (x1, y1), 0), ((x1, y1), (x0, y1), 1), ((x0, y1), (x0, y0), 0)): P = [(*a, z), (*b, z), (*b, zt-.03), (*a, zt-.03)]; m.quads([P], under)
     pw = min(W*.86, .70); xp = x0+.235; made and (pillow(m, (xp, cy, zt+.075), pw, .42, .17, q, dent=.12), 0) or (not made) and pillow(m, (xp+q.uniform(-.01, .03), cy+q.uniform(-.03, .03), zt+.066), pw, .43, .15, q, dent=.75, yaw=q.uniform(-.16, .16))
+    if not made: return m                                                # the blanket of a bed slept in is a piece of its own: covers.py
     p1, p2 = q.uniform(0, 6, 2); amp = .010 if made else .036; T = np.linspace(0, 1, 56)
     def lie(x, y, lift=0., am=1.): return zt+(.016 if made else .028)+lift+am*amp*B(x, y)*(1+(0 if made else .8*np.exp(-((x-xb(np.clip((y-cy)/(W/2), -1, 1)))/.22)**2)))+.006*C(x, y)
     def across(lift, dr, ks=27):                                        # stations across the bed: (k inside, side, how far down)
@@ -46,17 +47,6 @@ def bedding(m, x0, x1, y0, y1, z, th, blanket='blanket', made=True, drop=(.0, .0
     end = x1+foot if foot > .02 else x1-.015; G = cloth(blanket, xb, end, 0., drop, .004)
     if made:                                                            # sheet turned down over the blanket
         hem = lambda k: xb(k)-.015; e2 = x0+.52+.24; cloth('linen', hem, e2, .009, tuple(max(0, d-.03) for d in drop), .016)
-    else:                                                               # thrown back: a thick fold with the sheet showing
-        P = G[0]; w = np.linspace(0, 1, len(P)); ed = np.minimum(1, np.minimum(w, 1-w)/.16); F = field(q, 3, (3, 7)); wob = A([F(3.1*a, .4) for a in w])
-        r_ = (.013+.016*wob)*(.35+.65*ed); fl = (.10+.20*wob+.07*np.sin(5*w+sd))*(.45+.55*ed)
-        def flap(mat, ext, lift, sink):                                 # round the fold, then lying back over the blanket to its free edge
-            H = []
-            for a in np.linspace(-PI/2, PI/2, 9): H.append(np.stack([P[:, 0]-(r_-sink)*np.cos(a), P[:, 1], P[:, 2]+.002+r_+(r_-sink)*np.sin(a)], 1))
-            for t in np.linspace(.06, 1, 15):
-                x = P[:, 0]+(fl+ext)*t; yy = np.clip(P[:, 1], y0, y1); base = A([max(lie(x_+a, y_+b) for a in (-.025, 0, .025) for b in (-.03, 0, .03)) for x_, y_ in zip(x, yy)])-A([lie(x_, y_) for x_, y_ in zip(P[:, 0], yy)])*1.+P[:, 2]
-                H.append(np.stack([x, P[:, 1], base+lift+(2*r_-sink)*(1-sm(t*1.05))+.010*sm(t*4)*(1-t)*np.sin(23*w+4*t+sd)*ed+.004], 1))
-            H = A(H); m.grid(H, mat); m.grid(H, mat, flip=True); m.tube(H[-1], .0045, mat, 6)
-        flap(blanket, .028, .008, .006); flap('linen', 0, .018, 0)
     if quilt:                                                           # eiderdown across the foot, stitched in squares
         qx = x1-.66; pf = lambda x, y: .050*(abs(np.sin((x-qx)*PI/.165))*abs(np.sin((y-y0)*PI/(W/5))))**.55+.006; cloth(quilt, lambda k: qx+.01*np.sin(3*k), x1-.03, .012, tuple(min(d, .16) for d in drop), .024, .5, pf)
     return m
