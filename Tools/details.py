@@ -44,7 +44,6 @@ def basket(fill=None):
     if fill: [m.lathe([(0, 0), (.028, .012), (.038, .04), (.028, .07), (0, .08)], fill, (r.uniform(-.16, .16), r.uniform(-.12, .12), .14+r.uniform(0, .06)), 10) for _ in range(22)]
     return m
 # ---- cabin and saloon furniture
-def rug(l=1.9, w=1.0, mat='carpet_blue'): m = Mesh(); rb(m, (-l/2, -w/2, .002), (l/2, w/2, .012), mat, .004); [rb(m, a, b, 'velvet_red', .002) for a, b in (((-l/2+.08, -w/2+.08, .010), (l/2-.08, -w/2+.13, .0135)), ((-l/2+.08, w/2-.13, .010), (l/2-.08, w/2-.08, .0135)), ((-l/2+.08, -w/2+.08, .010), (-l/2+.13, w/2-.08, .0135)), ((l/2-.13, -w/2+.08, .010), (l/2-.08, w/2-.08, .0135)))]; [m.tube([(s*l/2, y, .006), (s*(l/2+.05), y+.008, .004)], .004, 'linen', 4) for s in (-1, 1) for y in np.linspace(-w/2+.02, w/2-.02, 24)]; return m
 def fern(R=.42, h=.95, sd=2, pot='bronze', kentia=False):              # jardiniere or tub with arching fronds
     m = Mesh(); r = q_(sd); m.lathe([(0, 0), (.13, 0), (.15, .03), (.17, .22), (.19, .30), (.175, .30), (.155, .26), (0, .255)] if kentia else [(0, 0), (.15, 0), (.13, .03), (.045, .07), (.035, .45), (.06, .52), (.16, .60), (.18, .74), (.165, .74), (.14, .70), (0, .70)], pot, n=24); z0 = .26 if kentia else .70; N = 15 if kentia else 26
     for i in range(N):
@@ -77,7 +76,6 @@ def bar():                                                             # smoke-r
 # ---- music
 # ---- galley
 # ---- crew, corridors, safety
-def lifebuoy(): m = Mesh(); a = np.linspace(0, 2*PI, 49); m.grid([[(.05+.055*np.sin(u), (.30+.075*np.cos(u))*np.cos(t), (.30+.075*np.cos(u))*np.sin(t)) for t in a] for u in np.linspace(0, 2*PI, 17)], 'linen', closed=True); [m.tube([(.05+.058*np.sin(u), (.30+.078*np.cos(u))*np.cos(t0+d), (.30+.078*np.cos(u))*np.sin(t0+d)) for u in np.linspace(0, 2*PI, 14)], .014, 'blanket_red', 5, closed=True) for t0 in np.arange(4)*PI/2+PI/4 for d in (-.05, 0, .05)]; m.tube([(.05, .39*np.cos(t)*(1+.03*np.cos(4*t)), .39*np.sin(t)*(1+.03*np.cos(4*t))) for t in a], .008, 'rope', 6, closed=True); return m
 # ---- machinery spaces
 def condenser(): m = Mesh(); m.cyl((-2.4, 0, 1.75), (2.4, 0, 1.75), 1.35, 'steel_grey', 40); [m.lathe([(1.35, 0), (1.45, 0), (1.45, .06), (1.35, .06)], 'steel_grey', n=40) if 0 else m.cyl((x-.04, 0, 1.75), (x+.04, 0, 1.75), 1.45, 'steel_grey', 40) for x in (-2.4, -1.2, 0, 1.2, 2.4)]; [m.cyl((s*2.44, 1.38*np.cos(a), 1.75+1.38*np.sin(a)), (s*2.50, 1.38*np.cos(a), 1.75+1.38*np.sin(a)), .03, 'steel', 6) for s in (-1, 1) for a in np.arange(24)*PI/12]; [rb(m, (x-.2, -1.0, 0), (x+.2, 1.0, .75), 'steel_grey', .03) for x in (-1.6, 1.6)]; m.cyl((-.8, 0, 3.0), (-.8, 0, 4.2), .5, 'steel_white', 28); m.tube([(1.4, 0, 3.0), (1.4, 0, 3.5), (1.4, .8, 3.9), (1.4, 1.6, 3.9)], .22, 'steel_white', 18); return m
 # ---- open decks
@@ -86,9 +84,6 @@ def deck_lamp(): m = Mesh(); m.tube([(0, 0, 0), (.10, 0, .02), (.16, 0, -.03)], 
 def atlas(m, a, b, c, d, mat, u0, v0, u1, v1): m.quads([[a, b, c, d]], mat, U=[[(u1, v1), (u0, v1), (u0, v0), (u1, v0)]]); return m
 def sign(i):                                                           # enamelled plate, text from the atlas in gen_tex.py (4 columns, 18 rows)
     m = Mesh(); rb(m, (0, -.25, 0), (.014, .25, .11), 'brass', .003); c, r = i % 4, i//4; return atlas(m, (.0145, -.243, .006), (.0145, .243, .006), (.0145, .243, .104), (.0145, -.243, .104), 'signs', (c+.01)/4, (r+.03)/18, (c+.99)/4, (r+.97)/18)
-def picture(i, w, h, fr='gilt', t=.07):                                # framed picture: cell of the 4x4 atlas
-    m = Mesh(); [rb(m, a, b, fr, .012) for a, b in (((-.01, -w/2, 0), (.035, w/2, t)), ((-.01, -w/2, h-t), (.035, w/2, h)), ((-.01, -w/2, 0), (.035, -w/2+t, h)), ((-.01, w/2-t, 0), (.035, w/2, h)))]; c, r = i % 4, i//4; k = t*.9
-    return atlas(m, (.012, -w/2+k, k), (.012, w/2-k, k), (.012, w/2-k, h-k), (.012, -w/2+k, h-k), 'prints', (c+.004)/4, (r+.004)/4, (c+.996)/4, (r+.996)/4)
 import signs as SG
 def door_no(): m = Mesh(); m.lathe([(0, 0), (.03, 0), (.028, .004), (0, .005)], 'porcelain', n=16); o = Mesh(); o.add(m, roty(PI/2)); return o
 # ---- machinery of the ship's ends, gymnasium, squash court
@@ -160,11 +155,11 @@ def courtfloor(l=9.4, w=5.6): m = Mesh(); m.box((-l*.1, -w/2, 0), (-l*.1+.05, w/
 def pool_water(l=9.1, w=4.3): m = Mesh(); m.quad((-l/2, -w/2, .79), (l/2, -w/2, .79), (l/2, w/2, .79), (-l/2, w/2, .79), 'pool_water'); return m   # own piece: casts no shadow
 L = lambda f, *a, **k: (lambda: f(*a, **k))
 # name: builder, mass kg (0 = fixed), volume m3, footprint (depth, width), collides
-LIB = dict(carafe=(carafe, .9, .0009, (.16, .3), 1), carafe_s=(L(carafe, 0, True), .9, .0012, (.14, .14), 1), books=(books, 1.7, .0045, (.2, .24), 1), books2=(L(books, 2, 7), .8, .002, (.2, .24), 1), books3=(L(books, 3, 12), 1.3, .0035, (.2, .24), 1), books4=(L(books, 2, 21), .8, .002, (.2, .24), 1), bottle=(bottle, 1.2, .0011, (.08, .08), 1), bottle2=(L(bottle, 'champagne'), 1.2, .0011, (.08, .08), 1), bottle3=(L(bottle, 'whisky'), 1.2, .0011, (.08, .08), 1), bottle4=(L(bottle, 'port'), 1.2, .0011, (.08, .08), 1), bottle5=(L(bottle, 'hock'), 1.2, .0011, (.08, .08), 1), plates=(plates, 5, .0025, (.26, .26), 1), bowler=(bowler, .15, .003, (.36, .3), 1), rug=(rug, 0, 0, (2.0, 1.0), 0), rug_red=(L(rug, 2.6, 1.6, 'carpet_red'), 0, 0, (2.7, 1.6), 0), rug_green=(L(rug, 1.5, .8, 'carpet_green'), 0, 0, (1.6, .8), 0), fern=(fern, 11, .03, (.7, .7), 1), kentia=(L(fern, .85, 1.55, 5, 'mahogany', True), 24, .05, (.9, .9), 1), kentia2=(L(fern, .75, 1.25, 9, 'copper', True), 20, .04, (.8, .8), 1), bar=(bar, 0, 0, (1.1, 2.35), 1), lifebuoy=(lifebuoy, 2.5, .03, (.12, .8), 0), condenser=(condenser, 0, 0, (5.1, 2.95), 1), 
+LIB = dict(carafe=(carafe, .9, .0009, (.16, .3), 1), carafe_s=(L(carafe, 0, True), .9, .0012, (.14, .14), 1), books=(books, 1.7, .0045, (.2, .24), 1), books2=(L(books, 2, 7), .8, .002, (.2, .24), 1), books3=(L(books, 3, 12), 1.3, .0035, (.2, .24), 1), books4=(L(books, 2, 21), .8, .002, (.2, .24), 1), bottle=(bottle, 1.2, .0011, (.08, .08), 1), bottle2=(L(bottle, 'champagne'), 1.2, .0011, (.08, .08), 1), bottle3=(L(bottle, 'whisky'), 1.2, .0011, (.08, .08), 1), bottle4=(L(bottle, 'port'), 1.2, .0011, (.08, .08), 1), bottle5=(L(bottle, 'hock'), 1.2, .0011, (.08, .08), 1), plates=(plates, 5, .0025, (.26, .26), 1), bowler=(bowler, .15, .003, (.36, .3), 1), fern=(fern, 11, .03, (.7, .7), 1), kentia=(L(fern, .85, 1.55, 5, 'mahogany', True), 24, .05, (.9, .9), 1), kentia2=(L(fern, .75, 1.25, 9, 'copper', True), 20, .04, (.8, .8), 1), bar=(bar, 0, 0, (1.1, 2.35), 1), condenser=(condenser, 0, 0, (5.1, 2.95), 1), 
     rope_coil=(rope_coil, 24, .03, (.85, .7), 1), deck_lamp=(deck_lamp, 0, 0, (.3, .25), 0), panel_floor=(lambda: M_(lambda m: rb(m, (-3, -3, -.05), (3, 3, 0), 'oak')), 0, 0, (6, 6), 0), door_no=(door_no, 0, 0, (.02, .06), 0))
 LIB.update(steering_engine=(steering_engine, 0, 0, (7.4, 5.0), 1), capstan_gear=(capstan_gear, 0, 0, (2.9, 6.6), 1), chain_pipe=(chain_pipe, 0, 0, (.75, .75), 1), 
     courtlines=(courtlines, 0, 0, (.03, 5.7), 0), courtfloor=(courtfloor, 0, 0, (9.4, 5.7), 0), pool_water=(pool_water, 0, 0, (9.1, 4.3), 0))
-LIB.update({'sg_'+k: (L(sign, i), 0, 0, (.03, .52), 0) for i, k in enumerate(SG.SIGNS)}); LIB.update({f'pic{i}': (L(picture, i, *((.62, .82) if i in SG.TALL else (1.5, .62, 'oak', .05) if i in SG.WIDE else (1.0, .76))), 0, 0, (.06, 1.52 if i in SG.WIDE else 1.02 if i not in SG.TALL else .64), 0) for i in range(16)})
+LIB.update({'sg_'+k: (L(sign, i), 0, 0, (.03, .52), 0) for i, k in enumerate(SG.SIGNS)})
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     import time; T0 = time.time(); tot = 0

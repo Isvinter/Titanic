@@ -18,29 +18,15 @@ def window(w=1.8, h=1.62, n=2, cols=(0,), frame='trim_white', arch=True, head=Tr
     for i in range(n): y = -w/2+e/2+i*k; light(m, y+.045, y+k-.045, .09, h-.04, cols[i % len(cols)], frame, arch)
     rb(m, (0, -w/2-.09, -.03), (.17, w/2+.09, .035), frame, .012); rb(m, (0, -w/2-.06, h-.005), (.145, w/2+.06, h+.055), frame, .012); head and rb(m, (0, -w/2-.10, h+.05), (.19, w/2+.10, h+.10), frame, .015); return m
 def scaled(g, *k): o = Mesh(); o.add(g, np.diag(k)); return o
-def candelabrum():
-    m = Mesh(); m.lathe([(0, 0), (.075, 0), (.078, .008), (.05, .022), (.016, .04), (.012, .09), (.022, .12), (.010, .15), (.012, .24), (.022, .26), (0, .27)], 'silver', n=22)
-    for a in np.arange(4)*PI/2: c, s = np.cos(a), np.sin(a); m.tube([(0, 0, .22), (.05*c, .05*s, .20), (.10*c, .10*s, .215), (.115*c, .115*s, .26)], .005, 'silver', 7); m.lathe([(0, .255), (.022, .26), (.026, .272), (.010, .275), (.010, .36), (0, .363)], 'silver', (.115*c, .115*s, 0), 14); m.cyl((.115*c, .115*s, .275), (.115*c, .115*s, .37), .009, 'linen', 10)
-    m.cyl((0, 0, .265), (0, 0, .40), .009, 'linen', 10); return m
 def apple(m, c, r, mat): t = np.linspace(0, PI, 9); m.lathe([(r*np.sin(a)*(1+.12*np.cos(a)), -r*np.cos(a)*.92) for a in t], mat, c, 12); m.tube([(c[0], c[1], c[2]+r*.75), (c[0]+.004, c[1], c[2]+r*1.25)], .0015, 'wool_brown', 4)
 def fruit_stand():
     m = Mesh(); m.lathe([(0, 0), (.07, 0), (.072, .008), (.02, .03), (.012, .08), (.02, .12), (.10, .135), (.155, .165), (.152, .172), (.09, .145), (0, .14)], 'silver', n=28); r = q_(7); P = [(.085*np.cos(a), .085*np.sin(a), .185) for a in np.arange(6)*PI/3]+[(.04*np.cos(a), .04*np.sin(a), .235) for a in (0.3, 2.4, 4.5)]
     for k, p in enumerate(P): apple(m, p, .036+.004*r.random(), ('paint_red', 'enamel_green', 'gold')[k % 3])
     for k in range(34): a = r.uniform(-.5, .5); t = r.uniform(0, 1); m.lathe([(.0115*np.sin(u), -.0115*np.cos(u)) for u in np.linspace(0, PI, 6)], 'velvet_green' if 0 else 'wool_navy', (.13+.03*t+.008*r.random(), .05*a, .19-.10*t+.01*r.random()), 8)
     return m
-def cake_stand():
-    m = Mesh(); [m.lathe([(0, z), (r, z), (r+.012, z+.012), (r+.008, z+.014), (r-.004, z+.006), (0, z+.006)], 'china', n=26) for z, r in ((.03, .125), (.17, .095))]; m.lathe([(0, 0), (.05, 0), (.03, .015), (.02, .03)], 'silver', n=18); m.cyl((0, 0, .03), (0, 0, .29), .005, 'silver', 8); ring(m, (0, 0, .305), .02, .0035, 'silver', 17, 'x'); r = q_(3)
-    for z, R, n in ((.036, .085, 7), (.176, .055, 5)):
-        for k, a in enumerate(np.arange(n)*2*PI/n): c = (R*np.cos(a), R*np.sin(a), z); mt = ('kraft', 'linen', 'velvet_red')[(k+n) % 3]; m.lathe([(0, 0), (.018, 0), (.024, .018), (.020, .030), (0, .034)], mt, c, 10); m.lathe([(.006*np.sin(u), .037-.006*np.cos(u)) for u in np.linspace(0, PI, 5)], 'paint_red', c, 6)
-    return m
-def cloche(): m = Mesh(); m.lathe([(0, 0), (.17, 0), (.20, .012), (.198, .017), (.165, .008), (0, .008)], 'silver', n=30); m.lathe([(.150, .010), (.156, .016), (.150, .05), (.118, .105), (.06, .135), (.012, .142), (.010, .155), (.017, .168), (0, .178)], 'silver', n=30); return scaled(m, .8, 1.15, 1)
-def sewing():
-    m = Mesh(); m.lathe([(0, 0), (.095, 0), (.115, .075), (.118, .080), (.110, .080), (.090, .010), (0, .010)], 'wicker', n=26); r = q_(9)
-    for k, (x, y) in enumerate(((.035, .03), (-.04, .03), (0, -.045))): m.lathe([(.036*np.sin(u), .055-.036*np.cos(u)) for u in np.linspace(0, PI, 9)], ('blanket_red', 'wool_navy', 'wool_grey')[k], (x, y, 0), 14); [m.tube([(x+.037*np.cos(b)*np.cos(t), y+.037*np.cos(b)*np.sin(t+k), .055+.037*np.sin(t)*np.cos(b*.5)) for t in np.linspace(0, 2*PI, 11)], .0012, ('blanket_red', 'wool_navy', 'wool_grey')[k], 4) for b in (.2, .7, -.5)]
-    [m.tube([(-.05, s*.02, .07), (.15, s*.05, .135)], .0025, 'steel', 6) for s in (-1, 1)]; cushion(m, (-.02, .0, .07), (.10, .13, .095), 'wool_grey', .012); return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
 LIB = dict(win_dining=(F(window, deep=.30), 0, 0, (.20, 2.05), 0), win_smoke=(F(window, 1.5, 1.42, 2, (1, 2), 'mahogany', False), 0, 0, (.20, 1.75), 0), win_smoke2=(F(window, 1.5, 1.42, 2, (2, 1), 'mahogany', False), 0, 0, (.20, 1.75), 0),
-    win_lounge=(F(window, 2.1, 1.46, 3, (3,), 'oak', True), 0, 0, (.20, 2.35), 0), win_light=(F(window, 1.5, 1.42, 2, (3,), 'oak', True), 0, 0, (.20, 1.75), 0), win_lounge2=(F(window, 2.1, 1.46, 3, (3,), 'walnut', True, deep=.30), 0, 0, (.20, 2.35), 0), candelabrum=(candelabrum, 1.6, .0012, (.26, .26), 1), fruit_stand=(fruit_stand, 2.2, .003, (.34, .32), 1), cake_stand=(cake_stand, 1.4, .002, (.28, .28), 1), cloche=(cloche, 1.8, .003, (.33, .47), 1), sewing=(sewing, .5, .002, (.30, .26), 1))
+    win_lounge=(F(window, 2.1, 1.46, 3, (3,), 'oak', True), 0, 0, (.20, 2.35), 0), win_light=(F(window, 1.5, 1.42, 2, (3,), 'oak', True), 0, 0, (.20, 1.75), 0), win_lounge2=(F(window, 2.1, 1.46, 3, (3,), 'walnut', True, deep=.30), 0, 0, (.20, 2.35), 0), fruit_stand=(fruit_stand, 2.2, .003, (.34, .32), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, *r) in LIB.items(): P = f().arrays()[0]; V = P.reshape(-1, 3); print(f'{n:14s} {len(P):6d} tris lo {V.min(0).round(2)} hi {V.max(0).round(2)} foot {r[2]}', '' if np.isfinite(V).all() else 'NAN')

@@ -35,11 +35,6 @@ def wall_fan():                                                        # electri
     for r, x in ((.175, .17), (.178, .215), (.14, .255), (.06, .27)): ring(m, (x, 0, .12), r, .004, 'brass', 29)
     for k in range(12): a = k*PI/6; m.tube([(x, r*np.cos(a), .12+r*np.sin(a)) for x, r in ((.10, .055), (.17, .175), (.215, .178), (.255, .14), (.272, .05))], .0028, 'brass', 4, caps=False)
     return m
-def bostwick(w=.62, h=2.0, n=7):                                       # collapsible lattice gate, drawn back to the wall
-    m = Mesh(); Y = np.linspace(-w/2+.03, w/2-.03, n); [m.box((.03, y-.010, .04), (.055, y+.010, h-.04), 'steel_dark') for y in Y]; [rb(m, (.02, -w/2-.03, z), (.07, w/2+.03, z+.035), 'steel_dark', .004) for z in (0, h-.035)]
-    for z in np.arange(.16, h-.42, .30):
-        for y0, y1 in zip(Y, Y[1:]): m.tube([(.060, y0, z), (.060, y1, z+.26)], .006, 'steel', 5); m.tube([(.066, y0, z+.26), (.066, y1, z)], .006, 'steel', 5)
-    m.box((.055, -w/2+.0, h*.46), (.085, -w/2+.07, h*.46+.16), 'brass'); m.tube([(.085, -w/2+.03, h*.5), (.115, -w/2+.03, h*.5), (.115, -w/2+.03, h*.5+.09), (.085, -w/2+.03, h*.5+.09)], .007, 'brass', 6); return m
 def tie(m, lo, hi, mat='rope', t=.006): a, b = A(lo), A(hi); c = (a+b)/2; m.box((a[0]-t, c[1]-t*1.5, a[2]), (b[0]+t, c[1]+t*1.5, b[2]+t), mat); m.box((c[0]-t*1.5, a[1]-t, a[2]), (c[0]+t*1.5, b[1]+t, b[2]+t), mat)
 def case(m, c, s, kind, q, yaw=0):                                     # one piece of luggage, c = centre of the underside
     g = Mesh(); x, y, z = A(s)/2*[1, 1, 2]; mt = {'trunk': ('leather_brown', 'hide_tan', 'hide_dark')[int(abs(c[1])*17+c[2]*9) % 3], 'box': 'pine', 'case': ('hide_tan', 'kraft', 'hide_dark')[q.integers(3)], 'hamper': 'wicker', 'bundle': ('blanket', 'blanket_red', 'wool_green', 'canvas')[q.integers(4)]}[kind]
@@ -52,22 +47,7 @@ def case(m, c, s, kind, q, yaw=0):                                     # one pie
         else: [g.box((-x-.004, v-.018, 0), (x+.004, v+.018, z+.004), 'leather_brown') for v in (-y*.55, y*.55)]
     if kind in ('trunk', 'box', 'case') and y > .2: L = [('wanted', 'notwanted', 'cabin', 'hotel1', 'hotel2', 'hotel3', 'initials1', 'initials2')[k] for k in q.permutation(8)[:3]]; [LB.stick(g, (x+(.001 if kind != 'case' else .0045), v, z*e), (1, 0, 0), min(.17, z*.5), n, t) for n, v, e, t in ((L[0], y*.33, .38, .06), (L[1], -y*.36, .45, -.09))]; LB.stick(g, (x*.1, -y*.1, z+(.009 if kind == 'trunk' else .002)), (0, 0, 1), .16, L[2], .2)
     m.add(g, rotz(yaw), c)
-def luggage_pile(sd=1, d=1.12, w=2.1):                                  # heap built up in layers against a wall
-    m = Mesh(); q = q_(sd); y = -w/2; H = []
-    while y < w/2-.45:
-        l = q.uniform(.75, 1.1); l = min(l, w/2-y); k = ('trunk', 'box', 'hamper')[q.integers(3)]; h = q.uniform(.42, .58); case(m, (-d/2+.32, y+l/2, 0), (.58, l-.05, h), k, q, q.uniform(-.03, .03)); H.append((y+l/2, l, h)); y += l
-    for yc, l, h in H:
-        h2 = q.uniform(.22, .40); case(m, (-d/2+.31, yc, h+.01), (.46, l*.82, h2), ('case', 'trunk', 'hamper', 'case')[q.integers(4)], q, q.uniform(-.12, .12)); q.random() < .75 and case(m, (-d/2+.31, yc+q.uniform(-.1, .1), h+h2+.02), (.40, l*.62, .20), ('case', 'bundle')[q.integers(2)], q, q.uniform(-.3, .3))
-    y = -w/2+.05
-    while y < w/2-.35: l = min(q.uniform(.45, .75), w/2-y); k = ('bundle', 'case', 'bundle', 'box')[q.integers(4)]; case(m, (d/2-.36, y+l/2, 0), (.42, l-.06, q.uniform(.24, .38)), k, q, q.uniform(-.15, .15)); y += l+q.uniform(0, .15)
-    m.col = [(-d/2, -w/2, 0, -d/2+.62, w/2, .85), (-d/2+.6, -w/2, 0, d/2-.1, w/2, .30)]; return m
 def bundle(): m = Mesh(); case(m, (0, 0, 0), (.42, .60, .34), 'bundle', q_(4)); return m
-def water_cask():                                                      # drinking water: cask on a trestle, tap, tin mugs on hooks
-    m = Mesh(); g = Mesh(); z = np.linspace(-.36, .36, 13); g.lathe([(0, -.35), (.20, -.35)]+[(.215+.055*(1-(v/.36)**2), v) for v in z]+[(.20, .35), (0, .35)], 'oak', n=26); [g.lathe([(.217+.055*(1-(v/.36)**2)+e*.004, v+dz) for dz, e in ((-.02, 0), (-.018, 1), (.018, 1), (.02, 0))], 'iron', n=26) for v in (-.31, -.14, .14, .31)]; m.add(g, X_, (0, 0, .98))
-    for x in (-.22, .22): [m.box((x-.03, y-.03, 0), (x+.03, y+.03, .78), 'pine') for y in (-.24, .24)]; slab(m, [(x-.035, -.30, .84), (x+.035, -.30, .84), (x+.035, .30, .84), (x-.035, .30, .84)], [(x-.035, -.27, .72), (x+.035, -.27, .72), (x+.035, .27, .72), (x-.035, .27, .72)], 'pine')
-    [m.box((-.25, y-.02, .2), (.25, y+.02, .27), 'pine') for y in (-.24, .24)]; m.tube([(.35, 0, .84), (.44, 0, .84), (.46, 0, .80)], .014, 'brass', 10); m.box((.40, -.03, .855), (.415, .03, .87), 'brass')
-    for y in (-.17, .17): m.lathe([(0, 0), (.036, 0), (.038, .08), (.035, .08), (.033, .006), (0, .006)], 'steel', (.37, y, .60), 16); m.tube([(.37, y+.037, .665), (.37, y+.065, .65), (.37, y+.037, .615)], .004, 'steel', 5)
-    m.lathe([(0, 0), (.12, 0), (.15, .20), (.146, .20), (.116, .01), (0, .01)], 'galvan', (.42, 0, .0), 22); return m
 def flatiron(m, c, yaw=0): g = Mesh(); P = [(-.075, -.045), (.03, -.045), (.095, 0), (.03, .045), (-.075, .045)]; [slab(g, [(*P[i], .045) for i in k], [(*P[i], 0) for i in k], 'steel_dark') for k in ((0, 1, 3, 4), (1, 2, 2, 3))]; g.tube([(-.05, 0, .045), (-.05, 0, .11), (.045, 0, .11), (.045, 0, .045)], .007, 'steel', 6); g.cyl((-.04, 0, .11), (.035, 0, .11), .014, 'oak', 10); m.add(g, rotz(yaw), c)
 def iron_table():
     m = Mesh(); rb(m, (-.42, -.95, .82), (.42, .95, .86), 'pine', .01); cushion(m, (-.40, -.92, .855), (.40, .92, .885), 'blanket', .008, 10); slab(m, [(-.38, -.55, .894), (.36, -.55, .894), (.36, .60, .894), (-.38, .60, .894)], [(-.38, -.55, .884), (.36, -.55, .884), (.36, .60, .884), (-.38, .60, .884)], 'linen'); [rb(m, (x-.03, y-.03, 0), (x+.03, y+.03, .82), 'pine', .006) for x in (-.36, .36) for y in (-.85, .85)]; rb(m, (-.38, -.87, .22), (.38, .87, .25), 'pine', .006)
@@ -99,26 +79,15 @@ def globe():
     for _ in range(9):                                                 # continents as low relief
         a0, b0, s = r.uniform(0, 2*PI), r.uniform(-.8, 1.0), r.uniform(.25, .6); u = np.linspace(0, 2*PI, 21); R = lambda f: s*f*(1+.25*np.sin(3*u+a0)+.15*np.sin(5*u)); G = [[(.1668*np.cos(b0+v*np.sin(w))*np.cos(a0+v*np.cos(w)), .1668*np.cos(b0+v*np.sin(w))*np.sin(a0+v*np.cos(w)), .93+.1668*np.sin(b0+v*np.sin(w))) for v, w in zip(R(f), u)] for f in (1e-3, .5, 1)]; m.grid(G, ('gold', 'kraft')[r.integers(2)]); m.grid(G, 'kraft', flip=True)
     ring(m, (0, 0, .93), .19, .008, 'brass', ax='x'); ring(m, (0, 0, .93), .215, .016, 'mahogany', ax='z'); [m.tube([(.215*np.cos(a), .215*np.sin(a), .92), (.20*np.cos(a), .20*np.sin(a), .5), (.10*np.cos(a), .10*np.sin(a), .28), (.26*np.cos(a), .26*np.sin(a), .02)], [.014, .017, .016, .013], 'mahogany', 10) for a in (.5, .5+2*PI/3, .5+4*PI/3)]; m.lathe([(0, .26), (.06, .27), (.07, .30), (.03, .36), (0, .40)], 'mahogany', n=18); return m
-def suitcase_open(sd=2):                                               # packed in haste
-    m = Mesh(); q = q_(sd); mt = 'leather_brown'; s, w, h = .42, .62, .13
-    for lo, hi in (((-s/2, -w/2, 0), (s/2, w/2, .012)), ((-s/2, -w/2, 0), (-s/2+.012, w/2, h)), ((s/2-.012, -w/2, 0), (s/2, w/2, h)), ((-s/2, -w/2, 0), (s/2, -w/2+.012, h)), ((-s/2, w/2-.012, 0), (s/2, w/2, h))): m.box(lo, hi, mt)
-    g = Mesh(); [g.box(lo, hi, mt) for lo, hi in (((0, -w/2, 0), (s, w/2, .012)), ((0, -w/2, 0), (.012, w/2, .06)), ((s-.012, -w/2, 0), (s, w/2, .06)), ((0, -w/2, 0), (s, -w/2+.012, .06)), ((0, w/2-.012, 0), (s, w/2, .06)))]; g.box((.013, -w/2+.013, .012), (s-.013, w/2-.013, .014), 'linen'); m.add(g, roty(-1.85), (-s/2, 0, h))
-    cushion(m, (-.19, -.29, .012), (.02, .02, .15), 'linen', .02); cushion(m, (0, -.28, .012), (.19, -.03, .13), 'wool_navy', .02); cushion(m, (-.18, .03, .012), (.06, .28, .16), 'blanket_red', .03); rb(m, (.06, .04, .02), (.18, .20, .14), 'leather_green', .004); m.box((.062, .045, .03), (.182, .195, .13), 'paper'); m.lathe([(0, 0), (.022, 0), (.022, .10), (.012, .12), (.012, .14), (0, .14)], 'bottle', (.12, .25, .10), 12); cushion(m, (.10, -.36, .10), (.30, -.10, .145), 'linen', .02); return m
 def chain_hoist(l=.95):                                                # hangs from the beam, z = 0 at the ceiling
     m = Mesh(); m.tube([(0, 0, 0), (0, 0, -.10)], .016, 'steel', 8); g = Mesh(); gear(g, (0, 0, 0), .13, .10, 18, 'steel_dark'); m.add(g, rotx(PI/2), (0, 0, -.25)); rb(m, (-.05, -.075, -.40), (.05, -.052, -.10), 'paint_red', .01); rb(m, (-.05, .052, -.40), (.05, .075, -.10), 'paint_red', .01); m.cyl((0, -.09, -.25), (0, .09, -.25), .025, 'steel', 12)
     for x, L_ in ((-.125, l+.25), (.125, l)):
         for i in range(int(L_/.062)):
             z = -.27-.062*i; a = np.linspace(0, 2*PI, 11)[:-1]; m.tube([(x+(.018*np.cos(t) if i % 2 else 0), (0 if i % 2 else .018*np.cos(t)), z+.036*np.sin(t)) for t in a], .0065, 'steel_dark', 5, closed=True)
     z = -.27-l; m.cyl((.125, 0, z+.04), (.125, 0, z-.06), .03, 'paint_red', 12); m.tube([(.125, 0, z-.06), (.125, 0, z-.12), (.175, 0, z-.17), (.17, 0, z-.24), (.115, 0, z-.26), (.075, 0, z-.21)], [.016, .016, .02, .022, .018, .008], 'steel', 10); return m
-def wheelchair():                                                      # cane-seated invalid chair
-    m = Mesh()
-    for s in (-1, 1):
-        ring(m, (-.05, s*.30, .30), .295, .016, 'black', 41, 'y'); ring(m, (-.05, s*.30, .30), .272, .010, 'oak', 41, 'y'); [m.tube([(-.05, s*.30, .30), (-.05+.27*np.cos(a), s*.30, .30+.27*np.sin(a))], .005, 'steel', 5) for a in np.linspace(0, 2*PI, 15)[:-1]]; m.cyl((-.05, s*.26, .30), (-.05, s*.335, .30), .024, 'steel', 12); ring(m, (.46, s*.16, .09), .085, .010, 'black', 21, 'y'); m.tube([(.46, s*.16, .09), (.42, s*.16, .24), (.36, s*.20, .46)], .012, 'steel', 8)
-        m.tube([(-.36, s*.22, 1.12), (-.24, s*.22, .92), (-.20, s*.22, .46), (.36, s*.22, .46)], .016, 'oak', 10); m.tube([(-.23, s*.25, .70), (0, s*.26, .72), (.24, s*.25, .69), (.28, s*.24, .46)], .016, 'oak', 10); m.tube([(-.36, s*.22, 1.12), (-.46, s*.22, 1.14)], .018, 'black', 10); m.tube([(-.20, s*.22, .46), (-.05, s*.26, .30)], .012, 'steel', 8); m.tube([(.36, s*.18, .46), (.50, s*.17, .20), (.60, s*.17, .17)], .012, 'oak', 8)
-    rb(m, (-.20, -.21, .445), (.34, .21, .47), 'wicker', .008); cushion(m, (-.18, -.20, .465), (.32, .20, .52), 'velvet_green', .02); slab(m, [(-.265, -.21, 1.02), (-.245, -.21, 1.02), (-.245, .21, 1.02), (-.265, .21, 1.02)], [(-.215, -.21, .50), (-.195, -.21, .50), (-.195, .21, .50), (-.215, .21, .50)], 'wicker'); rb(m, (.50, -.17, .165), (.64, .17, .18), 'oak', .004); m.cyl((-.05, -.30, .30), (-.05, .30, .30), .012, 'steel', 10); m.cyl((.46, -.16, .09), (.46, .16, .09), .010, 'steel', 8); return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
-LIB = dict(telegraph_wall=(telegraph_wall, 0, 0, (.17, .8), 0), tool_board=(tool_board, 0, 0, (.10, 1.75), 0), wall_fan=(wall_fan, 0, 0, (.30, .40), 0), bostwick=(bostwick, 0, 0, (.12, .70), 1), luggage_pile=(luggage_pile, 0, 0, (1.14, 2.2), 1), luggage_pile2=(F(luggage_pile, 7, 1.1, 1.6), 0, 0, (1.12, 1.66), 1), water_cask=(water_cask, 0, 0, (.8, .62), 1), iron_table=(iron_table, 0, 0, (.86, 1.92), 1), dresser=(dresser, 0, 0, (.54, 1.70), 1),
-    half_model=(half_model, 0, 0, (.10, 2.45), 0), globe=(globe, 9, .02, (.54, .54), 1), suitcase_open=(suitcase_open, 7, .02, (.62, .66), 1), chain_hoist=(chain_hoist, 0, 0, (.3, .3), 0), wheelchair=(wheelchair, 15, .03, (1.1, .72), 1))
+LIB = dict(telegraph_wall=(telegraph_wall, 0, 0, (.17, .8), 0), tool_board=(tool_board, 0, 0, (.10, 1.75), 0), wall_fan=(wall_fan, 0, 0, (.30, .40), 0), iron_table=(iron_table, 0, 0, (.86, 1.92), 1), dresser=(dresser, 0, 0, (.54, 1.70), 1),
+    half_model=(half_model, 0, 0, (.10, 2.45), 0), globe=(globe, 9, .02, (.54, .54), 1), chain_hoist=(chain_hoist, 0, 0, (.3, .3), 0))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, *r) in LIB.items(): P = f().arrays()[0]; V = P.reshape(-1, 3); print(f'{n:15s} {len(P):6d} tris lo {V.min(0).round(2)} hi {V.max(0).round(2)} foot {r[2]}', '' if np.isfinite(V).all() else 'NAN')

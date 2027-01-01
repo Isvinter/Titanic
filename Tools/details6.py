@@ -58,27 +58,7 @@ def dining_table(l=1.9, w=.95):
     for x in np.linspace(-l/2+.35, l/2-.35, 3 if l > 1.8 else 2):
         for s in (-1, 1): y = s*(w/2-.165); z = h+.005; fork(m, x-s*.158, y, z, s); fork(m, x-s*.182, y+s*.004, z, s, .17); knife(m, x+s*.158, y, z, s); knife(m, x+s*.180, y+s*.004, z, s, .19); spoon(m, x+s*.203, y+s*.006, z, s)
     m.col = [(-l/2, -w/2, h-.10, l/2, w/2, h+.004)]+[(sx*(l/2-.14)-.03, sy*(w/2-.14)-.03, 0, sx*(l/2-.14)+.03, sy*(w/2-.14)+.03, h) for sx in (-1, 1) for sy in (-1, 1)]; return m
-def dplate():                                                          # plate with gilt line and a napkin folded as a mitre
-    m = Mesh(); m.lathe([(0, .003), (.07, 0), (.085, .004), (.125, .02), (.125, .024), (.08, .009), (0, .009)], 'china', n=30); m.lathe([(.1105, .0185), (.1155, .0213), (.1165, .0213)], 'gilt', n=30); t = np.linspace(0, 2*PI, 33); H = .036+.082*abs(np.cos(t))**1.7; g = Mesh()
-    G = [[((.026+.010*k-.012*k*abs(np.cos(a))**2)*np.cos(a), (.050-.006*k+.008*np.sin(k*PI))*np.sin(a), .008+hh*k) for a, hh in zip(t, H)] for k in np.linspace(0, 1, 7)]; g.grid(G, 'linen', closed=True); g.tube(G[-1], .0016, 'linen', 4, closed=True); B = [[((.0275+.010*k)*np.cos(a), (.0525-.004*k)*np.sin(a), .009+(.030+.012*np.sin(a*2+.6))*k) for a in t] for k in (0, .5, 1)]; g.grid(B, 'linen', closed=True); m.add(g, rotz(.12)); return m
 # ---- luggage
-def suitcase(hide='hide_tan', edge='hide_dark', straps=True, tag=True, l=.64, h=.41, d=.19, label=(('wanted', -.02, .14, .17, .05), ('hotel1', .10, .27, .13, -.12))):
-    m = Mesh(); y, x = l/2, d/2; rb(m, (-x, -y, .004), (.012, y, h), hide, .016); rb(m, (.015, -y, .004), (x, y, h), hide, .016); rb(m, (.006, -y+.004, .008), (.022, y-.004, h-.004), edge, .003)
-    for sy in (-1, 1):
-        for z0, z1 in ((0, .055), (h-.051, h+.004)):
-            for a, b in ((-x-.003, .011), (.016, x+.003)): rb(m, (a, min(sy*(y-.05), sy*(y+.003)), z0+.001), (b, max(sy*(y-.05), sy*(y+.003)), z1), edge, .014)
-    for sy in (-1, 1):
-        rb(m, (-.012, sy*.125-.022, h-.002), (.040, sy*.125+.022, h+.006), 'brass', .002); rb(m, (.018, sy*.125-.013, h+.004), (.036, sy*.125+.013, h+.011), 'brass', .003); m.cyl((.030, sy*.125, h+.010), (.030, sy*.125, h+.013), .005, 'black', 8); m.tube([(.003, sy*.082, h), (.003, sy*.082, h+.014), (.003, sy*.066, h+.014), (.003, sy*.066, h)], .003, 'brass', 6)
-        if straps:
-            yy = sy*.215; w = .016; loop = [(-x-.004, h*.0), (-x-.004, h+.005), (x+.004, h+.005), (x+.004, 0), (-x-.004, 0)]
-            for (a, b), (c, e) in zip(loop, loop[1:]): rb(m, (min(a, c)-.002, yy-w, max(0, min(b, e)-.001)), (max(a, c)+.002, yy+w, max(b, e)+.002), edge, .0015)
-            rb(m, (x+.005, yy-w-.006, h*.62), (x+.010, yy+w+.006, h*.62+.045), 'brass', .002); rb(m, (x+.007, yy-w+.003, h*.62+.006), (x+.012, yy+w-.003, h*.62+.039), edge, .001); m.cyl((x+.011, yy, h*.62+.004), (x+.013, yy, h*.62+.040), .0025, 'brass', 6)
-    t = np.linspace(0, PI, 13); m.tube([(.003, -.074*np.cos(a), h+.012+.040*np.sin(a)**.6) for a in t], [.007+.004*np.sin(a) for a in t], edge, 9)
-    for n, a, b, c, t in label: LB.stick(m, (x+.001, a, b), (1, 0, 0), c, n, t)
-    if tag: m.tube([(.003, .05, h+.045), (.03, .07, h+.02), (x+.012, .08, h-.02)], .0012, 'rope', 4); g = Mesh(); rb(g, (-.0008, -.022, -.075), (.0008, .022, 0), 'kraft', .0004); m.add(g, rotx(.10), (x+.013, .08, h-.02))
-    return m
-def suitcase2(): return suitcase('hide_dark', 'leather_black', False, True, .58, .37, .17, (('cabin', -.13, .13, .17, -.05), ('hotel2', .12, .11, .14, .10), ('hotel3', -.02, .25, .13, .04)))
-def suitcase3(): return suitcase('canvas', 'hide_tan', True, False, .66, .42, .20, (('initials3', 0, .30, .24, 0), ('notwanted', .04, .15, .18, .08)))
 # ---- clothes on hooks
 # ---- sacks
 def flour_sack(m, M, t, r, l=.86, w=.48, h=.21, kind=None, K=('flour', 'sugar', 'rice', 'coffee', 'potatoes', 'southampton')):                       # lying sack: sagging, a stitched mouth with two ears
@@ -287,8 +267,7 @@ def garland(mat='oak'):                                                # leaves 
         if q.random() < .55: K.append(ell(c+A([.026*w, 0, q.uniform(-.02, .02)]), A([.017, .017, .017])*w))
     for s in (-1, 1): K += [cap((.015, s*.46, .02), (.015, s*.47, -.20), .016, .026), cap((.015, s*.46, .02), (.015, s*.52, -.13), .012, .020), ell((.03, s*.46, .02), (.030, .036, .036))]
     net(m, melt(.006, *K), (-.03, -.56, -.27), (.09, .56, .07), .0055, mat); return m
-LIB = dict(boots=(F(pair, boot), 1.4, .003, (.32, .26), 1), boots2=(F(pair, F(boot, 'leather_brown', .034, .22, True, .88), .10), 1.1, .003, (.32, .26), 1), boots3=(fallen_boots, 1.1, .003, (.32, .34), 1), slippers=(slippers, .4, .002, (.30, .25), 1), towels=(towels, 0, 0, (.1, .6), 0), towels2=(F(towels, 4, 'curtain_red'), 0, 0, (.1, .6), 0), table_dining=(dining_table, 0, 0, (1.9, .95), 1), table_dining4=(F(dining_table, 1.3, .95), 0, 0, (1.3, .95), 1), dplate=(dplate, .55, .0003, (.25, .25), 1),
-    suitcase=(suitcase, 12, .050, (.25, .66), 1), suitcase2=(suitcase2, 9, .036, (.25, .66), 1), suitcase3=(suitcase3, 11, .052, (.25, .70), 1), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), mail_pile=(F(sack_pile, 11, True), 0, 0, (2.1, 2.45), 1), cherub=(cherub, 0, 0, (0, 0), 1), vest=(vest, 2.5, .022, (.58, .46), 1), vest2=(F(vest, 4, .5), 2.5, .022, (.58, .50), 1), vest_hung=(vest_hung, 0, 0, (.17, .44), 0), carcass=(carcass, 0, 0, (.45, .3), 1), laundry=(laundry, 9, .1, (.85, .72), 1), laundry2=(F(laundry, 5), 9, .1, (.85, .72), 1), switchboard=(__import__('details5').mid(switchboard, -.23), 0, 0, (.86, 5.), 1), renault=(renault, 0, 0, (4.1, 1.75), 1))
+LIB = dict(boots=(F(pair, boot), 1.4, .003, (.32, .26), 1), boots2=(F(pair, F(boot, 'leather_brown', .034, .22, True, .88), .10), 1.1, .003, (.32, .26), 1), boots3=(fallen_boots, 1.1, .003, (.32, .34), 1), slippers=(slippers, .4, .002, (.30, .25), 1), towels=(towels, 0, 0, (.1, .6), 0), towels2=(F(towels, 4, 'curtain_red'), 0, 0, (.1, .6), 0), table_dining=(dining_table, 0, 0, (1.9, .95), 1), table_dining4=(F(dining_table, 1.3, .95), 0, 0, (1.3, .95), 1), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), mail_pile=(F(sack_pile, 11, True), 0, 0, (2.1, 2.45), 1), cherub=(cherub, 0, 0, (0, 0), 1), vest=(vest, 2.5, .022, (.58, .46), 1), vest2=(F(vest, 4, .5), 2.5, .022, (.58, .50), 1), vest_hung=(vest_hung, 0, 0, (.17, .44), 0), carcass=(carcass, 0, 0, (.45, .3), 1), laundry=(laundry, 9, .1, (.85, .72), 1), laundry2=(F(laundry, 5), 9, .1, (.85, .72), 1), switchboard=(__import__('details5').mid(switchboard, -.23), 0, 0, (.86, 5.), 1), renault=(renault, 0, 0, (4.1, 1.75), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     import time

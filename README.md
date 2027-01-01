@@ -34,4 +34,4 @@ Tools/shots.sh build/none.txt -waterdump=$PWD/build/water.txt && python3 Tools/r
 ```
 
 - Entwurf: [docs/DESIGN.md](docs/DESIGN.md), Stand und bekannte Schwächen: [docs/STATUS.md](docs/STATUS.md), Quellen: [docs/research](docs/research)
-- Texturen: ambientCG (CC0). Geometrie, Klänge und Code sind eigene Arbeit.
+- Texturen: ambientCG (CC0); Gemälde: Cleveland Museum of Art, Open Access (CC0). Geometrie, Klänge und Code sind eigene Arbeit.

@@ -53,12 +53,6 @@ def bales(sd=2):
                 a, b = 1.04, .74; e = r.uniform(-.02, .02); _bale(m, x, y+e, z, a, b, .55, r); LB.stick(m, (x+np.sign(x)*(a/2+.032), y+e, z+.28), (np.sign(x), 0, 0), .50, ('cotton', 'number', 'southampton', 'cotton')[int(i*3+k+y*2.6) % 4])
     m.col = [(-1.07, -1.2, 0, 1.07, 1.2, 1.12), (-1.07, -.8, 1.12, 1.07, .8, 1.7)]; return m
 # ---- halls
-def lift_gate():                                                       # electric lift: carved surround, folding brass gate, lit cage behind it
-    m = Mesh(); w, h = .62, 2.1; m.box((0, -w, 0), (.012, w, h), 'mahogany'); [m.box((.012, -w+.12+k*.42, .9), (.02, -w+.40+k*.42, 1.95), 'mirror') for k in range(3)]; [rb(m, (0, s*(w+.07)-.07, 0), (.12, s*(w+.07)+.07, h+.02), 'oak', .015) for s in (-1, 1)]; rb(m, (0, -w-.14, h), (.14, w+.14, h+.12), 'oak', .02); rb(m, (.0, -.16, h+.12), (.05, .16, h+.22), 'oak', .02) if 0 else None
-    for y in np.linspace(-w+.03, w-.03, 13): m.cyl((.075, y, .03), (.075, y, h-.02), .009, 'brass', 6)
-    for i, y in enumerate(np.linspace(-w+.03, w-.03, 13)[:-1]):
-        for z in np.arange(.15, h-.2, .32): m.tube([(.075, y, z), (.075, y+.0967, z+.16), (.075, y, z+.32)], .0045, 'brass', 4)
-    rb(m, (.05, -w, 0), (.10, w, .025), 'brass', .004); rb(m, (.05, -w, h-.03), (.10, w, h), 'brass', .004); m.lathe([(0, 0), (.09, .01), (.11, .05), (.10, .06)], 'lamp_dim', (.055, 0, h-.12), 18) if 0 else None; rb(m, (.10, w+.03, 1.05), (.13, w+.11, 1.25), 'brass', .006); m.cyl((.13, w+.07, 1.18), (.14, w+.07, 1.18), .014, 'china', 12); m.cyl((.13, w+.07, 1.11), (.14, w+.07, 1.11), .014, 'black', 12); return m
 # ---- Turkish bath
 # ---- hospital
 def hosp_bed():
@@ -67,17 +61,9 @@ def hosp_bed():
 # ---- galley and pantries
 def plate_rack(): m = Mesh(); [rb(m, (0, s*.68-.015, 0), (.28, s*.68+.015, .75), 'pine', .004) for s in (-1, 1)]; [[rb(m, (x, -.68, z), (x+.02, .68, z+.03), 'pine', .003) for x in (.02, .24)] for z in (.02, .38)]; [(m.lathe([(0, 0), (.08, .003), (.13, .018), (.13, .022), (.08, .008)], 'china', n=20)) for _ in ()]; p = Mesh(); p.lathe([(0, .004), (.07, 0), (.125, .016), (.125, .019), (.07, .006), (0, .008)], 'china', n=18); [m.add(p, rotx(PI/2), (.14, y, z+.155)) for z in (.02, .38) for y in np.arange(-.62, .63, .048)]; rb(m, (0, -.72, .75), (.3, .72, .78), 'pine'); return m
 # ---- offices, post, crew
-def key_board():
-    m = Mesh(); rb(m, (0, -.5, 0), (.03, .5, .75), 'mahogany', .008); r = q_(13)
-    for z in np.linspace(.66, .10, 6):
-        for y in np.linspace(-.44, .44, 12):
-            m.cyl((.03, y, z), (.05, y, z), .004, 'brass', 5); m.box((.0301, y-.014, z+.012), (.031, y+.014, z+.026), 'china')
-            if r.random() < .8: m.tube([(.046, y+.009*np.cos(t), z-.012+.012*np.sin(t)) for t in np.linspace(0, 2*PI, 8)[:-1]], .002, 'steel', 4, closed=True); m.box((.044, y-.002, z-.062), (.048, y+.002, z-.022), 'steel'); m.box((.044, y, z-.062), (.048, y+.012, z-.05), 'steel')
-    return m
 # ---- personal things
-def chess(): m = Mesh(); [m.box((-.16+.04*i, -.16+.04*j, 0), (-.12+.04*i, -.12+.04*j, .012), 'black' if (i+j) % 2 else 'china') for i in range(8) for j in range(8)]; r = q_(9); [m.lathe([(0, 0), (.012, 0), (.005, .012), (.006, .025+.02*r.random()), (.009, .035+.02*r.random()), (0, .06)], 'mahogany' if k < 9 else 'pine', (-.14+.04*r.integers(8), -.14+.04*r.integers(8), .012), 8) for k in range(18)]; return m
 def wine(): m = Mesh(); m.lathe([(0, 0), (.032, .001), (.006, .008), (.005, .075), (.022, .092), (.034, .125), (.033, .165), (.0315, .165), (.032, .126), (.02, .096), (0, .09)], 'crystal', n=16); return m
-LIB = dict(wtd_panel=(wtd_panel, 0, 0, (.15, .62), 0), crate_stack=(crate_stack, 0, 0, (2.3, 2.7), 1), crate_stack2=(L(crate_stack, 5, 1.7, 2.1, 1.5), 0, 0, (1.8, 2.2), 1), cask_row=(cask_row, 0, 0, (2.05, 3.2), 1), bales=(bales, 0, 0, (2.2, 2.5), 1), lift_gate=(lift_gate, 0, 0, (.16, 1.55), 0), hosp_bed=(hosp_bed, 0, 0, (2.02, .9), 1), plate_rack=(plate_rack, 0, 0, (.32, 1.46), 0), key_board=(key_board, 0, 0, (.07, 1.02), 0), chess=(chess, .9, .001, (.34, .34), 1))
+LIB = dict(wtd_panel=(wtd_panel, 0, 0, (.15, .62), 0), crate_stack=(crate_stack, 0, 0, (2.3, 2.7), 1), crate_stack2=(L(crate_stack, 5, 1.7, 2.1, 1.5), 0, 0, (1.8, 2.2), 1), cask_row=(cask_row, 0, 0, (2.05, 3.2), 1), bales=(bales, 0, 0, (2.2, 2.5), 1), hosp_bed=(hosp_bed, 0, 0, (2.02, .9), 1), plate_rack=(plate_rack, 0, 0, (.32, 1.46), 0))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, mass, vol, fp, col) in LIB.items():
