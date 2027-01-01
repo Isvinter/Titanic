@@ -57,7 +57,7 @@ class Room:
         if not force and not s.free(bx, beyond): return False
         if not force and any(bx[0] < q[2] and bx[2] > q[0] and bx[1] < q[3] and bx[3] > q[1] and q[4] < shape(n)[2]-.02 and q[5] > dz for q in s.hung): return False      # nothing tall in front of what hangs there
         n = variant(n, x, y, s.own)
-        s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); t = put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); abs(dz) < .03 and FLOOR.append(t); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
+        s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); t = put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); abs(dz) < .03 and FLOOR.append(t); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 999 if s.r['type'] in ('grand_stair', 'aft_grand_stair') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
         if not s.log: return False
         m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = max([top(m, round(dx, 3), round(dy, 3))]+[slept.high(k, dx, dy) for k in slept.of(m, t[0], t[1])]); n = variant(n, x, y, s.own)
@@ -272,7 +272,7 @@ def entrance(s):                                                       # halls r
     if d in 'ABC' and not white:                                       # oak pillars abreast of the well
         for sg in (-1, 1):
             for x in (well[0]-.5, well[2]+.5):
-                y = sg*(max(abs(well[1]), abs(well[3]))+1.15); bx = (x-.25, y-.25, x+.25, y+.25); s.free(bx) and s.x0+1 < x < s.x1-1 and not any(np.hypot(x-a, y-b) < 1.3 for a, b in s.tg) and (s.occ.append(bx), put('column_oak', x, y, s.z(x), s=round((h+.02)/2.6, 3)))
+                y = sg*(max(abs(well[1]), abs(well[3]))+1.15); bx = (x-.25, y-.25, x+.25, y+.25); s.free(bx) and s.x0+1 < x < s.x1-1 and not any(np.hypot(x-a, y-b) < 1.3 for a, b in s.tg) and (s.occ.append(bx), s.solid.append((*bx, 0, h)), put('column_oak', x, y, s.z(x), s=round((h+.02)/2.6, 3)))
     d in 'ABC' and w('umbrellas', 'PSAF', 'any'); d == 'C' and s.hang('letter_box', 'PSAF', .95, 'any')
     d == 'BOAT' and t == 'grand_stair' and w('piano', 'PSAF', 'any', pad=.3) and band(s)      # the upright piano of the band stood on the boat deck
     (d, t) == ('A', 'grand_stair') and (s.hang('pic14', 'PS', 1.15, 'any') or s.hang('pic14', 'AF', 1.15, 'any'))      # chart of the track, filled in every noon
