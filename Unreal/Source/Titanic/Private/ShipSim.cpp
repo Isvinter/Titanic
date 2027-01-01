@@ -43,7 +43,7 @@ void UShipSim::Initialize(FSubsystemCollectionBase& C)
 	{
 		const TSharedPtr<FJsonObject> O = J->AsObject(); FShipDoor X; FString B;
 		X.Id = O->GetIntegerField(TEXT("id")); X.A = O->GetIntegerField(TEXT("a")); X.B = O->GetIntegerField(TEXT("b")); X.Pos = FVector(O->GetNumberField(TEXT("x")), O->GetNumberField(TEXT("y")), O->GetNumberField(TEXT("z"))) * 100;
-		X.bAxisX = O->GetStringField(TEXT("axis")) == TEXT("x"); X.W = O->GetNumberField(TEXT("w")); X.H = O->GetNumberField(TEXT("h")); X.Class = *O->GetStringField(TEXT("cls")); X.Deck = *O->GetStringField(TEXT("deck")); if (O->TryGetStringField(TEXT("bulkhead"), B)) X.Bulkhead = *B;
+		X.bAxisX = O->GetStringField(TEXT("axis")) == TEXT("x"); X.W = O->GetNumberField(TEXT("w")); X.H = O->GetNumberField(TEXT("h")); X.Class = *O->GetStringField(TEXT("cls")); X.Deck = *O->GetStringField(TEXT("deck")); if (O->TryGetStringField(TEXT("bulkhead"), B)) X.Bulkhead = *B; O->TryGetNumberField(TEXT("face"), X.Face); O->TryGetNumberField(TEXT("slide"), X.Slide);
 		const int32 I = Doors.Add(X); Rooms[X.A].Doors.Add(I); Rooms[X.B].Doors.Add(I);
 	}
 	for (const TSharedPtr<FJsonValue>& J : Level->GetArrayField(TEXT("ladders")))

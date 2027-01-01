@@ -15,9 +15,9 @@ ATitanicSea::ATitanicSea()
 {
 	PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); Frame = CreateDefaultSubobject<USceneComponent>(TEXT("Frame")); Frame->SetupAttachment(RootComponent);
 	auto Mk = [this](const TCHAR* N) { UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(N); C->SetupAttachment(Frame); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->SetMobility(EComponentMobility::Movable); return C; };
-	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg"));
+	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg")); Firmament = Mk(TEXT("Firmament")); Firmament->SetTranslucentSortPriority(-1000);      // behind smoke and steam
 	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.02f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable);
-	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(1.f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(2.2f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
 	// Sea water by night: lamps fade out within some fifteen metres.
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Murk")); Fog->SetupAttachment(RootComponent); Fog->FogDensity = 1.6f; Fog->FogHeightFalloff = .001f; Fog->SetFogInscatteringColor(FLinearColor(.002f, .009f, .010f)); Fog->FogMaxOpacity = 1; Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor::Black; Fog->SetVisibility(false);
 	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post")); Post->SetupAttachment(RootComponent); Post->bUnbound = true;
@@ -31,11 +31,12 @@ void ATitanicSea::BeginPlay()
 {
 	Super::BeginPlay(); Sim = GetWorld()->GetSubsystem<UShipSim>();
 	auto Load = [](const TCHAR* N) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/SM_%s.SM_%s"), N, N)); };
-	Sea->SetStaticMesh(Load(TEXT("env_sea"))); Sky->SetStaticMesh(Load(TEXT("env_sky"))); Berg->SetStaticMesh(Load(TEXT("env_iceberg")));
+	Sea->SetStaticMesh(Load(TEXT("env_sea"))); Sky->SetStaticMesh(Load(TEXT("env_sky"))); Berg->SetStaticMesh(Load(TEXT("env_iceberg"))); Firmament->SetStaticMesh(Load(TEXT("env_stars"))); Firmament->SetVisibleInRayTracing(false);
 	if (Sea->GetStaticMesh()) SeaMat = Sea->CreateAndSetMaterialInstanceDynamic(0);
 	Sky->SetVisibleInRayTracing(false); Berg->SetCastShadow(true);
 	Tick(0);
 }
+double ATitanicSea::Course(double T) { return 266 - 22.5 * FMath::SmoothStep(-27., 12., T) + 116.5 * FMath::SmoothStep(40., 430., T); }
 void ATitanicSea::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
@@ -45,7 +46,11 @@ void ATitanicSea::Tick(float Dt)
 	FVector View = FVector::ZeroVector; FRotator R; if (APlayerController* PC = GetWorld()->GetFirstPlayerController()) PC->GetPlayerViewPoint(View, R);
 	const FVector L = GetActorTransform().InverseTransformPosition(View); Sky->SetRelativeLocation(FVector(L.X, L.Y, 0)); Sea->SetRelativeLocation(FVector(FMath::GridSnap(L.X, 3000.), FMath::GridSnap(L.Y, 3000.), 0));
 	const double Bx = 88 - Run, By = Sim->bHeadOn ? 0 : 47 + 3 * FMath::Clamp(-T / 30, 0., 6.) + (Sim->bHit ? 0 : 25);
-	Berg->SetRelativeLocation(FVector(Bx * 100, By * 100, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
+	// The stars of that night: the sphere in equatorial axes (gen_stars.py) turned by the sidereal time on board, the latitude and the course.
+	const double Swing = T > 40 ? Course(T) - Course(40) : 0, Th = FMath::DegreesToRadians(192.943 + 360.98564736629 * T / 86400), Ph = FMath::DegreesToRadians(41.77), Hd = FMath::DegreesToRadians(Course(T)); const double Ct = FMath::Cos(Th), St = FMath::Sin(Th), Cp = FMath::Cos(Ph), Sp = FMath::Sin(Ph), Ch = FMath::Cos(Hd), Sh = FMath::Sin(Hd);
+	auto Ship = [Ch, Sh](double N, double E, double U) { return FVector(N * Ch + E * Sh, -N * Sh + E * Ch, U); };
+	const FQuat Q = FMatrix(Ship(-Sp * Ct, -St, Cp * Ct), Ship(Sp * St, -Ct, -Cp * St), Ship(Cp, 0, Sp), FVector::ZeroVector).ToQuat(); Firmament->SetRelativeLocationAndRotation(Sky->GetRelativeLocation(), Q); Firmament->SetCustomPrimitiveDataVector3(0, Q.UnrotateVector(FVector::UpVector));
+	Berg->SetRelativeLocationAndRotation(FRotator(0, -Swing, 0).RotateVector(FVector(Bx * 100, By * 100, 0)), FRotator(0, -Swing, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
 	if (SeaMat)
 	{
 		SeaMat->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(Run, 2400.))); SeaMat->SetVectorParameterValue(TEXT("Origin"), FLinearColor(Sim->SeaOrigin()));

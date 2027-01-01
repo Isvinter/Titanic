@@ -51,7 +51,7 @@ private:
 	void BuildStructure(); void BuildDoors(); void BuildProps(); void BuildLamps(); void BuildBoats(); bool Watched(const FVector& P, double Near) const; void TickBoats(); void AddEngine(const FTransform& T, int32 PartIdx); void TickEngines(float Dt);
 	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Aerial; TArray<FFunnel> Funnels; double FunnelClock = -1e9; void TickFunnels();
 	void TickDoors(float Dt); void TickLoose(float Dt); void TickLamps(float Dt); void TickWater(float Dt); void ApplyGravity();
-	FVector ViewPoint() const;
+	FVector ViewPoint() const; TArray<uint8> Glow; UPROPERTY() TObjectPtr<class UTexture2D> RoomGlow; void TickGlow();      // one texel per room: what shines out of its ports
 	UPROPERTY() TObjectPtr<UShipSim> Sim; UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Meshes; UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water; UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LightPool;
 	TArray<FDoorLeaf> Leaves; TArray<FLoose> Loose; TArray<FLamp> Lamps; TArray<FFire> Fires; bool Drowned(const FVector& P, int32 Room, int32 PartIdx) const; TArray<FBoat> Boats; TArray<FThrow> Throws; TArray<FSpin> Spins; double SpinAngle[3] = { 0, 0, 0 }, DynamoRpm = 325; double CrankAngle = 0; bool bPosed = false; TMap<int32, int32> LampSlot; TArray<int32> SlotLamp; int32 LooseCursor = 0; float LastPower = -1; double LampClock = 0, WaterClock = 0;

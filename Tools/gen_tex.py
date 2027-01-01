@@ -34,11 +34,6 @@ save('ripple_n', normal(ripple(M, 4., 4, 90, .10, 5), 4/M)); save('swell_n', nor
 # half-breadth of the hull as an image: u = x from -140..140 m, v = z 0..32 m, value = half breadth / 16 m (two 8-bit channels)
 HL = json.loads((ROOT/'Data/hull.json').read_text()); xi, zi = np.linspace(-140, 140, 1024), np.linspace(0, 32, 256)
 Y = np.array([np.interp(zi, HL['z'], r) for r in HL['half_breadth']]); Y = np.stack([np.interp(xi, HL['x'], Y[:, j], 0, 0) for j in range(len(zi))]); q = np.round(Y/16*65535).astype(int); Image.fromarray(np.stack([q >> 8, q & 255, q*0], -1).astype('u1')).save(O/'hullmask.png')
-# stars: equirectangular 4096x2048 random field with Milky Way band; real bright stars are added from Data/stars.json if present
-S = np.zeros((2048, 4096)); n = 9000; q = np.random.default_rng(12); ra, sd = q.random(n)*2*np.pi, q.uniform(-1, 1, n); mag = 6.5+np.log10(q.random(n))/.51; px, py = (ra/(2*np.pi)*4096).astype(int) % 4096, ((np.arccos(sd))/np.pi*2048).astype(int) % 2048
-np.maximum.at(S, (py, px), np.clip(10**(-.4*(mag-1.0)), .004, 1)); S = np.sqrt(gf(S, .55, mode='wrap')*2.4)
-lat, lon = np.meshgrid(np.linspace(np.pi/2, -np.pi/2, 2048), np.linspace(0, 2*np.pi, 4096), indexing='ij'); pole = np.array([np.cos(.47)*np.cos(3.37), np.cos(.47)*np.sin(3.37), np.sin(.47)]); b = np.arcsin(np.cos(lat)*np.cos(lon)*pole[0]+np.cos(lat)*np.sin(lon)*pole[1]+np.sin(lat)*pole[2]); cl = gf(np.random.default_rng(4).standard_normal((512, 1024)), 9, mode='wrap'); cl = np.array(Image.fromarray(cl/cl.std()).resize((4096, 2048), 3)); mw = np.exp(-(b/.17)**2)*(.10+.035*cl)
-save('stars', np.stack([np.clip(S+mw*.92, 0, 1), np.clip(S+mw*.95, 0, 1), np.clip(S*1.03+mw, 0, 1)], -1));
 print(sorted(p.name for p in O.iterdir()))
 # ---- wear of all painted, wooden and metal surfaces (see base() in ue_materials.py): R cloudy variation, G oil runs, B smears of hands and cloths
 w = .55*noise(1024, 70)+.35*noise(1024, 22)+.20*noise(1024, 6)+.12*noise(1024, 1.2); w = .5+.16*w/w.std(); r8 = np.random.default_rng(8); runs = np.zeros((1024, 1024))
