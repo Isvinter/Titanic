@@ -80,19 +80,6 @@ def suitcase(hide='hide_tan', edge='hide_dark', straps=True, tag=True, l=.64, h=
 def suitcase2(): return suitcase('hide_dark', 'leather_black', False, True, .58, .37, .17, (('cabin', -.13, .13, .17, -.05), ('hotel2', .12, .11, .14, .10), ('hotel3', -.02, .25, .13, .04)))
 def suitcase3(): return suitcase('canvas', 'hide_tan', True, False, .66, .42, .20, (('initials3', 0, .30, .24, 0), ('notwanted', .04, .15, .18, .08)))
 # ---- clothes on hooks
-def coat(mat='wool_black', but='black', long=1.05, collar=None, belt=False, sd=1):
-    m = Mesh(); a = np.linspace(-PI/2, PI/2, 41); q = q_(sd); ph = q.uniform(0, 6, 2); G = []
-    for z, w, d in ((-.02, .05, .05), (.0, .075, .062), (.03, .13, .075), (.06, .175, .085), (.10, .20, .10), (.18, .205, .115), (.30, .198, .122), (.45, .190, .122), (.60, .202, .130), (.75, .218, .138), (.90, .234, .146), (1.05, .250, .152)):
-        z = z*long/1.05 if z > .3 else z; k = max(0, z-.35)/.7; G.append([(.02+d*(.55+.45*np.cos(t))*(1+(.03+.10*k)*np.sin(8*t+ph[0]+z*2)+.05*k*np.sin(15*t+ph[1])), w*np.sin(t)*(1+.03*k*np.sin(9*t)), -z-.012*k*np.sin(8*t+ph[0])) for t in a])
-    m.grid(G, mat, flip=True); m.tube(G[-1], .004, mat, 5)
-    for s in (-1, 1): P = [(.06, s*.14, -.05), (.072, s*.185, -.10), (.09, s*.214, -.20), (.108, s*.224, -.33), (.122, s*.216, -.46), (.132, s*.200, -.58), (.134, s*.197, -.62)]; m.tube(P, [.035, .053, .055, .051, .047, .045, .046], mat, 16); m.tube([(P[-2][0], P[-2][1], -.57), (P[-1][0], P[-1][1], -.63)], [.049, .050], collar or mat, 16)
-    front = lambda y, z: (.02+np.interp(z, [.0, .03, .06, .10, .18, .30, .45, .60, .75, 1.05], [.062, .075, .085, .10, .115, .122, .122, .130, .138, .152])*(.55+.45*np.sqrt(max(0, 1-(y/.215)**2)))*1.0+.006, y, -z); cm = collar or mat
-    for s in (-1, 1): L = [front(s*.012, .30), front(s*.045, .20), front(s*.078, .12), front(s*.070, .05), front(s*.055, .0)]; I = [front(s*.006, .29), front(s*.010, .20), front(s*.018, .12), front(s*.026, .05), front(s*.034, .0)]; Q = A([[A(p)+[.007, 0, 0] for p in L], [A(p)+[.010, 0, 0] for p in I]]); m.grid(Q, cm); m.grid(Q, cm, flip=True); m.tube([A(p)+[.006, 0, 0] for p in L], .0035, cm, 5); m.box((front(s*.12, .52)[0]-.02, s*.12-.055, -.545), (front(s*.12, .52)[0]+.004, s*.12+.055, -.50), mat)
-    m.tube([(.028, -.07, .012), (.045, -.05, .028), (.050, 0, .032), (.045, .05, .028), (.028, .07, .012)], .016, cm, 8); m.tube([front(.004, z) for z in np.linspace(.29, long-.02, 9)], .0022, mat, 4)
-    for z in (.33, .43, .53, .63): p = front(.022, z); m.cyl((p[0]+.001, p[1], p[2]), (p[0]+.006, p[1], p[2]), .010, but, 12)
-    if belt: m.grid([[(.02+.130*(.55+.45*np.cos(t))*1.07, .200*np.sin(t), z) for t in a] for z in (-.475, -.43)], mat); [m.tube([(.02+.131*(.55+.45*np.cos(t))*1.07, .201*np.sin(t), z) for t in a], .004, mat, 5) for z in (-.475, -.43)]; rb(m, (.146, -.02, -.482), (.154, .02, -.424), 'brass', .002)
-    m.tube([(0, 0, .03), (.05, 0, .02), (.06, 0, .06)], .006, 'brass', 6); return m
-def oilskin(): return coat('oilskin', 'black', .95, None, False, 5)
 # ---- sacks
 def flour_sack(m, M, t, r, l=.86, w=.48, h=.21, kind=None, K=('flour', 'sugar', 'rice', 'coffee', 'potatoes', 'southampton')):                       # lying sack: sagging, a stitched mouth with two ears
     a = np.linspace(-1, 1, 15); b = np.linspace(0, 2*PI, 33); ph = r.uniform(0, 6, 4); G = []
@@ -108,11 +95,6 @@ def sack_pile(sd=4, mail=False):
         for i in range(n):
             for j in range(2): x, y = (j-.5)*.98+r.uniform(-.04, .04), (i-(n-1)/2)*.475+r.uniform(-.03, .03); flour_sack(m, rotz((0 if j else PI)+r.uniform(-.09, .09)), (x, y, .185*k), r, kind=None if mail else (0, 0, 0, 0, 4)[k], **(dict(K=('royalmail', 'usmail', 'royalmail', 'registered')) if mail else {}))
     m.col = [(-1.0, -1.2, 0, 1.0, 1.2, .55), (-1.0, -.95, 0, 1.0, .95, 1.0)]; return m
-def mailbag(sd=1, lying=False):                                        # stamped canvas bag with its label at the neck
-    m = __import__('props').sack('sackcloth', sd, lying)
-    if lying: LB.drape(m, (.02, 0, .45), (0, 0, 1), .34, ('usmail', 'royalmail')[sd % 2], PI/2)
-    else: LB.drape(m, (.26, 0, .33), (1, 0, 0), .34, 'royalmail'); LB.drape(m, (-.26, 0, .33), (-1, 0, 0), .32, 'usmail' if sd % 2 else 'registered'); g = Mesh(); rb(g, (-.001, -.045, -.05), (.001, .045, 0), 'kraft', .0005); LB.stick(g, (.001, 0, -.025), (1, 0, 0), .088, 'mailtag'); m.add(g, roty(-.5), (.115, .02, .725))
-    return m
 # ---- motor car
 def renault():                                                         # 35 hp coupe de ville of 1912: sloping bonnet with the radiator behind it, open driver's seat, closed cabin. Front +x
     m = Mesh(); C, K, B = 'car_red', 'car_black', 'brass'; r = q_(3); t = np.linspace(0, 2*PI, 37)
@@ -306,7 +288,7 @@ def garland(mat='oak'):                                                # leaves 
     for s in (-1, 1): K += [cap((.015, s*.46, .02), (.015, s*.47, -.20), .016, .026), cap((.015, s*.46, .02), (.015, s*.52, -.13), .012, .020), ell((.03, s*.46, .02), (.030, .036, .036))]
     net(m, melt(.006, *K), (-.03, -.56, -.27), (.09, .56, .07), .0055, mat); return m
 LIB = dict(boots=(F(pair, boot), 1.4, .003, (.32, .26), 1), boots2=(F(pair, F(boot, 'leather_brown', .034, .22, True, .88), .10), 1.1, .003, (.32, .26), 1), boots3=(fallen_boots, 1.1, .003, (.32, .34), 1), slippers=(slippers, .4, .002, (.30, .25), 1), towels=(towels, 0, 0, (.1, .6), 0), towels2=(F(towels, 4, 'curtain_red'), 0, 0, (.1, .6), 0), table_dining=(dining_table, 0, 0, (1.9, .95), 1), table_dining4=(F(dining_table, 1.3, .95), 0, 0, (1.3, .95), 1), dplate=(dplate, .55, .0003, (.25, .25), 1),
-    suitcase=(suitcase, 12, .050, (.25, .66), 1), suitcase2=(suitcase2, 9, .036, (.25, .66), 1), suitcase3=(suitcase3, 11, .052, (.25, .70), 1), coat=(F(coat, 'wool_grey', 'black', 1.05, 'wool_black', False, 1), 0, 0, (.2, .5), 0), coat2=(F(coat, 'wool_navy', 'brass', 1.05, None, False, 2), 0, 0, (.2, .5), 0), coat3=(F(coat, 'wool_brown', 'oak', 1.0, 'velvet_green', True, 3), 0, 0, (.2, .5), 0), oilskin=(oilskin, 0, 0, (.2, .5), 0), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), mail_pile=(F(sack_pile, 11, True), 0, 0, (2.1, 2.45), 1), cherub=(cherub, 0, 0, (0, 0), 1), vest=(vest, 2.5, .022, (.58, .46), 1), vest2=(F(vest, 4, .5), 2.5, .022, (.58, .50), 1), vest_hung=(vest_hung, 0, 0, (.17, .44), 0), carcass=(carcass, 0, 0, (.45, .3), 1), laundry=(laundry, 9, .1, (.85, .72), 1), laundry2=(F(laundry, 5), 9, .1, (.85, .72), 1), switchboard=(__import__('details5').mid(switchboard, -.23), 0, 0, (.86, 5.), 1), renault=(renault, 0, 0, (4.1, 1.75), 1), mailbag=(mailbag, 22, .06, (.60, .52), 1), mailbag2=(F(mailbag, 6), 19, .06, (.60, .52), 1), mailbag3=(F(mailbag, 9, True), 21, .06, (.86, .56), 1))
+    suitcase=(suitcase, 12, .050, (.25, .66), 1), suitcase2=(suitcase2, 9, .036, (.25, .66), 1), suitcase3=(suitcase3, 11, .052, (.25, .70), 1), sack_pile=(sack_pile, 0, 0, (2.1, 2.45), 1), mail_pile=(F(sack_pile, 11, True), 0, 0, (2.1, 2.45), 1), cherub=(cherub, 0, 0, (0, 0), 1), vest=(vest, 2.5, .022, (.58, .46), 1), vest2=(F(vest, 4, .5), 2.5, .022, (.58, .50), 1), vest_hung=(vest_hung, 0, 0, (.17, .44), 0), carcass=(carcass, 0, 0, (.45, .3), 1), laundry=(laundry, 9, .1, (.85, .72), 1), laundry2=(F(laundry, 5), 9, .1, (.85, .72), 1), switchboard=(__import__('details5').mid(switchboard, -.23), 0, 0, (.86, 5.), 1), renault=(renault, 0, 0, (4.1, 1.75), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     import time

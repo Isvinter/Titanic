@@ -7,7 +7,7 @@ from fittings import ringt
 from stores import board
 PI = np.pi; lin = np.linspace; r_ = np.random.default_rng; F = lambda f, *a, **k: (lambda: f(*a, **k))
 def coat_rail(sd=1):                                                   # long stand of the cloakroom: coats on hangers with numbered checks, hats on the slatted shelf above
-    from details6 import coat; from wares import bowler, topper, cap; from smalls import hat_lady
+    from garments import coat; from wares import bowler, topper, cap; from smalls import hat_lady
     m = Mesh(); W = 'mahogany'; B = 'brass'; q = r_(sd); L = 1.0
     for s in (-1, 1): sl(m, [(.030, .06), (.034, .12), (.022, .20), (.024, .85), (.022, 1.45), (.034, 1.54), (.024, 1.62), (.026, 1.84), (.034, 1.88), (.026, 1.92), (0, 1.945)], W, (0, s*L, 0), 20, 40); rb(m, (-.30, s*L-.028, .030), (.30, s*L+.028, .080), W, .010); [m.lathe([(0, 0), (.030, 0), (.034, .012), (.026, .030), (0, .032)], W, (sx*.26, s*L, 0), 16) for sx in (-1, 1)]; [m.tube([(sx*.20, s*L, .08), (sx*.06, s*L, .30)], .012, W, 8) for sx in (-1, 1)]
     rb(m, (-.018, -L, .16), (.018, L, .20), W, .003); m.cyl((0, -L, 1.60), (0, L, 1.60), .014, B, 14); [m.tube([(0, s*L, 1.74), (.17*sx, s*L, 1.77)], .010, B, 8) for s in (-1, 1) for sx in (-1, 1)]; [m.cyl((x, -L-.02, 1.775), (x, L+.02, 1.775), .0075, B, 9) for x in lin(-.17, .17, 6)]
