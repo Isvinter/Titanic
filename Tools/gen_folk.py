@@ -65,7 +65,7 @@ def choose(pool, x, y, t0, t1, z=None):                                 # a figu
     P = list(q.permutation(pool)); near = {a[5] for a in TAKEN if np.hypot(a[0]-x, a[1]-y) < 16 and a[3] < t1 and a[4] > t0 and (z is None or abs(a[2]-z) < 2)}; return next((p for p in P if p not in near), P[0])
 def rooms(ty, deck=None): return [r for r in L['rooms'] if r['type'] == ty and (deck is None or r['deck'] == deck)]
 # offsets of the hips from the seat's origin and how many can sit side by side
-SEATS = dict(armchair=(0, 1), armchair2=(0, 1), armchair_leather=(0, 1), armchair_red=(0, 1), armchair_red2=(0, 1), chair_mah=(0, 1), chair_mah2=(0, 1), chair_mah3=(0, 1), chair_leather=(0, 1), chair_3rd=(0, 1), chair_oak=(0, 1), sofa=(0, 2), sofa2=(0, 2), sofa3=(0, 2), sofa_leather=(0, 2), bench=(0, 2), bench_long=(0, 3), settee3=(0, 2), stool=(0, 1), stool2=(0, 1), stool3=(0, 1), wicker=(0, 1), wicker2=(0, 1))
+SEATS = dict(armchair_blue=(0, 1), armchair_blue2=(0, 1), sofa_blue=(0, 2), sofa_blue2=(0, 2), armchair=(0, 1), armchair2=(0, 1), armchair_leather=(0, 1), armchair_red=(0, 1), armchair_red2=(0, 1), chair_mah=(0, 1), chair_mah2=(0, 1), chair_mah3=(0, 1), chair_leather=(0, 1), chair_3rd=(0, 1), chair_oak=(0, 1), sofa=(0, 2), sofa2=(0, 2), sofa3=(0, 2), sofa_leather=(0, 2), bench=(0, 2), bench_long=(0, 3), settee3=(0, 2), stool=(0, 1), stool2=(0, 1), stool3=(0, 1), wicker=(0, 1), wicker2=(0, 1))
 @functools.lru_cache(None)
 def perch(kind):                                                        # the seat itself: its back edge, front edge and height, from the mesh
     T = Mesh.read(R/f'build/mesh/{kind}.tmesh').arrays()[0]; a, b, c = T[:, 0], T[:, 1], T[:, 2]; d = (b[:, 1]-c[:, 1])*(a[:, 0]-c[:, 0])+(c[:, 0]-b[:, 0])*(a[:, 1]-c[:, 1]); k = abs(d) > 1e-12; a, b, c, d = a[k], b[k], c[k], d[k]; H = []
@@ -205,6 +205,7 @@ def scenes():
         else: wall(r, COAT+FUR+['poor_b', 'wife_d'], int(big/10), 28, 66, 10); q.random() < .5 and wall(r, ['steward_c', 'steward_b'], 1, 14, 70, 5)
     for r in rooms('scotland_road'): wall(r, POOR+['stoker_b', 'steward_b'], int((r['x1']-r['x0'])/2.6), 10, 76, 12)
     for deck, t0, t1, n in (('E', 30, 60, 3), ('C', 30, 76, 9), ('B', 32, 84, 9), ('A', 30, 96, 14), ('BOAT', 40, 112, 10)):
+        for r in rooms('grand_stair', deck)+rooms('aft_grand_stair', deck): sit(r, GENT, 2, -30, 22, spread=8); sit(r, ['fur_e', 'gent_e', 'lady_b', 'gent_c'], n//2+1, t0+2, t1-6, spread=6)
         for r in rooms('grand_stair', deck): stand(r, DECK+(['gent_b'] if deck in 'ABC' else []), n, t0, t1, group=4, spread=8); stand(r, ['steward_b', 'steward_c'], 1, 12, t1)
         for r in rooms('aft_grand_stair', deck): stand(r, DECK, n//2+1, t0+4, t1, group=3, spread=8)
     # ---- the band: lounge, then by the entrance on the boat deck to the end
