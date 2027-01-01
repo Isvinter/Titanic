@@ -214,11 +214,11 @@ def drapes(s, n):                                                      # curtain
             if y > 1.3: put(('curtains' if n == 'curtains_l' else n) if big else 'curtains_l', x, sg*y, zt, -90*sg)
 def scuttles(R):                                                       # the brass fittings of all round ports, set square to the plating
     for r in R:
-        if r['type'] in ('dining1', 'reception'): continue
+        cased = [t for t in AT.get('win_dining', []) if r['type'] in ('dining1', 'reception')]      # leaded windows stand before most of the ports there
         for sg, k in ((-1, 'hullP'), (1, 'hullS')):
             for p in ports(r) if r.get(k) else ():
                 x = p[0]; z = Z[r['deck']]+float(G_sheer(x))+p[1]; y = float(half(x, z)); e = .05
-                if not p[4] or y <= 1.2: continue
+                if not p[4] or y <= 1.2 or any(abs(t[0]-x) < 1. and t[1]*sg > 0 and abs(t[2]-z) < 2 for t in cased): continue
                 n = np.array([-(half(x+e, z)-half(x-e, z))/(2*e), 1, -(half(x, z+e)-half(x, z-e))/(2*e)], float); n /= np.linalg.norm(n); C = np.array([x, y-.24, z])-n*.006; h = int(abs(x*17.3+y*5.1+z*11)) % 23; free = r['type'] in ('cab3', 'crew', 'crew_dorm', 'crew_mess', 'hall3', 'open_space3', 'smoke3', 'galley', 'crew_galley', 'pantry2')
                 put(f'scuttle{round(p[2]*100)}'+('_open' if h < 2 and free else '_ajar' if h < 4 and free else ''), C[0], sg*C[1], C[2], np.degrees(np.arctan2(-sg*n[1], -n[0])), float(np.degrees(np.arcsin(-n[2]))))
 def panes(s): return [({('x', 1): 'A', ('x', -1): 'F', ('y', 1): 'P', ('y', -1): 'S'}[ax, n], at, n, u, z) for ax, at, n, u, z in s.r['wins']]
@@ -303,8 +303,8 @@ def shell_doors(s):                                                    # gangway
         if s.r['deck'] != d or not s.r['x0'] < x < s.r['x1']: continue
         for sg, k in ((-1, 'hullP'), (1, 'hullS')):
             if not s.r[k] or (X := gangway.spot(s.r, x, ports)) is None: continue
-            z = s.z(X); e = .05; y = float(min(half(X+a, z+b) for a in (-.9, .9) for b in (.02, 2.1)))-.235; yaw = 90 if sg < 0 else -90; first = s.r['sty'] == 'p'; turn = -sg*float(np.degrees(np.arctan((half(X+.9, z+1)-half(X-.9, z+1))/1.8)))*-1
-            put('shell_door1' if first else 'shell_door', X, sg*y, z, yaw+turn); first and put('entry_gate', X, sg*(y-.27), z, yaw+turn)
+            z = s.z(X); e = .05; lean = float(half(X, z+1.9)-half(X, z+.1))/1.8; y = float(min(half(X+a, z+.05) for a in (-.9, 0, .9)))-(.235 if s.r['sty'] != 's' else .345); pitch = float(np.degrees(np.arctan(lean))); yaw = 90 if sg < 0 else -90; first = s.r['sty'] == 'p'; turn = -sg*float(np.degrees(np.arctan((half(X+.9, z+1)-half(X-.9, z+1))/1.8)))*-1
+            put('shell_door1' if first else 'shell_door', X, sg*y, z, yaw+turn, pitch); first and put('entry_gate', X, sg*(y-.27), z, yaw+turn)
             s.occ.append((X-1.05, *sorted((sg*(y-1.5), sg*(y+.3)))[:1], X+1.05, max(sg*(y-1.5), sg*(y+.3)))); s.solid.append((X-1.02, min(sg*(y-.32), sg*(y+.3)), X+1.02, max(sg*(y-.32), sg*(y+.3)))); s.dw.append(('y', X, sg*y, 1.10, 'open'))
 def furnish(s):
     t, w, q = s.r['type'], s.wall, s.q; A_ = s.L*s.W; h = s.r['h']; shell_doors(s)

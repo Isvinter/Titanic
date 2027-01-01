@@ -28,9 +28,13 @@ def text(s, gap):                                                      # quads o
     for c in s: w, q = glyph(c); L += [[(a+u, b) for a, b in k] for k in q]; u += w+gap
     return [np.array([(a-(u-gap)/2, b) for a, b in k]) for k in L]
 class Skin:                                                            # first plate met from outside
-    def __init__(s, P): s.a = P[:, 0]; s.e1 = P[:, 1]-s.a; s.e2 = P[:, 2]-s.a; s.lo = P.min(1); s.hi = P.max(1)
-    def hit(s, O, D):                                                  # O far outside, D towards the ship
-        k = (s.lo[:, 2] <= O[2]+1e-3) & (s.hi[:, 2] >= O[2]-1e-3); a, e1, e2 = s.a[k], s.e1[k], s.e2[k]; h = np.cross(D, e2); g = (e1*h).sum(1); ok = abs(g) > 1e-10; f = 1/np.where(ok, g, 1); t_ = O-a; u = f*(t_*h).sum(1); q = np.cross(t_, e1); v = f*(q @ D); t = f*(e2*q).sum(1); ok &= (u >= -1e-6) & (v >= -1e-6) & (u+v <= 1+1e-6) & (t > 0)
+    def __init__(s, P): s.a = P[:, 0]; s.e1 = P[:, 1]-s.a; s.e2 = P[:, 2]-s.a; s.lo = P.min(1); s.hi = P.max(1); s.box = {}
+    def near(s, O, D):                                                  # plates of the square metre a level ray goes through, kept for the next one
+        i = 0 if abs(D[1]) > .5 else 1; key = (i, int(np.floor(O[i])), int(np.floor(O[2])))
+        if key not in s.box: k = (s.lo[:, i] <= key[1]+1.01) & (s.hi[:, i] >= key[1]-.01) & (s.lo[:, 2] <= key[2]+1.01) & (s.hi[:, 2] >= key[2]-.01); s.box[key] = (s.a[k], s.e1[k], s.e2[k])
+        return s.box[key]
+    def hit(s, O, D):                                                  # O far outside, D towards the ship, along x or y
+        a, e1, e2 = s.near(O, D); h = np.cross(D, e2); g = (e1*h).sum(1); ok = abs(g) > 1e-10; f = 1/np.where(ok, g, 1); t_ = O-a; u = f*(t_*h).sum(1); q = np.cross(t_, e1); v = f*(q @ D); t = f*(e2*q).sum(1); ok &= (u >= -1e-6) & (v >= -1e-6) & (u+v <= 1+1e-6) & (t > 0)
         return O+D*t[ok].min() if ok.any() else None
 def paint(m, quads, place, mat, lift=.005, step=.06):                  # lay flat quads on the plating: place(u, v) -> point and outward normal
     n = 0
