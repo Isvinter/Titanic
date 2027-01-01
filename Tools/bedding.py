@@ -47,7 +47,16 @@ def bedding(m, x0, x1, y0, y1, z, th, blanket='blanket', made=True, drop=(.0, .0
     if made:                                                            # sheet turned down over the blanket
         hem = lambda k: xb(k)-.015; e2 = x0+.52+.24; cloth('linen', hem, e2, .009, tuple(max(0, d-.03) for d in drop), .016)
     else:                                                               # thrown back: a thick fold with the sheet showing
-        P = G[0]; n = len(P); w = np.linspace(0, 1, n); rad = .017+.021*np.sin(PI*w)**.6*(1+.35*np.sin(9*w+sd)); m.tube(P+A([.030, 0, .012])+np.column_stack([.018*np.sin(11*w+sd), 0*w, rad*.55]), rad, 'linen', 10); m.tube(P+A([.085, 0, .012])+np.column_stack([.025*np.sin(8*w+2*sd), 0*w, rad*.35]), rad*.95, blanket, 10)
+        P = G[0]; w = np.linspace(0, 1, len(P)); ed = np.minimum(1, np.minimum(w, 1-w)/.16); F = field(q, 3, (3, 7)); wob = A([F(3.1*a, .4) for a in w])
+        r_ = (.013+.016*wob)*(.35+.65*ed); fl = (.10+.20*wob+.07*np.sin(5*w+sd))*(.45+.55*ed)
+        def flap(mat, ext, lift, sink):                                 # round the fold, then lying back over the blanket to its free edge
+            H = []
+            for a in np.linspace(-PI/2, PI/2, 9): H.append(np.stack([P[:, 0]-(r_-sink)*np.cos(a), P[:, 1], P[:, 2]+.002+r_+(r_-sink)*np.sin(a)], 1))
+            for t in np.linspace(.06, 1, 15):
+                x = P[:, 0]+(fl+ext)*t; yy = np.clip(P[:, 1], y0, y1); base = A([max(lie(x_+a, y_+b) for a in (-.025, 0, .025) for b in (-.03, 0, .03)) for x_, y_ in zip(x, yy)])-A([lie(x_, y_) for x_, y_ in zip(P[:, 0], yy)])*1.+P[:, 2]
+                H.append(np.stack([x, P[:, 1], base+lift+(2*r_-sink)*(1-sm(t*1.05))+.010*sm(t*4)*(1-t)*np.sin(23*w+4*t+sd)*ed+.004], 1))
+            H = A(H); m.grid(H, mat); m.grid(H, mat, flip=True); m.tube(H[-1], .0045, mat, 6)
+        flap(blanket, .028, .008, .006); flap('linen', 0, .018, 0)
     if quilt:                                                           # eiderdown across the foot, stitched in squares
         qx = x1-.66; pf = lambda x, y: .050*(abs(np.sin((x-qx)*PI/.165))*abs(np.sin((y-y0)*PI/(W/5))))**.55+.006; cloth(quilt, lambda k: qx+.01*np.sin(3*k), x1-.03, .012, tuple(min(d, .16) for d in drop), .024, .5, pf)
     return m
