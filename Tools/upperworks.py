@@ -84,11 +84,14 @@ def cowl(r=.45, h=2.2):                                                 # ventil
     for v in np.arange(-W+.03, W, .055): l = np.sqrt(W*W-v*v); m.tube([c+uu*v-[0, l, 0], c+uu*v+[0, l, 0]], .0022, S, 5, caps=False); m.tube([c+A([0, v, 0])-uu*l, c+A([0, v, 0])+uu*l], .0022, S, 5, caps=False)
     for s in (-1, 1): m.tube([(0, s*q*1.13, z-.10), (0, s*(q*1.13+.10), z-.10), (0, s*(q*1.13+.17), z-.14), (0, s*(q*1.13+.17), z-.34)], .012, K, 10); m.add(M1(lambda g: sl(g, [(.010, 0), (.018, .01), (.021, .07), (.018, .14), (0, .15)], T, n=16, k=16)), None, (0, s*(q*1.13+.17), z-.36))
     m.col = [(-q, -q, 0, q, q, z), (-q, -r, z, e[0], r, z+R0*2)]; m.col = [tuple(float(v) for v in c) for c in m.col]; return m
-def bossing():                                                          # plated bossing of a wing shaft: faired into the hull forward, strake laps, stern bush with its ring of bolts
+def bossing(side=1, at=(-119.5, 5.7, 3.9)):                                                          # plated bossing of a wing shaft: faired into the hull forward, strake laps, stern bush with its ring of bolts
     m = Mesh(); H = 'hull_side'; x = lin(14, .12, 60); w = np.interp(x, [0, 2.5, 8, 14], [.78, 1.0, 1.72, 2.2]); m.tube([(v, 0, 0) for v in x], w, H, 56)
     for v in (11.4, 8.6, 5.8, 3.2): m.tube([(v+.07, 0, 0), (v-.07, 0, 0)], float(np.interp(v, [0, 2.5, 8, 14], [.78, 1.0, 1.72, 2.2]))+.014, H, 56)
-    g = Mesh(); sl(g, [(.78, 0), (.80, .03), (.80, .16), (.62, .18), (.60, .24), (.52, .25)], 'bronze', n=56, k=40); m.add(g, roty(-PI/2), (.20, 0, 0)); [m.add(M1(lambda g: g.lathe([(.045, 0), (.045, .03), (0, .045)], 'bronze', n=6)), roty(-PI/2), (.02, .70*np.cos(b), .70*np.sin(b))) for b in np.arange(16)*PI/8]; return m
-LIB = dict(bridge=(bridge, 0, 0, (0, 0), 1), whwin=(whwin, 0, 0, (.3, 1.1), 0), cowl=(cowl, 0, 0, (0, 0), 1), cowl_big=(lambda: cowl(.75, 3.4), 0, 0, (0, 0), 1), bossing=(bossing, 0, 0, (0, 0), 1))
+    g = Mesh(); sl(g, [(.78, 0), (.80, .03), (.80, .16), (.62, .18), (.60, .24), (.52, .25)], 'bronze', n=56, k=40); m.add(g, roty(-PI/2), (.20, 0, 0)); [m.add(M1(lambda g: g.lathe([(.045, 0), (.045, .03), (0, .045)], 'bronze', n=6)), roty(-PI/2), (.02, .70*np.cos(b), .70*np.sin(b))) for b in np.arange(16)*PI/8]
+    from gen_mesh import half                                           # what would lie inside the hull is left out
+    for k, P in enumerate(m.P): W = P+A([at[0], side*at[1], at[2]]); inn = np.array([[float(half(x, z))-abs(y) > .08 for x, y, z in t] for t in W]).all(1); m.P[k], m.N[k], m.U[k], m.M[k] = P[~inn], m.N[k][~inn], m.U[k][~inn], m.M[k][~inn]
+    return m
+LIB = dict(bridge=(bridge, 0, 0, (0, 0), 1), whwin=(whwin, 0, 0, (.3, 1.1), 0), cowl=(cowl, 0, 0, (0, 0), 1), cowl_big=(lambda: cowl(.75, 3.4), 0, 0, (0, 0), 1), bossing=(bossing, 0, 0, (0, 0), 1), bossing_p=(lambda: bossing(-1), 0, 0, (0, 0), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     import time

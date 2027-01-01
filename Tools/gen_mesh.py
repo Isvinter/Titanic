@@ -210,6 +210,11 @@ def structure():
                 h = HOUSE.get(t, .9); top = column(r)[2] if t == 'hatch' else None
                 if t == 'hatch' and top and d != 'C': continue
                 x0, y0, x1, y1 = rect(r); e = T+.015; vault(m, (x0-e, y0-e, x1+e, y1+e), lambda x: fl(x)+h, 'canvas' if t == 'hatch' else 'roof', True, d, lo='A' if t == 'roof' else 'x')
+                for side in ('x0', 'x1', 'y0', 'y1') if t == 'roof' else ():      # the taller house next to it shows its wall above this roof
+                    ax, at, lo, hi, n = side_line(r, side)
+                    for a, b, q in neigh(r, side):
+                        if q['type'] in OUT or (H := HOUSE.get(q['type'], 2.62)) <= h: continue
+                        wallq(m, ax, at, n, max(a, lo)-T-.02, min(b, hi)+T+.02, *((float(fl(at))+h-.05, float(fl(at))+H) if ax == 'x' else (lambda x: fl(x)+h-.05, lambda x, H=H: fl(x)+H)), 'steel_rw', .0)
             continue
         cover, bare, first = column(r); outdoor = t in OUT
         # floor and ceiling
@@ -278,7 +283,7 @@ def structure():
                 if q is not None and q['type'] in VOID and t in VOID: continue
                 if t == 'squash_gallery' and side == 'x0': rail(m, [(at+.08, a, float(fl(at))), (at+.08, b, float(fl(at)))]); continue      # looks down into the court
                 H = top if (t, side) != ('squash_court', 'x1') else float(zf('F', at)-zf('G', at))
-                if outdoor: H = min(top, HOUSE.get(q['type'], .9 if q['type'] == 'hatch' else 2.62)) if d == 'BOAT' or q['type'] == 'hatch' else top
+                if outdoor: h_ = HOUSE.get(q['type'], .9 if q['type'] == 'hatch' else 2.62); H = h_ if d == 'BOAT' else min(top, h_) if q['type'] == 'hatch' else top      # on the boat deck right up to the roof
                 if outdoor and d not in ('BOAT', 'A') and q['type'] not in SOLID and column(r)[1] and column(q)[1]: H = house+.215      # up to the roof of a house that stands in the open
                 if t == 'bridge': H = 2.75                               # up to the roof of the bridge
                 mats = s['w'] if not outdoor else ('coaming' if q['type'] == 'hatch' else 'steel_rw')
@@ -400,8 +405,12 @@ def shell():
             x = xs(a, b, 1.); z = zf('C', x); y = half(x, z+.6); q = lambda o, h: np.stack([x, sgn*(y-o), z+h], 1)
             for p0, p1 in ((q(.1, 0), q(.1, 1.15)), (q(.1, 1.15), q(-.02, 1.17))): Q = np.stack([p0[:-1], p0[1:], p1[1:], p1[:-1]], 1); m.quads(Q if sgn > 0 else Q[:, ::-1], 'hull_white')
             m.tube(q(.04, 1.19), .05, 'teak', 8)
-            for i in range(0, len(x), 2): m.box((x[i]-.01, min(sgn*(y[i]-.1), sgn*(y[i]-.45)), z[i]), (x[i]+.01, max(sgn*(y[i]-.1), sgn*(y[i]-.45)), z[i]+.6), 'hull_white')
+            for i in range(0, len(x), 2): stay(m, (x[i], sgn*(y[i]-.1), z[i]), -sgn)
     return m
+def stay(m, p, s, mat='hull_white'):                                    # bulwark stay: bent bar with a foot and a palm, bolted to deck and plate; s: side on which the deck lies
+    x, y, z = p; P = A([(x, y+s*.02, z+1.08), (x, y+s*.06, z+.96), (x, y+s*.44, z+.10), (x, y+s*.50, z+.03)]); m.tube(P, .024, mat, 10)
+    a, b = sorted((y+s*.42, y+s*.62)); m.box((x-.06, a, z), (x+.06, b, z+.018), mat); a, b = sorted((y, y+s*.02)); m.box((x-.05, a, z+.92), (x+.05, b, z+1.14), mat)
+    m.tube([(x, y, z+.52), (x, y+s*.25, z+.52)], .014, mat, 8); [m.cyl((x+e, y+s*.58, z+.016), (x+e, y+s*.58, z+.036), .014, 'steel_grey', 6) for e in (-.035, .035)]
 def tread(m, x0, x1, y0, y1, z, rise, mt, ms):                         # one step: tread board, riser down
     m.box((min(x0, x1)-.02, y0, z-.035), (max(x0, x1)+.02, y1, z), mt); m.box((min(x0, x1), y0, z-rise-.02), (max(x0, x1), y1, z-.03), ms)
 def prism(m, top, bot):                                                 # convex slab between two quads, faces turned outwards

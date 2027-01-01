@@ -28,20 +28,22 @@ public:
 	void LooseState(int32& Awake, int32& Moved) const { Awake = Moved = 0; for (const FLoose& L : Loose) if (L.Body) { ++Awake; Moved += FVector::Dist(L.Body->GetComponentLocation(), L.Home.GetLocation()) > 30; } }
 	int32 NumLoose() const { return Loose.Num(); }
 	/** Under a falling funnel? And how many have come down so far, the last one where. */
-	bool Crushed(const FVector& P) const; int32 FunnelsDown = 0; FVector LastFunnel = FVector::ZeroVector;
+	bool Crushed(const FVector& P) const; int32 FunnelsDown = 0, Splashes = 0; FVector LastFunnel = FVector::ZeroVector, SplashA = FVector::ZeroVector, SplashB = FVector::ZeroVector;
+	/** World transform of funnel i while it still stands. */
+	bool FunnelAt(int32 i, FTransform& Out) const; FVector PartWorld(int32 P, const FVector& Local) const; static double BreakX();
 private:
 	struct FDoorLeaf { UStaticMeshComponent* C; int32 Door; FVector Base; float Closed, Swing, Cur; };
 	struct FLoose { UInstancedStaticMeshComponent* Ism; int32 Index; UStaticMesh* Mesh; FTransform Home; float Mass; int32 PartIdx; float Volume; UStaticMeshComponent* Body = nullptr; double Asleep = 0; };
 	struct FSpin { UStaticMeshComponent* C; FVector Base; FQuat Turn; int32 Kind; };
 	struct FThrow { UStaticMeshComponent* Crank, *Rod, *Cross, *VRod, *VTop; FVector Base; FQuat Turn; double X, XV, Phase; };
-	struct FFunnel { UStaticMeshComponent* C; int32 PartIdx; FVector Home, Base; FQuat Q = FQuat::Identity; FVector W = FVector::ZeroVector, V = FVector::ZeroVector; int32 Phase = 0; };   // 0 stands, 1 topples about its foot, 2 lies on the deck and slides, 3 in the sea, 4 gone
+	struct FFunnel { UStaticMeshComponent* C; int32 PartIdx; FVector Home, Base; FQuat Q = FQuat::Identity; FVector W = FVector::ZeroVector, V = FVector::ZeroVector; int32 Phase = 0; bool bSplash = false; };   // 0 stands, 1 topples about its foot, 2 lies on the deck and slides, 3 in the sea, 4 gone
 	struct FLamp { FVector Pos; float Lumen; FLinearColor Color; float Radius; int32 Room, PartIdx; bool bFire = false; };
 	struct FFire { UInstancedStaticMeshComponent* Ism; int32 Index, Room, PartIdx; FTransform Home; bool bOut = false; };
 	struct FBoat { UStaticMeshComponent* C; int32 No; FVector P; double Side, T; int32 PartIdx; FVector Foot[2]; UStaticMeshComponent* Arm[2], *Fall[2], *Block[2]; TArray<UStaticMeshComponent*> Crowd, Oars; TArray<FVector> Lock; int32 Aboard = 0; bool bOpen = false; double Hang = 0; };
 	UStaticMesh* Mesh(const FString& Name); UStaticMeshComponent* AddMesh(UStaticMesh*, int32 PartIdx, const FTransform&, bool bCollide = true);
 	UPROPERTY() TArray<UStaticMeshComponent*> Torn;            // ragged plating at the break
 	void BuildStructure(); void BuildDoors(); void BuildProps(); void BuildLamps(); void BuildBoats(); bool Watched(const FVector& P, double Near) const; void TickBoats(); void AddEngine(const FTransform& T, int32 PartIdx); void TickEngines(float Dt);
-	TArray<FFunnel> Funnels; double FunnelClock = -1e9; void TickFunnels();
+	UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Aerial; TArray<FFunnel> Funnels; double FunnelClock = -1e9; void TickFunnels();
 	void TickDoors(float Dt); void TickLoose(float Dt); void TickLamps(float Dt); void TickWater(float Dt); void ApplyGravity();
 	FVector ViewPoint() const;
 	UPROPERTY() TObjectPtr<UShipSim> Sim; UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Meshes; UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water; UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;

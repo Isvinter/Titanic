@@ -30,8 +30,8 @@ S('A', 543, 579, *dk(28, (-28, 28, 'aft_grand_stair'))); S('A', 579, 644, *dk(28
 S('A', 644, 675, *dk(31, (-31, -10, 'verandah'), (-10, 10, 'hall2'), (10, 31, 'verandah'))); full('A', 675, 696, 'deck')
 # ---- B (Titanic arrangement: suites out to the shell, private promenades, enlarged restaurant, Cafe Parisien)
 full('B', 0, 127, 'deck'); full('B', 178, 188, 'deck')
-S('B', 188, 300, *dk(33, (-33, -14, L('cab1')), (-14, -10, 'corr'), (-10, 10, L('bath', (188, 203, 'cab1'), (230, 272, 'casing'), n=15)), (10, 14, 'corr'), (14, 33, L('cab1'))))
-S('B', 300, 341, *dk(28, (-28, 28, 'grand_stair')))
+S('B', 188, 300, (-H, -14, L('cab1')), (-14, -10, 'corr'), (-10, 10, L('bath', (188, 203, 'cab1'), (230, 272, 'casing'), n=15)), (10, 14, 'corr'), (14, H, L('cab1')))
+S('B', 300, 341, (-H, -28, L('cab1', n=10)), (-28, 28, 'grand_stair'), (28, H, L('cab1', n=10)))
 S('B', 341, 391, (-H, -36, 'private_promenade'), (-36, -14, L('suite', n=12)), (-14, -10, 'corr'), (-10, 10, 'casing'), (10, 14, 'corr'), (14, 36, L('suite', n=12)), (36, H, 'private_promenade'))
 S('B', 391, 458, (-H, -14, L('suite', n=11)), (-14, -10, 'corr'), (-10, 0, L('cab1')), (0, 10, L('cab1')), (10, 14, 'corr'), (14, H, L('suite', n=11)))
 S('B', 458, 543, (-H, -14, L('suite', n=11)), (-14, -10, 'corr'), (-10, 10, 'casing'), (10, 14, 'corr'), (14, H, L('suite', n=11)))
@@ -103,7 +103,7 @@ STAIRS = [('grand_fwd', 308, 328, -9, 9, ['E', 'D', 'C', 'B', 'A', 'BOAT'], 'gra
     *[(f'third_fwd2_{s}', 159.5, 169.5, y, y+4, ['G', 'F', 'E', 'D'] if s == 'p' else ['F', 'E', 'D'], 'stair') for s, y in (('p', -18), ('s', 14))], ('firemen_p', 79.5, 86.5, -7.7, -.7, ['TT', 'G', 'F', 'E', 'D'], 'spiral'), ('firemen_s', 79.5, 86.5, .7, 7.7, ['TT', 'G', 'F', 'E', 'D'], 'spiral'),
     ('forepeak', 36, 39, .8, 3, ['G', 'F', 'E', 'D'], 'ladder'), ('mail', 176, 184, 14, 18, ['O', 'G'], 'stair'), ('crew_fc', 84, 87, 14.6, 17.3, ['D', 'C'], 'ladder'), ('dorm_ladder', 68, 71, 3, 6, ['G', 'F'], 'ladder'), *[(f'well_{s}', 158, 168, y, y+4, ['D', 'C'], 'stair') for s, y in (('p', -28), ('s', 24))],
     *[(f'{n}_{s}', a, b, *sorted((g*u, g*(u+4.2))), ['C', 'B'], k) for s, g in (('p', -1), ('s', 1)) for n, a, b, u, k in (('fc_steps', 127, 136, 15.5, 'edge_f'), ('bridge_steps', 169, 178, 14, 'edge_a'), ('aft_steps', 740, 749, 11, 'edge_f'), ('poop_steps', 765, 774, 11, 'edge_a'))],
-    ('stewards', 502, 513, 14, 18, ['D', 'C'], 'stair'), ('a_boat_fwd', 208, 218, -36.6, -33.2, ['B', 'A', 'BOAT'], 'stair_out'), ('a_boat_aft', 660, 670, 36, 40, ['B', 'A', 'BOAT'], 'stair_out'),
+    ('stewards', 502, 513, 14, 18, ['D', 'C'], 'stair'), ('a_boat_fwd', 208, 218, -36.6, -33.2, ['A', 'BOAT'], 'stair_out'), ('a_boat_aft', 660, 670, 36, 40, ['B', 'A', 'BOAT'], 'stair_out'),
     *[(f'escape_br{n}', x, x+3, -15, -12, ['TT', 'E'], 'ladder') for n, x in ((6, 235), (5, 293), (4, 350), (3, 409), (2, 466), (1, 509.5))], ('engine_ladder', 576.5, 580.5, -11.4, -9.65, ['TT', 'E'], 'ladder'), ('turbine_ladder', 586, 590, -32.5, -29.5, ['TT', 'G', 'F'], 'ladder'),
     ('electric_ladder', 641, 645, 10, 13, ['TT', 'O', 'G'], 'ladder'), ('tunnel_escape', 750.5, 754.5, -6, -3, ['TT', 'O', 'G'], 'ladder'), *[(f'hold_{i}', x, x+3, y, y+(2 if i == 6 else 3), d, 'ladder') for i, x, y, d in ((1, 60, -3, ['TT', 'O', 'G']), (2, 96, 6, ['TT', 'O', 'G']), (3, 146, 6, ['TT', 'O', 'G']), (4, 146, -9, ['TT', 'O']), (5, 96, -9, ['TT', 'O']), (6, 775, -12.1, ['O', 'G']))]]
 BULK = {k: 425-v for k, v in json.loads((ROOT/'Data/bulkheads.json').read_text())['ft_from_amidships'].items()}

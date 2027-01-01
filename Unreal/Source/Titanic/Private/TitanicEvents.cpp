@@ -6,6 +6,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "ShipSim.h"
+#include "TitanicAir.h"
 #include "Sound/SoundBase.h"
 #include "TitanicCharacter.h"
 #include "TitanicShip.h"
@@ -63,7 +64,7 @@ void ATitanicEvents::Rocket(float Dt)
 	}
 	if (Burst <= 0 && Stars.Num())
 	{
-		const double A = -Burst, F = FMath::Clamp(1 - A / 7, 0., 1.); Flash->SetIntensity(120000 * F * F * FMath::Min(1., A / .1));
+		const double A = -Burst, F = FMath::Clamp(1 - A / 7, 0., 1.); Flash->SetIntensity(120000 * F * F * FMath::Min(1., A / .1)); if (Air) { Air->FlashAt = Flash->GetComponentLocation(); Air->FlashCd = F > 0 ? Flash->Intensity : 0; }
 		for (int32 i = 0; i < Stars.Num(); ++i) { StarV[i] = StarV[i] * FMath::Exp(-Dt * .9) - U * 260 * Dt; Stars[i]->AddWorldOffset(StarV[i] * Dt); Stars[i]->SetWorldScale3D(FVector(.55 * F + .001)); if (F <= 0) Stars[i]->SetVisibility(false); }
 		if (F <= 0) { Flash->SetVisibility(false); Burst = -10; }
 	}
@@ -93,7 +94,7 @@ void ATitanicEvents::Tick(float Dt)
 	if (T > 9180 && !Rafts.Num() && (T < End + 1500)) for (int32 i = 0; i < 2; ++i)
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/SM_collapsible.SM_collapsible"))); C->SetCollisionProfileName(TEXT("BlockAllDynamic")); C->RegisterComponent();
-		C->SetWorldLocationAndRotation(Sim->SeaOrigin() + Sim->SeaFrame().RotateVector(FVector(i ? -1500 : 2500, i ? 3400 : -3800, -20)), Sim->SeaFrame() * FQuat(FVector::UpVector, i * 2.1)); Rafts.Add(C);
+		C->SetWorldLocationAndRotation(Sim->SeaOrigin() + Sim->SeaFrame().RotateVector(FVector(i ? -1500 : 2500, i ? 3400 : -3800, i ? -20 : 32)), Sim->SeaFrame() * FQuat(FVector::UpVector, i * 2.1) * FQuat(FVector::ForwardVector, i ? 0. : UE_DOUBLE_PI)); Rafts.Add(C);
 	}
 	if (Rafts.Num()) for (UStaticMeshComponent* C : Rafts) C->SetWorldTransform(C->GetComponentTransform() * Sim->SeaDrift);
 }

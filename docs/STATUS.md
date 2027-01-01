@@ -1,18 +1,20 @@
 # Stand
 ## Was läuft
-- **Rumpf, Raumplan**: 1320 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 32 400 Gegenständen aus 546 Arten, dazu Emailleschilder auf allen Decks, Bilder, Deckspläne und Bleiglasfenster vor den Bullaugen. Friseursalon, Funkraum mit Abstimmer, Magnetdetektor, Induktor und Funkenstrecke, Kommandobrücke mit Steuerhaus, offener Fensterfront und Nocken, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
+- **Rumpf, Raumplan**: 1360 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 32 800 Gegenständen aus 560 Arten, dazu Emailleschilder auf allen Decks, Bilder, Deckspläne und Bleiglasfenster vor den Bullaugen. Friseursalon, Funkraum mit Abstimmer, Magnetdetektor, Induktor und Funkenstrecke, Kommandobrücke mit Steuerhaus, offener Fensterfront und Nocken, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
 - **Kollision**: Fahrdynamik und Kontakt mit dem Eis ergeben die Leckflächen je Abteilung. Ein anderer Ruderbefehl ergibt andere Schäden, auch einen Fehlschuss oder Frontalstoß.
 - **Flutung**: 83 Knoten im Kern, darunter Verteilung auf Räume durch Türen, Ritzen, Treppen. Türen klemmen ab 0,35 m Druckunterschied.
 - **Untergang**: Bruch nach 155 min, Heck fort nach 159 min (Vorgabe 160 ± 10 %). Schlagseite erst 3,5 Grad nach Steuerbord, ab Minute 60 nach Backbord bis 7 Grad. Das Heck sackt nach dem Bruch zurück, richtet sich auf und legt sich dabei bis 50 Grad nach Backbord; der Bug gleitet aufrecht und schräg in die Tiefe.
 - **Schornsteine**: stürzen, wenn das Wasser den Fuß erreicht, der Rumpf daneben reißt oder die Neigung zu groß wird, in Richtung der Schwerkraft; sie können den Spieler erschlagen.
 - **Einrichtung**: Starrkörper mit Auftrieb; rutscht ab etwa 20 Grad, Holz schwimmt auf. Lose Möbel haben gestufte Kollisionskörper, damit Dinge auf Sitzflächen liegen bleiben.
 - **Möbel und Hausrat**: Sofas, Sessel und Stühle mit Knopfheftung, Keder und Ziernägeln; Betten mit Laken, Kissen und Decke, gemacht oder verlassen; Tischdecken mit Faltenwurf, Bücherschränke, Flaschen, beschriftete Koffer, Kisten, Gepäckstapel und Postsäcke. In den Rahmen hängen siebzehn Gemälde aus dem CC0-Bestand des Cleveland Museum of Art; welche Bilder wirklich in den Kabinen hingen, ist nicht überliefert. Schränke, Waschtische und Schreibtische sind aus Brettern, Füllungen und Profilen gebaut (`Tools/cabinet.py`), Waschbecken, Wannen, Heizöfen, Bänke, Kamine und Klaviere in `Tools/fittings.py`, Brücke, Küchen, Turnraum und Hospital in `Tools/workplaces.py`. Alle Modelllisten stehen in `Tools/catalog.py`. Häufige Dinge kommen in mehreren Ausführungen vor (`VAR` in `Tools/furnish.py`). Stiefel, Mäntel, Putto und Uhrenfiguren entstehen aus Abstandsfunktionen (`Tools/sculpt.py`).
-- **Betriebsräume**: Werkstatt mit Vorgelegen, Drehbänken, Bohrmaschine und Schleifbock; Maschinenräume mit Ventilkästen, Öltanks und Siebtöpfen; Hospital und Operationsraum mit weißen Möbeln (`Tools/plant.py`); Anrichten mit Wasserbad, Kaffeemaschinen, Tellerregalen, Eierkocher, Messerputz- und Aufschnittmaschine (`Tools/servery.py`). Bauform nach Geräten der Zeit, nicht nach Belegen für dieses Schiff.
+- **Betriebsräume**: Werkstatt mit Vorgelegen, Drehbänken, Bohrmaschine und Schleifbock; Maschinenräume mit Ventilkästen, Öltanks und Siebtöpfen; Hospital und Operationsraum mit weißen Möbeln (`Tools/plant.py`); Anrichten mit Wasserbad, Kaffeemaschinen, Tellerregalen, Eierkocher, Messerputz- und Aufschnittmaschine (`Tools/servery.py`). Ersatzteile und Werkzeug für die Maschinisten: Lagerschalen, Kolbenringe, Bolzen, Ventilspindeln, Ventile, Ölfässer, Flaschenzüge (`Tools/spares.py`). Bauform nach Geräten der Zeit, nicht nach Belegen für dieses Schiff.
 - **Freizeit**: Schwimmbad mit Marmorrand und Messinggeländer, Squashhalle mit Ahornboden und Ballspuren, Efeu in den Cafés (`Tools/recreation.py`), Globus mit einer Weltkarte von 1912 (`Tools/gen_globe.py`). Der Aufzugschacht ist getäfelt und hat drei Scherengitter.
 - **Gebrauchsspuren**: Kratzer, Flecken, Ölfilm an Maschinen und verschraubte Flurplatten im Grundmaterial.
 - **Gedrucktes**: Bordzeitung, Speisekarten vom 14. April, Briefe, Funktelegramme mit Eiswarnungen, Logbuch, Kalender, Noten, Zifferblatt des Maschinentelegrafen und Kompassrose sind lesbar (`Tools/gen_papers.py`). Speisekarten und Eiswarnungen folgen den historischen Texten, Zeitung und Briefe sind erfunden.
 - **Stahl und Planken**: genietete Schotten und verlegte Decksplanken mit eigenen Texturen; Rettungsboote in Klinkerbauweise mit Namen.
 - **Maschinen**: Kurbeln, Pleuel, Kreuzköpfe, Schieber, Wellen und Dynamos laufen mit der Drehzahl, die die Brücke befiehlt; die genauen Befehle jener Nacht sind umstritten.
+- **Dampf und Gischt**: Nach dem Stopp blasen die Kessel rund 50 Minuten lang sichtbar Dampf über die drei vorderen Schornsteine ab; stürzende Schornsteine werfen Fontänen auf, an schnell sinkenden Deckskanten schäumt das Wasser, im Freien ist der Atem zu sehen (`TitanicAir.cpp`).
+- **Oberdeck**: genietete Schornsteine mit Dampfpfeifen und Abspannung bis auf Deck oder Dach, Wellenbrecher, Engelhardt-Faltboote, Ankerkette mit Stegen (`Tools/heavy.py`).
 - **Kessel**: gewellte Flammrohre mit Glut hinter den Feuertüren; die Feuer brennen unabhängig vom Strom und erlöschen erst im Wasser.
 - **Muster**: Linoleum, Teppiche, Tapeten, Seide und Stuckdecken sind eigene Entwürfe im Stil der Zeit (`Tools/gen_pat.py`), keine Kopien der Originale.
 - **Wege**: alle Treppen führen von Tür zu Tür, zu den offenen Decks führen Außentreppen; Leitern enden auf festem Boden. Auch die Achterbrücke und das Krähennest (Leiter im Inneren des Vormasts) sind begehbar.
@@ -28,11 +30,13 @@
 | Prüfung | Ergebnis |
 |---|---|
 | Simulationskern (`test.sh`) | kein Fehler |
-| Türen (`walk.sh`) | 1266 von 1266 passierbar |
-| Treppen und Leitern (`walk.sh`) | 150 von 150 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
-| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 26 866 Stücke, keines ragt durch die Bordwand |
-| Räume zu Fuß (`explore.sh`) | 1276 von 1278 erreichbar; eine Kabine auf dem G-Deck und ein Lagerraum ganz achtern auf dem F-Deck sind unter der schrägen Bordwand zu eng |
-| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,4 bis 11,6 ms je Bild mit voll beleuchteten Spiegelungen |
+| Türen (`walk.sh`) | 1294 von 1294 passierbar |
+| Treppen und Leitern (`walk.sh`) | 148 von 148 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
+| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 27 160 Stücke, keines ragt durch die Bordwand |
+| Gegenstände ineinander (`clash.py`) | 149 Paare überdecken sich zu mehr als 12 %, meist Karaffe am Waschtisch, Pantoffeln auf dem Teppich und Kohlen im Haufen |
+| Fehlende Flächen (`holes.py`, 400 000 Blicke aus Augenhöhe) | 0,6 % treffen eine Rückseite; die häufigsten Stellen sind im Bild geprüft und geschlossen |
+| Räume zu Fuß (`explore.sh`) | 1316 von 1318 erreichbar; eine Kabine auf dem G-Deck und ein Lagerraum ganz achtern auf dem F-Deck sind unter der schrägen Bordwand zu eng |
+| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,3 bis 11,6 ms je Bild mit voll beleuchteten Spiegelungen |
 | `setup.sh` in frischem Klon samt allen Downloads (34 Texturen, 16 Gemälde), Stand `fd98b3f`, seither nicht wiederholt; Unreal war bereits installiert | 12 min 43 s, 972 von 972 Meshes importiert, danach startet das Spiel (zwei Testbilder) |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |

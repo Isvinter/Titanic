@@ -117,7 +117,7 @@ void ATitanicShip::BuildProps()
 	const TSharedPtr<FJsonObject>* Pr; if (!Sim->Level->TryGetObjectField(TEXT("props"), Pr)) return;
 	for (const auto& KV : (*Pr)->Values)
 	{
-		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue; const bool bFunnel = Key == TEXT("funnel");
+		const FString Key(KV.Key); UStaticMesh* M = Mesh(Key); if (!M) continue; const bool bFunnel = Key.StartsWith(TEXT("funnel")) && Key != TEXT("funnel_base");
 		const TSharedPtr<FJsonObject> O = KV.Value->AsObject(); const float Mass = O->GetNumberField(TEXT("mass")), Vol = O->GetNumberField(TEXT("vol")); const bool bColl = O->GetBoolField(TEXT("coll"));
 		TArray<FTransform> T[2];
 		for (const TSharedPtr<FJsonValue>& J : O->GetArrayField(TEXT("at")))                      // flat [x,y,z,yaw(,pitch,roll,scale)]
@@ -130,7 +130,7 @@ void ATitanicShip::BuildProps()
 			UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this); I->SetupAttachment(Part[P]); I->SetMobility(EComponentMobility::Movable); I->SetStaticMesh(M);
 			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
 			if (Key.EndsWith(TEXT("_water"))) I->SetCastShadow(false);
-			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false);
+			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false); if (Key == TEXT("aerial")) Aerial = I;
 			if (Key == TEXT("shaft") || Key == TEXT("dynamo")) for (const FTransform& E : T[P])
 			{
 				const bool bShaft = Key == TEXT("shaft"); const FVector B = E.GetLocation() + E.GetRotation().RotateVector(FVector(0, 0, bShaft ? 130 : 125)); UStaticMeshComponent* C = AddMesh(Mesh(bShaft ? TEXT("shaft_rot") : TEXT("dyn_rot")), P, FTransform(E.GetRotation(), B), false); C->SetCullDistance(9000);
@@ -144,6 +144,9 @@ void ATitanicShip::BuildProps()
 }
 // The funnels were thin plate held up by wire stays. Each goes when the sea reaches its foot, when the hull tears next to it or when it leans too far, and it falls the way gravity points on the listing deck.
 static constexpr double FunnelH = 1920, FunnelR = 330;
+double ATitanicShip::BreakX() { return XBreak; }
+bool ATitanicShip::FunnelAt(int32 i, FTransform& Out) const { if (!Funnels.IsValidIndex(i) || Funnels[i].Phase) return false; Out = Funnels[i].C->GetComponentTransform(); return true; }
+FVector ATitanicShip::PartWorld(int32 P, const FVector& L) const { return Part[P]->GetComponentTransform().TransformPosition(L); }
 void ATitanicShip::TickFunnels()
 {
 	const double Gone = Sim->Time - FunnelClock; FunnelClock = Sim->Time; if (Gone == 0 || !Funnels.Num()) return; const FVector Up = Sim->Up(); const bool bJump = Gone > 8;
@@ -180,6 +183,7 @@ void ATitanicShip::TickFunnels()
 		if (F.Phase < 3) { F.C->SetRelativeLocationAndRotation(F.Base, F.Q); continue; }
 		if (F.C->GetAttachParent()) { F.C->SetRelativeLocationAndRotation(F.Base, F.Q); F.C->DetachFromComponent(FDetachmentTransformRules::KeepWorldTransform); } else { F.C->SetWorldTransform(F.C->GetComponentTransform() * Sim->SeaDrift); F.V = Sim->SeaDrift.TransformVectorNoScale(F.V); F.W = Sim->SeaDrift.TransformVectorNoScale(F.W); }
 		const FVector Mid = F.C->GetComponentLocation() + F.C->GetUpVector() * FunnelH * .5; const double Z = Sim->Height(Mid), T = N * D;
+		if (Z <= 0 && !F.bSplash) { F.bSplash = true; SplashA = F.C->GetComponentLocation(); SplashB = SplashA + F.C->GetUpVector() * FunnelH; ++Splashes; }
 		if (Z > 0) F.V -= Up * 981 * T; else { F.V = FMath::Lerp(-Up * 350, F.V, FMath::Exp(-.9 * T)); F.W *= FMath::Exp(-.7 * T); }
 		const FQuat Q = FQuat(F.W.GetSafeNormal(), F.W.Size() * T) * F.C->GetComponentQuat(); F.C->SetWorldLocationAndRotation(Mid + F.V * T - Q.GetUpVector() * FunnelH * .5, Q); if (Z < -80) { F.Phase = 4; F.C->SetVisibility(false); }
 	}
@@ -417,5 +421,6 @@ void ATitanicShip::Tick(float Dt)
 {
 	Super::Tick(Dt); if (!Sim || !Sim->bReady) return;
 	ApplyGravity(); TickDoors(Dt); TickLoose(Dt); TickLamps(Dt); TickBoats(); TickEngines(Dt); WaterClock -= Dt; if (WaterClock <= 0) { WaterClock = .05; TickWater(Dt); }
+	if (Aerial && Aerial->IsVisible() == (Sim->IsBroken() || FunnelsDown > 0)) Aerial->SetVisibility(!Aerial->IsVisible());      // the wires between the masts part with the hull
 	if (Sim->IsBroken()) SyncParts(); TickFunnels(); if (Torn.Num() && Torn[0]->IsVisible() != Sim->IsBroken()) for (UStaticMeshComponent* C : Torn) C->SetVisibility(Sim->IsBroken());
 }

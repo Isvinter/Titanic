@@ -52,6 +52,7 @@ class Room:
         d, w = fp or LIB[n][3]; k = int(round(yaw/90)) % 2; a, b = (w, d) if k else (d, w); bx = (x-a/2-pad, y-b/2-pad, x+a/2+pad, y+b/2+pad)
         if pad: bx = (max(bx[0], min(s.x0, x-a/2)), max(bx[1], min(s.y0, y-b/2)), min(bx[2], max(s.x1, x+a/2)), min(bx[3], max(s.y1, y+b/2)))
         if not force and not s.free(bx, beyond): return False
+        if not force and any(bx[0] < q[2] and bx[2] > q[0] and bx[1] < q[3] and bx[3] > q[1] and q[4] < shape(n)[2]-.02 and q[5] > dz for q in s.hung): return False      # nothing tall in front of what hangs there
         n = variant(n, x, y, s.own)
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
@@ -110,9 +111,9 @@ class Room:
             out = max(gap, .115) if rib and w >= .76 else gap if rib else gap+.018   # in front of the panel mouldings
             if side: out = -.13                                        # the deep case bridges the gap to the lining
             for u in c:
-                x, y, yaw = {'P': (u, at-.02+out, 90), 'S': (u, at+.02-out, 270), 'A': (at-.02+out, u, 0), 'F': (at+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
+                x, y, yaw = {'P': (u, at-.02+out, 90), 'S': (u, at+.02-out, 270), 'A': (at-.02+out, u, 0), 'F': (at+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q, e=0.: b[2]+e*(k == 'A') > q[0]+.01 and b[0]-e*(k == 'F') < q[2]-.01 and b[3]+e*(k == 'P') > q[1]+.01 and b[1]-e*(k == 'S') < q[3]-.01      # e: room left in front
                 if any(abs((dx if k in 'PS' else dy)-u) < w/2+dw and abs((dy if k in 'PS' else dx)-(y if k in 'PS' else x)) < .3+gap and (lo_ < 2.1 or kd == 'open') for ax, dx, dy, dw, kd in s.dw): continue
-                if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid): continue
+                if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2], 0 if deep else .22) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid) or any(np.hypot(x-c[0], y-c[1]) < w/2+.20 and c[2]-s.z(x)+shape(m)[2] > lo_ for v in s.kids.values() for m, c in v if m in ('table_lamp', 'oil_lamp', 'flowers', 'flowers2', 'flowers3')): continue      # nor coats into lampshades
                 put(variant(n, x, y, s.own), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
         return False
     def wall(s, n, walls='PSAF', order='any', gap=.02, dz=0, pad=0):    # P port, S starboard, A aft, F forward wall
@@ -193,8 +194,8 @@ def cabin(s, cls):
     if cls == 1:
         for n, t, b, _ in list(s.log):
             if n == 'dressing_table' and u[0] < .8: s.log.append((n, t, b, 0)); s.on('brush_set', .05, .02) ; s.log.pop()
-            if n in ('desk', 'sofa') and u[1] < .35: s.log.append((n, t, b, 0)); s.on('newspaper', .1, .55 if n == 'sofa' else .1, 25); s.log.pop(); u[1] = 1
-            if n == 'table_tea' and u[2] < .4: s.log.append((n, t, b, 0)); s.on('jewel_box' if u[3] < .3 else 'pipe_set', .18, .1, 30); s.log.pop()
+            if n in ('desk', 'sofa') and u[1] < .35: lay(s, (n, t, b, 0), 'newspaper', 12, 25); u[1] = 1
+            if n == 'table_tea' and u[2] < .4: lay(s, (n, t, b, 0), 'jewel_box' if u[3] < .3 else 'pipe_set', 12)
     u[4] < (.6 if cls == 1 else .35) and s.near('slippers', s.cx, s.cy, spread=3); u[5] < .16 and s.near('doll' if u[6] < .5 else 'toy_top', s.cx, s.cy, spread=2); cls == 1 and A_ > 13 and u[7] < .08 and s.near('pram', dx, dy, spread=2); cls == 1 and u[7] > .6 and s.near('umbrellas', dx, dy, spread=1)
     # on the walls: coats, towels, pictures, notices, curtains at the ports
     if cls == 1: s.hang(f'pic{(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19)[q0.integers(12)]}', q0.permutation(list('AFPS')), 1.25, 'any') and A_ > 13 and s.hang(f'pic{(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 8, 9, 20, 21)[q0.integers(16)]}', q0.permutation(list('AFPS')), 1.25, 'any'); s.hang(('coat', 'coat2', 'coat3')[q0.integers(3)], 'AFPS', 1.75, dx if abs(s.cx-dx) < s.L/2-.3 else dy)
@@ -313,7 +314,10 @@ def furnish(s):
         t in ('pantry', 'pantry2') and (w('urns', 'PSAF', 'any', pad=.05), w('knife_cleaner', 'AFPS', 'any', pad=.1), loose(s, 'milk_churn', 3 if big else 1), loose(s, 'freezer', 1)); t == 'galley' and (w('urns', 'PSAF', 'any', pad=.05), loose(s, 'milk_churn', 3))
         s.grid(('counter', 'service', 'counter', 'bain_marie', 'counter', 'dish_rack', 'counter') if t in ('pantry', 'pantry2') and big else ('counter', 'counter', 'service') if t == 'galley' else 'counter', 2.9, 2.7, dress_counter, m=1.3)
         [w('shelf', k, 'any') for k in 'PSAFPSAF'[:8 if big else 3]]; [w('bread', k, 'any') for k in ('AF' if big else 'A')]; big and [w('block', k, 'any') for k in 'PS']; [s.hang(n, 'AFPS', 1.95, 'any') for n in ('pan_rack', 'ladles', 'pan_rack')]; loose(s, 'bucket', 2); loose(s, 'sack', 3 if big else 1); loose(s, 'barrel', 2 if big else 0); s.hang('wall_clock', 'FAPS', 1.8, 'any')
-    elif t in ('crew_mess', 'engineers_mess'): s.grid('table_long', 2.3, 3.0 if t != 'crew_mess' else 2.5, lambda x, y: (s.on('mess'), s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]), .5); w('shelf'); w('counter') and s.on('urn', 0, .5); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']
+    elif t == 'crew_mess':                                              # tables stand with one end against the ship's side, benches along them
+        y = s.y1-1.34 if s.cy > 0 else s.y0+1.34; [s.at('table_long', x, y) and (s.on('mess' if i % 2 else 'lunch'), i % 2 and s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]) for i, x in enumerate(np.arange(s.x0+1.25, s.x1-1.15, 2.05))]
+        w('shelf'); w('counter') and s.on('urn', 0, .5); w('lockers', 'AF', 'any'); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']; s.hang('coat_rail', 'PSAF', 1.55, 'any')
+    elif t == 'engineers_mess': s.grid('table_long', 2.3, 3.0, lambda x, y: (s.on('mess'), s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]), .5); w('shelf'); w('counter') and s.on('urn', 0, .5); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']
     elif t == 'gymnasium':
         s.hang('racedial', 'FA', 1.55); s.hang('pic14', 'PSAF', 1.2); s.hang('wall_clock', 'AF', 1.9); [w('wallbars', k, 'any') for k in 'PSPS']; [w('pulleys', k, 'any') for k in 'FA']; w('bench_long', 'P', 'any')
         for n, x, y, yaw in (('gymbike', 2.6, -1.2, 0), ('gymbike', 2.6, .6, 0), ('camel', .2, -1.1, 90), ('gymhorse', -1.4, -1.1, 90), ('gymhorse', -3.0, -1.1, 90), ('rower', -.6, 1.2, 0), ('rower', -3.6, 1.2, 0), ('punchball', 4.6, .2, 0), ('punchball', -5.2, -.4, 0)):
@@ -353,9 +357,12 @@ def furnish(s):
             for y in ys: s.at('coalpile_s', xw-sg*1.0, y+(1.2 if y <= 0 else -1.2), 0 if sg < 0 else 180); [s.at('shovel', q.uniform(xa+.6, xc-.6), y+q.uniform(-1.6, 1.6), 90*q.integers(4), jitter=30) for _ in range(2)]
             coal_floor(s, xa+.3, xc-.3, s.y0+1.5, s.y1-1.5, 34); [s.at('barrow', q.uniform(xa+1, xc-1), q.uniform(-8, 8), 90, jitter=15) for _ in range(2)]; s.at('bucket', (xa+xc)/2, 6, 0); [s.hang('fire_irons', 'A' if sg < 0 else 'F', 0, 'any') for _ in range(3)]
     elif t == 'reciprocating_engine_room': [s.at('engine', s.cx, y, 0, force=True) for y in (-5.6, 5.6)]; [w('pump', k) for k in 'PSPS']; s.at('workbench', s.x0+1.6, 0, 0); s.at('telegraph', s.x1-2.2, -1.6, 180); s.at('telegraph', s.x1-2.2, 1.6, 180); [w('evaporator', k, 'any') for k in 'PS']; [w(n_, k, 'any') for n_, k in (('strainer', 'P'), ('strainer', 'S'), ('manifold', 'F'), ('manifold', 'A'), ('lube_tanks', 'A'), ('lube_tanks', 'F'))]; [s.hang('spanner_rack', k, .2, 'any') for k in 'FA']; [s.hang('fusebox', k, 1.0, 'any') for k in 'AF']; [s.hang('gauges', k, 1.15, y_) for k, y_ in (('F', -3), ('F', 3), ('A', -4), ('A', 4))]; [loose(s, 'valve', 1) for _ in range(6)]; loose(s, 'bucket', 2); loose(s, 'oilcan', 6)
-    elif t == 'turbine_room': s.at('turbine', s.cx+.4, 0, 0, force=True); [s.at('condenser', s.cx, y, 0) for y in (-9.0, 9.0) if s.W/2 > 10.6]; [w('pump', k) for k in 'PSPSA']; [w(n_, k, 'any') for n_, k in (('manifold', 'AF'), ('lube_tanks', 'FA'), ('strainer', 'PS'))]; s.hang('spanner_rack', 'AF', .2, 'any'); s.hang('fusebox', 'FA', 1.0, 'any'); s.hang('gauges', 'FA', 1.15); loose(s, 'valve', 4); loose(s, 'oilcan', 3)
+    elif t == 'turbine_room': s.at('turbine', s.cx+.4, 0, 0, force=True); [w('pump', k) for k in 'PSPSA']; [w(n_, k, 'any') for n_, k in (('manifold', 'AF'), ('lube_tanks', 'FA'), ('strainer', 'PS'))]; s.hang('spanner_rack', 'AF', .2, 'any'); s.hang('fusebox', 'FA', 1.0, 'any'); s.hang('gauges', 'FA', 1.15); loose(s, 'valve', 4); loose(s, 'oilcan', 3)
     elif t == 'electric_engine_room': [s.at('dynamo', s.cx+dx, y, 0) for dx in (-5, 2.2) for y in (-2.9, 2.9)]; w('switchboard', 'FA', 'mid'); [w('pump', k) for k in 'PS']; w('evaporator', 'PS', 'any'); w('evaporator', 'SP', 'any'); [s.hang('gauges', k, 1.1, 'any') for k in 'AF']; w('lube_tanks', 'AFPS', 'any'); w('manifold', 'PSAF', 'any'); s.hang('fusebox', 'AFPS', 1.0, 'any'); w('workbench', 'AFPS', 'any') and s.on('oilcan', .1, -.3); loose(s, 'oilcan', 2)
-    elif t == 'shaft_tunnel': [put('shaft', s.x0+5+10*i, y, s.z(s.cx)) for i in range(max(1, int(s.L/10))) for y in ((-5.2, 0, 5.2) if s.W > 13 else (0,))]
+    elif t == 'shaft_tunnel':
+        for i in range(int((s.L-1.2)/4)): (s.at('gangway', s.x0+2.8+4*i, 1.55, 0) or s.at('gangway', s.x0+2.8+4*i, -1.55, 180)) if s.W > 5 else None
+        [put('shaft', s.x0+5+10*i, y, s.z(s.cx)) for i in range(max(1, int(s.L/10))) for y in ((-5.2, 0, 5.2) if s.W > 13 else (0,))]
+        fore = s.W > 5; (put('shaft_ext', s.x0+10, 0, s.z(s.cx)) if fore else put('shaft_tail', s.x0, 0, s.z(s.cx)))
     elif t == 'steering_gear': s.at('steering_engine', -129.1, 0, 180, force=True); [w('workbench', k, 'any') and s.on('oilcan', .1, -.3) for k in 'FP']; w('evaporator', 'S', 'any'); w('shelf', 'PSF', 'any'); w('lube_tanks', 'AFPS', 'any'); w('strainer', 'SPAF', 'any'); s.hang('spanner_rack', 'AFPS', .1, 'any'); s.hang('fusebox', 'FAPS', 1.0, 'any'); s.hang('gauges', 'F', 1.1, 'any'); [loose(s, n, k) for n, k in (('barrel', 3), ('rope_coil', 4), ('oilcan', 3), ('lantern', 2), ('bucket', 1))]
     elif t in ('scotland_road', 'corr'): passage(s)
     elif t == 'private_promenade': [w('kentia', k, 'any') for k in 'AF']; seating(s, 'wicker', 'table_wicker', 3.6, 3, None, ('tea_tray', 'flowers', 'cooler')); w('chaise', 'PS', 'any')
@@ -367,14 +374,14 @@ BOATS = [(1, 212, 1, 'cutter'), (3, 243, 1, 'boat'), (5, 278, 1, 'boat'), (7, 31
 LAUNCH = {7: 60, 5: 63, 3: 75, 8: 80, 1: 85, 6: 90, 16: 100, 14: 105, 12: 110, 9: 110, 11: 115, 13: 120, 15: 121, 2: 125, 10: 130, 4: 130}   # minutes after the impact (Wormstedt, Fitch, Behe: approx. local time 0:40-1:50)
 def outside(lamps):
     zb = lambda x: Z['BOAT']+float(G_sheer(x)); X = []; rf = 2.62; boats = []
-    for f, h in ((245, rf), (366, rf), (490, rf), (611, 1.0)): [put(n, ft(f), 0, zb(ft(f))+h) for n in ('funnel', 'funnel_base')]
+    for n, f, h in (('funnel', 245, rf), ('funnel2', 366, rf), ('funnel3', 490, rf), ('funnel4', 611, 1.0)): [put(k, ft(f), 0, zb(ft(f))+h) for k in (n, 'funnel_base')]      # names and places as in heavy.py
     for no, f, sg, kind in BOATS:
         l = 7.7 if kind == 'cutter' else 9.14; x = ft(f); y = sg*12.45; boats.append(dict(no=no, x=r3(x), y=r3(y), z=r3(zb(x)+.35), side=sg, t=LAUNCH[no], mesh=kind, dv=[[r3(x+s*(l/2-.6)), r3(zb(x+s*(l/2-.6)))] for s in (-1, 1)])); [put('davit', x+s*(l/2-.6), sg*12.2, zb(x), 0 if sg > 0 else 180) for s in (-1, 1)]
     for sg in (-1, 1): put('collapsible', ft(228), sg*4.4, zb(ft(228))+rf+.05, 0)
     for a, b, h in ((232, 5.2, rf), (258, 5.2, rf), (352, 7.4, 0), (380, 7.4, 0), (478, 6.0, 0), (502, 6.0, 0), (395, 5, 1), (470, 5, 1), (420, 9, 1), (450, 9, 1), (530, 7, 1), (555, 7, 1), (590, 6, 1), (635, 6, 1), (655, 5, 0)):
         for sg in (-1, 1): put('cowl_big' if h == 0 else 'cowl', ft(a), sg*b, zb(ft(a))+(rf if sg > 0 and a in (352, 380) else h), 0 if (a//2) % 2 else 180)      # to starboard on the roof of the gymnasium
-    for f, l in ((405, 1), (432, 1), (458, 1), (535, 1), (590, 1), (628, 1)): put('skylight', ft(f), 0, zb(ft(f))+l)
-    for f, y in ((372, 4), (350, -4), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
+    for f, l, a in ((405, 1, 0), (432, 1, 0), (458, 1, 0), (535, 1, 0), (586, 1, 0), (633.5, 1, 90)): put('skylight', ft(f), 0, zb(ft(f))+l, a)      # clear of the funnel casings
+    for f, y in ((372, 4.6), (350, -4.6), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
     put('dome', 31.0, 0, zb(31.0)+rf+.02); put('dome_aft', -39.6, 0, zb(-39.6)+1.02); put('bridge', ft(185), 0, zb(ft(185)))
     # clock and cherub of the forward grand staircase, on the landing between A and boat deck
     x = ft(308); za, zq = Z['A']+float(G_sheer(x)), zb(x); zm = (za+zq)/2; put('clock', x-.12, 0, zm+.02, 180); put('cherub', 29.70-.1, 0, za, 180)
@@ -393,7 +400,7 @@ def outside(lamps):
     for f, y in ((780, 3), (800, 3), (780, -3), (800, -3), (825, 0), (835, 1.5)): put('bench', ft(f), y, cz('B', ft(f)), 90)
     bx = ft(828); bz = cz('B', bx)-.03; put('docking_bridge', bx, 0, bz); [put(n, bx+dx, y, bz+2.5, yaw) for n, dx, y, yaw in (('wheel', .05, 0, 180), ('binnacle', .72, 0, 0), ('telegraph', .55, -1.9, 90), ('telegraph', .55, 1.9, 90), ('bridge_phone', .80, -3.1, 180))]
     put('flagstaff', ft(878), 0, cz('B', ft(878))); put('flagstaff', ft(4), 0, cz('B', ft(4)))
-    for sg, n in ((-1, 'prop_wing_p'), (1, 'prop_wing_s')): put('bossing', -119.5, sg*5.7, 3.9); put(n, -120.6, sg*5.7, 3.9)
+    for sg, n in ((-1, 'prop_wing_p'), (1, 'prop_wing_s')): put('bossing' if sg > 0 else 'bossing_p', -119.5, sg*5.7, 3.9); put(n, -120.6, sg*5.7, 3.9)
     put('prop_center', -123.2, 0, 3.6); put('rudder', -126.2, 0, .5)
     X += [[r3(fx-24*.155+.9), 0, r3(cz('B', fx)+24.2), 900, 60]]; deck_gear(cz)
     return boats, X
@@ -462,7 +469,10 @@ def extras(s):                                                         # third s
     t, h, A_, w, p = s.r['type'], s.r['h'], s.L*s.W, s.wall, (s.r['id']*0.618034) % 1; n = lambda k, x: [near_wall(s, x) for _ in range(k)]
     hoist = lambda k: h < 4 and [put('chain_hoist', x, s.cy+(1.2 if i % 2 else -1.2), s.z(x)+h-.16) for i, x in enumerate(np.linspace(s.x0+2, s.x1-2, k)) if s.L > 5 and h > 2.05 and s.free((x-.3, s.cy+(1.2 if i % 2 else -1.2)-.3, x+.3, s.cy+(1.2 if i % 2 else -1.2)+.3))]
     if t.startswith('boiler_room'): [s.hang('kilroy', k, 2.15, 'any') for k in 'AFAF']; s.hang('telegraph_wall', 'AF', 1.65); s.hang('telegraph_wall', 'FA', 1.65); [w('ash_ejector', k, 'any', pad=.05) for k in 'AF']; w('water_cask', 'AF', 'any'); s.hang('tool_board', 'AF', .85, 'any'); n(1, 'toolbox')
-    elif t in ('reciprocating_engine_room', 'turbine_room', 'electric_engine_room', 'workshop', 'steering_gear', 'engine_stores'): [s.hang('tool_board', k, .85, 'any') for k in ('AF' if t != 'engine_stores' else 'P')]; n(3 if A_ > 150 else 1, 'toolbox'); t[:4] in ('reci', 'turb', 'elec') and (s.hang('telegraph_wall', 'FA', 1.6), s.hang('wall_fan', 'AFPS', min(1.95, h-.50), 'any')); t in ('workshop', 'steering_gear', 'engine_stores') and hoist(3 if A_ > 150 else 1)
+    elif t in ('reciprocating_engine_room', 'turbine_room', 'electric_engine_room', 'workshop', 'steering_gear', 'engine_stores'):
+        [s.hang('tool_board', k, .85, 'any') for k in ('AF' if t != 'engine_stores' else 'P')]; n(3 if A_ > 150 else 1, 'toolbox'); t[:4] in ('reci', 'turb', 'elec') and (s.hang('telegraph_wall', 'FA', 1.6), s.hang('wall_fan', 'AFPS', min(1.95, h-.50), 'any')); t in ('workshop', 'steering_gear', 'engine_stores') and hoist(3 if A_ > 150 else 1); k_ = s.r['id']
+        for n_, z_ in dict(reciprocating_engine_room=(('bolt_rack', .75), ('rings', .1), ('tackle', .2), ('spindles', .5), ('bolt_rack', .75)), turbine_room=(('spindles', .5), ('tackle', .2), ('bolt_rack', .75)), electric_engine_room=(('bolt_rack', .75), ('tackle', .2)), workshop=(('spindles', .5), ('bolt_rack', .75), ('tackle', .2), ('rings', .1)), steering_gear=(('tackle', .2), ('bolt_rack', .75)), engine_stores=(('rings', .1), ('spindles', .5), ('bolt_rack', .75), ('tackle', .2), ('spindles', .5))).get(t, ()): s.hang(n_, 'PSAF'[k_ % 4:]+'PSAF'[:k_ % 4], z_, 'any'); k_ += 1
+        [s.wall(n_, 'SPFA' if k_ % 2 else 'PSAF', 'any') for n_ in dict(reciprocating_engine_room=('brasses', 'drums', 'brasses'), turbine_room=('valves', 'drums'), electric_engine_room=('drums',), workshop=('valves', 'brasses'), engine_stores=('valves', 'drums', 'brasses'), steering_gear=('drums', 'valves', 'lockers', 'shelf2')).get(t, ())]; n(2 if t != 'steering_gear' else 1, 'waste')
     elif t in ('hall3', 'open_space3', 'berths3') and A_ > 45: [s.hang('bostwick', k, 0, 'any') for k in 'PS']; [w(('luggage_pile', 'luggage_pile2')[i % 2], k, 'any', pad=.04) for i, k in enumerate('PSAFPS'[:6 if A_ > 150 else 3])]; w('water_cask', 'AFPS', 'any'); n(5 if A_ > 120 else 2, 'bundle'); n(1, 'suitcase_open')
     elif t == 'hall3': n(2, 'bundle'); s.hang('bostwick', 'PSAF', 0, 'any')
     elif t == 'scotland_road': s.L > 6 and (s.hang('bostwick', 'AF', 0, 'any'), n(1, 'mop'), p < .5 and n(1, 'toolbox'))

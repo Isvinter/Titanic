@@ -1,36 +1,8 @@
 """Everything above the decks and below the counter: funnels, masts, boats, davits, cowls, cranes, bridge, dome, propellers. LIB as in props.py."""
 import numpy as np
 from meshlib import *
-from props import rb, cushion, legs, PI
-from details import slab
-ell = lambda a, b, z, n=64, rake=0.: [(a*np.cos(t)-rake*z, b*np.sin(t), z) for t in np.linspace(0, 2*PI, n+1)]
-def funnel(h=19.2, k=.155):                                            # 24'6" x 19', raked aft, black top, steam pipes, rungs
-    m = Mesh(); a, b = 3.73, 2.9; top = .78*h
-    m.grid([ell(a, b, z, rake=k) for z in np.linspace(0, top, 9)], 'funnel', flip=False, closed=True); m.grid([ell(a, b, z, rake=k) for z in np.linspace(top, h, 4)], 'hull_black', closed=True); m.grid([ell(a-.05, b-.05, z, rake=k) for z in (h, h*.6)], 'hull_black', closed=True); m.tube(A(ell(a+.03, b+.03, h, rake=k)), .07, 'hull_black', 8, closed=True)
-    m.grid([ell(a-.05, b-.05, h*.8, rake=k), ell(.01, .01, h*.8, rake=k)], 'black', closed=True)
-    for z in np.arange(1.9, h, 1.9): m.tube(A(ell(a+.01, b+.01, z, rake=k)), .035, 'funnel' if z < top else 'hull_black', 6, closed=True)
-    for s in (-1, 1):
-        for x in ((a+.28,) if s > 0 else (-a-.28,)): m.tube([(x, 0, 0), (x-k*h, 0, h+.3)], .16, 'funnel', 12); m.lathe([(.16, 0), (.27, .1), (.27, .8), (.2, .9)], 'brass', (x-k*h*.62, 0, h*.62), 14)
-        m.tube([(0, s*(b+.12), 0), (-k*h, s*(b+.12), h)], .09, 'funnel', 10); [m.cyl((-k*z-.18, s*(b+.09), z), (-k*z+.18, s*(b+.09), z), .013, 'hull_black', 5, caps=False) for z in np.arange(.6, h, .4)]
-        for x, y in ((9, 8.5), (-9, 8.5), (2, 9.5)): m.tube([(x*.3-k*h*.86, s*b*.95, h*.86), (x, s*y, .1)], .014, 'iron', 5, caps=False)
-    m.grid([ell(a+1.0, b+.9, 0), ell(a+.9, b+.8, 1.1), ell(a+.05, b+.05, 1.25, rake=k)], 'hull_white', closed=True); return m
-def funnel_base():                                                     # what stays on the casing when a funnel has gone: torn collar round the black uptake
-    m = Mesh(); a, b = 3.60, 2.77; r = np.random.default_rng(4).uniform(.25, .85, 65); r[-1] = r[0]; t = np.linspace(0, 2*PI, 65); lo, hi = [[((a+o)*np.cos(q), (b+o)*np.sin(q), z) for q in t] for o, z in ((0, 0), )][0], [(a*np.cos(q)+.06*np.sin(9*q), b*np.sin(q)+.06*np.cos(7*q), z) for q, z in zip(t, r)]
-    [m.grid([lo, hi], 'funnel', flip=f, closed=True) for f in (0, 1)]; m.grid([ell(a, b, .06), ell(.01, .01, .06)], 'black', closed=True); m.grid([ell(.01, .01, .06), ell(a, b, .06)], 'black', closed=True); return m
+from props import rb, PI
 D6 = lambda: __import__('details6')
-def lifeboat(l=9.14, w=2.77, d=1.22, cover=True):
-    m = Mesh(); n, k = 41, 15; u = np.linspace(-1, 1, n); v = np.linspace(-1, 1, 2*k+1)
-    def sec(o): hw = (w/2-o)*(1-abs(u)**3.2)**.75+.02; sh = d+.38*abs(u)**2.6; return A([[(x*(l/2-o)*(1+.02*(1-abs(q))), y*abs(q)**.62*np.sign(q), o+(s-o)*abs(q)**2.3*(1-.0)+.12*abs(x)**4*(1-abs(q))) for x, y, s in zip(u, hw, sh)] for q in v])
-    G = sec(0); m.grid(G, 'hull_white', flip=True); I = sec(.035); m.grid(I, 'teak' if not cover else 'hull_white')
-    for s in (0, -1): m.tube(G[s], .035, 'teak', 8); [m.tube(G[j if s else -1-j]+[0, (-.012 if s else .012)*0, 0], .008, 'hull_white', 5) for j in range(2, 12, 2)]
-    m.tube([(-l/2, 0, d+.38), (-l/2+.02, 0, .15), (-l/2+.6, 0, -.05), (l/2-.6, 0, -.05), (l/2-.02, 0, .15), (l/2, 0, d+.38)], .04, 'teak', 8)
-    if cover:
-        P, S = A(G[0]), A(G[-1]); c = (P+S)/2+[0, 0, .42]*np.ones((n, 1)); m.grid([P+[0, -.03, .02], (P+c)/2+[0, 0, .06], c, (S+c)/2+[0, 0, .06], S+[0, .03, .02]], 'canvas')
-    else:
-        for x in np.linspace(-l/2+1.4, l/2-1.4, 6): y = w/2*(1-abs(x/(l/2))**3.2)**.75-.03; rb(m, (x-.13, -y, .78), (x+.13, y, .82), 'pine', .008)
-        for s in (-1, 1): m.tube([(-2.6, s*.5, .92), (2.6, s*.55, .92)], .03, 'pine', 8); rb(m, (2.2, s*.55-.09, .91), (3.1, s*.55+.09, .94), 'pine', .008)
-    a = np.linspace(-l/2+.3, l/2-.3, 13); [m.tube([(x0, s*(w/2*(1-abs(x0/(l/2))**3.2)**.75+.03), .85), ((x0+x1)/2, s*(w/2*(1-abs((x0+x1)/l)**3.2)**.75+.06), .62), (x1, s*(w/2*(1-abs(x1/(l/2))**3.2)**.75+.03), .85)], .009, 'rope', 5, caps=False) for x0, x1 in zip(a, a[1:]) for s in (-1, 1)]; return m
-def chain(l=9.): m = Mesh(); n = int(l/.42); [m.tube([(x+.28*np.cos(t), (.17*np.sin(t) if i % 2 else 0), .12+(0 if i % 2 else .17*np.sin(t))+.08) for t in np.linspace(0, 2*PI, 17)], .06, 'hull_black', 8, closed=True) for i, x in enumerate(np.linspace(-l/2, l/2, n))]; return m
 def dome(w=8.0, l=9.0, h=1.9, low=.24):                                        # wrought-iron and glass dome over the forward stair, seen from inside and outside
     m = Mesh(); a = np.linspace(0, 2*PI, 65); sq = lambda t, p=.55: np.sign(t)*abs(t)**p; el = lambda k, z: [(l/2*k*sq(np.cos(t)), w/2*k*sq(np.sin(t)), z) for t in a]; K = [(np.cos(q), h*np.sin(q)) for q in np.linspace(0, PI/2*.97, 10)]
     m.grid([el(k, z) for k, z in K], 'dome_out', closed=True); m.grid([el(k*.995, z-.02) for k, z in K], 'dome_glass', flip=True, closed=True)
@@ -47,15 +19,7 @@ def clock():                                                           # 'Honour
     [rb(m, (-.01, y-.26, .10), (.20, y+.26, .185), 'oak', .015) for y in (-.80, .80)]
     a = np.linspace(0, PI, 41); [m.tube([(x, R*np.cos(t)*1.02, 1.74+R*.46*np.sin(t)) for t in a], r, 'oak', 10) for R, r, x in ((1.00, .022, .012), (.955, .030, .020), (.905, .016, .010))]; return m
 def aerial(L=184.): m = Mesh(); t = np.linspace(0, 1, 40); [m.tube(np.stack([L*(t-.5), 0*t+y, -5.5*4*t*(1-t)], 1), .012, 'iron', 4, caps=False) for y in (-1.6, -.5, .5, 1.6)]; [m.cyl((s*L/2, -1.8, 0), (s*L/2, 1.8, 0), .05, 'teak', 8) for s in (-1, 1)]; return m
-def breakwater(w=17.):                                                 # plated V on the forecastle, its arms follow the sheer; angle bar on top, brackets abaft
-    m = Mesh(); drop = lambda x: .054*x                                  # x negative: the deck falls away aft
-    for s in (-1, 1):
-        A_, B_ = np.array([0, 0.]), np.array([-4.5, s*w/2]); d = (B_-A_)/np.linalg.norm(B_-A_); n = np.array([-abs(d[1]), s*d[0]*1.]); n = n if n[0] < 0 else -n; P = lambda t, z, o=0.: (A_[0]+(B_-A_)[0]*t+n[0]*o-.12*z, (A_[1]+(B_-A_)[1]*t+n[1]*o), drop((B_-A_)[0]*t)+z); H = lambda t: 1.30-.25*t
-        for o, f in ((0, s > 0), (.02, s < 0)): Q = [P(0, -.06, o), P(1, -.06, o), P(1, H(1), o), P(0, H(0), o)]; m.quads([Q[::-1] if f else Q], 'hull_white')
-        m.tube([P(0, H(0), .01), P(1, H(1), .01)], .035, 'hull_white', 8); m.tube([P(1, -.05, .01), P(1, H(1), .01)], .03, 'hull_white', 8); m.tube([P(0, .02, .03), P(1, .02, .03)], .03, 'hull_white', 6)
-        for t in np.linspace(.08, .95, 8): a, b, c = P(t, 0, .02), P(t, 0, .62), P(t, H(t)-.12, .02); m.quads([[a, b, c, c], [c, c, b, a]], 'hull_white'); m.tube([b, c], .018, 'hull_white', 6)
-    return m
-LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('funnel', funnel, 1), ('funnel_base', funnel_base, 0), ('boat', lambda: D6().lifeboat(), 1), ('boat_open', lambda: D6().lifeboat(cover=False), 1), ('cutter', lambda: D6().lifeboat(7.67, 2.18, .91), 1), ('cutter_open', lambda: D6().lifeboat(7.67, 2.18, .91, False), 1), ('collapsible', lambda: lifeboat(8.36, 2.44, .55), 1), ('chain', chain, 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 6.2, 1.5, 1.32), 1), ('clock', clock, 1), ('aerial', aerial, 0), ('breakwater', breakwater, 1))}
+LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('boat', lambda: D6().lifeboat(), 1), ('boat_open', lambda: D6().lifeboat(cover=False), 1), ('cutter', lambda: D6().lifeboat(7.67, 2.18, .91), 1), ('cutter_open', lambda: D6().lifeboat(7.67, 2.18, .91, False), 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 6.2, 1.5, 1.32), 1), ('clock', clock, 1), ('aerial', aerial, 0))}
 if __name__ == '__main__':
     import pathlib, sys
     O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; mats = set(); tot = 0
