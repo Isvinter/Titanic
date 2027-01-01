@@ -10,7 +10,7 @@ def light(R):                                                          # the gla
     return m
 def rx(a): c, s = np.cos(a), np.sin(a); return A([[1., 0, 0], [0, c, -s], [0, s, c]])
 def scuttle(R, angle=0):
-    m = Mesh(); t = Mesh(); t.lathe([(R-.0005, -.030), (R-.0005, -.0005)][::-1], 'brass', n=56); t.lathe([(R+.052, -.006), (R+.052, .0045), (R+.049, .008), (R+.042, .0095), (R+.018, .0105), (R+.010, .0125), (R+.004, .0125), (R, .010), (R, -.002)], 'brass', n=56); m.add(t, W)
+    m = Mesh(); t = Mesh(); t.lathe([(R+.052, -.006), (R+.052, .0045), (R+.049, .008), (R+.042, .0095), (R+.018, .0105), (R+.010, .0125), (R+.004, .0125), (R-.002, .010), (R-.006, .005), (R-.006, -.030)], 'brass', n=56); m.add(t, W)
     for k in range(10):                                                # countersunk screws, each slot as the screwdriver left it
         a = (k+.5)*2*PI/10; c = A([.0094, (R+.031)*np.cos(a), (R+.031)*np.sin(a)]); s = Mesh(); s.lathe([(.0062, 0), (.0062, .0012), (.0050, .0019), (0, .0022)], 'brass', n=12); m.add(s, W, c); b = Mesh(); b.box((.0015, -.0054, -.0006), (.0024, .0054, .0006), 'black'); m.add(b, rx(k*1.9+R*40), c)
     h = -(R+.014); m.cyl((.016, h, -.040), (.016, h, .040), .0052, 'brass', 12); [m.lathe([(.0066, -.003), (.0066, .002), (.003, .005), (0, .0055)][::1 if s > 0 else 1], 'brass', (.016, h, s*.041), 10) for s in (1,)]

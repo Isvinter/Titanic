@@ -532,6 +532,10 @@ def grand(m, s, zl, zh):                                               # central
     for i in range(n):
         x = x0+st_*i; fl = max(0, .5-i*.17); m.box((x, -cw-fl, zl if low else max(zl-.02, zl+rr*i-.18)), (x+st_+.02, cw+fl, zl+rr*(i+1)-.02), 'oak'); m.box((x-.025, -cw-fl, zl+rr*(i+1)-.03), (x+st_, cw+fl, zl+rr*(i+1)), 'lino_tile')
     m = full; m.box((xm, y0, zm-.2), (x1, y1, zm), 'oak'); m.box((xm+.01, y0+.02, zm), (x1-.02, y1-.02, zm+.01), 'lino_tile')
+    for sg in (-1, 1):                                                 # the landing is railed in; on A deck the clock panel stands in the middle of its back
+        c = 1.50 if (s['name'], s['lo']) == ('grand_fwd', 'A') else 0.; balustrade(m, (x1-.06, sg*c, zm), (x1-.06, sg*(y1-.05), zm)); balustrade(m, (xm, sg*(y1-.05), zm), (x1-.06, sg*(y1-.05), zm)); newel(m, (x1-.09, sg*(y1-.09), zm), 1.0)
+    if low:                                                            # the space under the landing is panelled in on the lowest deck
+        for ax, at, n, a, b in (('x', xm+.05, -1, y0+.05, -cw-.02), ('x', xm+.05, -1, cw+.02, y1-.05), ('x', x1-.05, 1, y0+.05, y1-.05), ('y', y0+.05, -1, xm+.05, x1-.05), ('y', y1-.05, 1, xm+.05, x1-.05)): wainscot(m, ax, at, n, a, b, zl, zm-.2)
     n2 = int(round((zh-zm)/.17)); r2 = (zh-zm)/n2; s2 = (xm-x0)/n2
     for sg in (-1, 1):
         a, b = sorted((sg*(cw+.12), sg*(y1-.0)))
@@ -541,6 +545,14 @@ def grand(m, s, zl, zh):                                               # central
         for y, za, zb, xa, xb in ((sg*(cw+.06), zl, zm, x0, xm), (sg*(cw+.12), zm, zh, xm, x0), (sg*(y1-.05), zm, zh, xm, x0)): balustrade(m, (xa, y, za), (xb, y, zb))
         yo = sg*(y1+.06); z = zh; balustrade(ch((x0+x1)/2, s['hi'], '_stair'), (x0, yo, z), (x1, yo, z), 1.0)
     mm = ch((x0+x1)/2, s['hi'], '_stair'); balustrade(mm, (x1+.06, y0-.06, zh), (x1+.06, y1+.06, zh), 1.0); (None if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else balustrade(mm, (x0-.02, -cw-.05, zh), (x0-.02, cw+.05, zh), 1.0)); newel(m, (x0+.2, -cw-.4, zl)); newel(m, (x0+.2, cw+.4, zl))
+def wainscot(m, ax, at, n, a, b, z0, z1, mat='oak'):                    # low wall of framed panels with skirting and cornice
+    wallq(m, ax, at, n, a, b, *((z0, z1) if ax == 'x' else (lambda x: np.full_like(x, z0), lambda x: np.full_like(x, z1))), mat, 0); c = max(1, round((b-a)/.62)); w = (b-a)/c; V = lambda u, w_, lo, hi, t: vbox(m, ax, at, n, u, w_, lo, hi, t, mat)
+    V((a+b)/2, b-a+.04, z0, z0+.15, .030); V((a+b)/2, b-a+.02, z0+.15, z0+.17, .022); V((a+b)/2, b-a+.04, z1-.11, z1, .030); V((a+b)/2, b-a+.08, z1-.03, z1, .055)
+    for i in range(c+1): V(min(max(a+i*w, a+.04), b-.04), .08, z0+.17, z1-.11, .020)
+    for i in range(c):
+        u = a+(i+.5)*w; lo, hi = z0+.21, z1-.15; p = w-.16; V(u, p-.10, lo+.05, hi-.05, .014)
+        for v in (lo, hi-.02): V(u, p, v, v+.02, .017)
+        for e in (-1, 1): V(u+e*(p/2-.01), .02, lo, hi, .017)
 def post(m, x, y, z0, z1, cap=True):                                   # square oak post with a turned head
     m.box((x-.045, y-.045, z0), (x+.045, y+.045, z1), 'oak'); m.box((x-.058, y-.058, z1-.055), (x+.058, y+.058, z1-.030), 'oak'); cap and m.lathe([(0, 0), (.050, 0), (.052, .010), (.030, .020), (.026, .032), (.044, .055), (.047, .075), (.036, .098), (.014, .110), (0, .112)], 'oak', (x, y, z1), 16)
 def oakrail(m, P, h=.95, posts=True):                                  # handrail on turned balusters, posts at the corners
