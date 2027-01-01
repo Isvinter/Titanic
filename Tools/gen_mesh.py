@@ -63,10 +63,10 @@ def column(r):                                                         # -> [(re
 def front(s):                                                          # straight flights need the opening to begin before the first step, for the head
     if s['kind'] not in ('stair', 'stair_out') or (s['kind'] == 'stair' and s['y1']-s['y0'] > 1.7): return 0.
     return .12 if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else max(0, min(.6, s['x0']-R[s['b']]['x0']-.1))
-CUT = collections.defaultdict(list)                                     # deck -> stair openings in its floor
+EDGES = []; CUT = collections.defaultdict(list)                                     # deck -> stair openings in its floor
 for s in D['stairs']:
     if s['kind'] == 'lift' or s['kind'].startswith('edge'): continue
-    for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]+1]: CUT[d].append((s['x0']-front(s), s['y0'], s['x1'], s['y1']))
+    for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]+1]: CUT[d].append((s['x0']-front(s), s['y0'], s['x1'], s['y1'])); EDGES.append((d, s, CUT[d][-1]))
 DOMES = dict(dome=('BOAT', 31.0, 0., 9.0, 8.0, 1.9, 2.62), dome_aft=('A', -39.6, 0., 6.2, 6.5, 1.5, None))     # deck of the room below, centre x y, length, width, height, roof above that deck (None: 1 m house on the deck above)
 def vault(m, q, zfun, mat, up, d, inset=0., lo='x'):                    # slab with the round openings of the stair domes left out
     H = [v for v in DOMES.values() if lo == v[0] and q[0] < v[1] < q[2] and q[1] < v[2] < q[3]]
@@ -160,18 +160,19 @@ def lining(m, r, sgn, top):                                            # inner f
     if zt < 90: vs = sorted({0., .92, *[P[0][1]+k*P[0][3]*1.3 for k in (-1, 1)]} if P else {0., .92})+[zt]
     vs = [v for v in vs if v <= zt+1e-6]
     if zt > 3.6: vs += list(np.arange(2.6, zt, 1.2))
-    f = lambda u, v: (u, sgn*np.maximum(hin(u, zb(u)+v)-ins, .03), zb(u)+v)
+    f = lambda u, v: (u, sgn*np.maximum(hin(u, zb(u)+v)-ins, .03 if r['x0'] > -126 else 0), zb(u)+v)
     if r['x0'] < -126:                                                 # round stern: finer grid, nothing on the centre line, a bulkhead where the room ends
-        us = us+[u for u in xs(r['x0'], r['x1']) if all(abs(u-p[0]) > p[2]*1.32 for p in P)]; g = Mesh(); holes_grid(us, sorted(vs), [(p[0], p[1], *p[2:]) for p in P], f, g, s['w'], flip=sgn < 0); p_, n_, u_, m_ = g.arrays(); k = np.abs(p_[..., 1]).max(1) > .05; m.tris(p_[k], s['w'], n_[k], u_[k])
+        vs = sorted({*vs, *[v for v in np.linspace(0, zt, 9) if not P or abs(v-P[0][1]) > P[0][3]*1.32]}); us = us+[u for u in xs(r['x0'], r['x1']) if all(abs(u-p[0]) > p[2]*1.32 for p in P)]; g = Mesh(); holes_grid(us, sorted(vs), [(p[0], p[1], *p[2:]) for p in P], f, g, s['w'], flip=sgn < 0); p_, n_, u_, m_ = g.arrays(); k = np.abs(p_[..., 1]).max(1) > .05; m.tris(p_[k], s['w'], n_[k], u_[k])
         if sgn > 0 and not any(q['x1'] > r['x0']-.3 and q['x0'] < r['x0']-.3 and q['deck'] == d for q in R):
-            v = np.linspace(0, zt, 9); w = np.maximum(hin(r['x0']+.02, zb(r['x0'])+v)-ins, 0); q = [np.stack([np.full(9, r['x0']+.02), e*w, float(zb(r['x0']))+v], 1) for e in (-1, 1)]; Q = np.stack([q[0][:-1], q[1][:-1], q[1][1:], q[0][1:]], 1); w.max() > .1 and m.quads(Q, s['w'])
+            v = A(vs); w = np.maximum(hin(r['x0']+.02, zb(r['x0'])+v)-ins, 0); q = [np.stack([np.full(len(v), r['x0']+.02), e*w, float(zb(r['x0']))+v], 1) for e in (-1, 1)]; Q = np.stack([q[0][:-1], q[1][:-1], q[1][1:], q[0][1:]], 1); w.max() > .1 and m.quads(Q, s['w'])
     else: holes_grid(us, vs, [(p[0], p[1], *p[2:]) for p in P], f, m, s['w'], flip=sgn < 0)
     for p in P:
         PORTS.append((p[0], p[1], p[2], p[3], p[4], d, sgn)); y = float(half(p[0], zb(p[0])+p[1])); zc = float(zb(p[0]))+p[1]; e = .05
         yaw = float(half(p[0]+e, zc)-half(p[0]-e, zc))/(2*e); fl = float(half(p[0], zc+e)-half(p[0], zc-e))/(2*e); nrm = norm([-yaw, 1, -fl]); tx = norm([1, yaw, 0]); tz = np.cross(tx, nrm); C = A([p[0], y, zc]); n = 20 if p[4] else 4; an = np.linspace(0, 2*np.pi, n+1)+(0 if p[4] else np.pi/4)
         cir = lambda rx, rz, dep: (C+nrm*dep+(rx*np.cos(an)*(1 if p[4] else 2**.5))[:, None]*tx+(rz*np.sin(an)*(1 if p[4] else 2**.5))[:, None]*tz)*A([1, sgn, 1])
-        rings = [cir(p[2], p[3], .012), cir(p[2]*1.18, p[3]*1.18, .012), cir(p[2]*1.18, p[3]*1.18, -.01)]; band = lambda a, b, mt, fp: m.quads(np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1)[:, ::-1 if (sgn < 0) != fp else 1], mt)
-        band(cir(p[2], p[3], .012), cir(p[2], p[3], -ins-.02), 'trim_white', False); band(cir(p[2], p[3], .012), cir(p[2]*1.15, p[3]*1.15, .0), 'steel_white' if d in 'BC' else 'hull_black', True); band(cir(p[2], p[3], -ins-.03), cir(p[2]*1.22, p[3]*1.22, -ins-.01), 'brass' if p[4] else 'oak', False)
+        hole = lambda k, dep: cir(p[2]*k, p[3]*k, dep)-A([0, sgn*ins, 0])        # the opening in the lining lies level with the port, also where the plating flares
+        rings = [cir(p[2], p[3], .012), cir(p[2]*1.18, p[3]*1.18, .012), cir(p[2]*1.18, p[3]*1.18, -.01)]; band = lambda a, b, mt, fp: m.quads(np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1)[:, ::-1 if (sgn < 0) == fp else 1], mt)
+        band(cir(p[2], p[3], .012), hole(1, -.02 if not p[4] else .004), 'trim_white', False); band(cir(p[2], p[3], .012), cir(p[2]*1.15, p[3]*1.15, .0), 'steel_white' if d in 'BC' else 'hull_black', True); p[4] or band(hole(1, -.03), hole(1.22, -.01), 'oak', False)      # round ports: scuttles.py
         if not p[4]:
             q3 = lambda u, v, dep: (C+nrm*dep+u*p[2]*tx+v*p[3]*tz)*A([1, sgn, 1]); [m.tube([q3(*u, -.085), q3(*v, -.085)], .014, 'oak', 6, caps=False) for u, v in (((0, -1), (0, 1)), ((-1, .38), (1, .38)))]
         for dep, mt, fp in ((-.06, 'port_room', 1), (-.075, 'port_in', 0)): g = cir(p[2], p[3], dep); c = g[:-1].mean(0); m.tris([[c, g[k], g[k+1]][::1 if (sgn < 0) == bool(fp) else -1] for k in range(n)], mt); fp and room_uv(m, r)
@@ -426,6 +427,11 @@ def trunk(s):                                                          # plated 
     for d in ORDER[IDX[s['lo']]+1:IDX[s['hi']]]:
         x0, x1, y0, y1 = s['x0'], s['x1'], s['y0'], s['y1']; cx = (x0+x1)/2; z0 = float(zf(d, cx))-.05; z1 = float(zf(ORDER[IDX[d]+1], cx))+.02; m = ch(cx, d, '_stair'); t = .04
         for lo, hi in (((x0-t, y0-t), (x1+t, y0)), ((x0-t, y1), (x1+t, y1+t)), ((x0-t, y0), (x0, y1)), ((x1, y0), (x1+t, y1))): m.box((*lo, z0), (*hi, z1), 'steel_white')
+def edges():                                                            # the thickness of the deck shows round every stair opening
+    for d, s, (x0, y0, x1, y1) in EDGES:
+        b = next((r for r in BY[ORDER[IDX[d]-1]] if r['x0']-.01 <= (x0+x1)/2 <= r['x1']+.01 and r['y0']-.01 <= (y0+y1)/2 <= r['y1']+.01), None); mat = 'oak' if s['kind'] == 'grand' else b['s']['c'] if b and b['type'] not in VOID else 'steel_white'
+        mat = 'ceil_white' if mat == 'ceil_orn' else mat; m = ch((x0+x1)/2, d, '_tread'); lo, hi = lambda x: zf(d, x)-CEIL-.004, lambda x: zf(d, x)-.002
+        for ax, at, n, a, e in (('x', x0, 1, y0, y1), ('x', x1, -1, y0, y1), ('y', y0, 1, x0, x1), ('y', y1, -1, x0, x1)): wallq(m, ax, at, n, a, e, *((float(lo(at)), float(hi(at))) if ax == 'x' else (lo, hi)), mat, .003)
 def stairs():
     clim = []
     for s in D['stairs']:
@@ -509,7 +515,7 @@ def balustrade(m, a, b, h=.98):                                        # oak rai
         m.lathe([(0, -.03), (.03, 0), (0, .03)], 'gilt', tuple(c+up*.48), 8)
 if __name__ == '__main__':
     OUTD.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUTD.glob('st_*.tmesh')]
-    structure(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
+    structure(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); edges(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
     rng = np.random.default_rng(1912); ph = rng.uniform(0, 6.28, (6, 2)); fr = rng.uniform(.5, 5, (6, 2))
     jag = lambda P: P[:, 0]-XB+sum(.55/(1+i*.6)*np.sin(fr[i, 0]*P[:, 1]+ph[i, 0])*np.cos(fr[i, 1]*P[:, 2]+ph[i, 1]) for i in range(6))
     for k, m in sorted(CH.items()):

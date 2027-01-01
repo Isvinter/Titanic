@@ -209,6 +209,15 @@ def drapes(s, n):                                                      # curtain
         for p in ports(s.r):
             x, z = p[0], s.z(p[0]); zt = z+min(p[1]+p[3]+.10, s.r['h']-.10); y = float(min(half(x, zt)-.27, half(x, zt-.65)-.13)); big = p[2] > .3
             if y > 1.3: put(('curtains' if n == 'curtains_l' else n) if big else 'curtains_l', x, sg*y, zt, -90*sg)
+def scuttles(R):                                                       # the brass fittings of all round ports, set square to the plating
+    for r in R:
+        if r['type'] in ('dining1', 'reception'): continue
+        for sg, k in ((-1, 'hullP'), (1, 'hullS')):
+            for p in ports(r) if r.get(k) else ():
+                x = p[0]; z = Z[r['deck']]+float(G_sheer(x))+p[1]; y = float(half(x, z)); e = .05
+                if not p[4] or y <= 1.2: continue
+                n = np.array([-(half(x+e, z)-half(x-e, z))/(2*e), 1, -(half(x, z+e)-half(x, z-e))/(2*e)], float); n /= np.linalg.norm(n); C = np.array([x, y-.24, z])-n*.006; h = int(abs(x*17.3+y*5.1+z*11)) % 23; free = r['type'] in ('cab3', 'crew', 'crew_dorm', 'crew_mess', 'hall3', 'open_space3', 'smoke3', 'galley', 'crew_galley', 'pantry2')
+                put(f'scuttle{round(p[2]*100)}'+('_open' if h < 2 and free else '_ajar' if h < 4 and free else ''), C[0], sg*C[1], C[2], np.degrees(np.arctan2(-sg*n[1], -n[0])), float(np.degrees(np.arcsin(-n[2]))))
 def panes(s): return [({('x', 1): 'A', ('x', -1): 'F', ('y', 1): 'P', ('y', -1): 'S'}[ax, n], at, n, u, z) for ax, at, n, u, z in s.r['wins']]
 def window_curtains(s, n, only=None):
     for w in panes(s) if only is None else only:
@@ -589,7 +598,7 @@ def build(R, S, L, ends={}):
         if t['kind'] == 'lift':
             z = Z[t['lo']]+float(G_sheer(t['x1'])); [put('lift_gate', t['x1']-.004, (t['y0']+t['y1'])/2+d, z, 0) for d in (-1.80, 0, 1.80)]; [put('sg_lifts', (t['x0']+t['x1'])/2, y+e*.03, z+1.90, 90*e % 360) for y, e in ((t['y0'], -1), (t['y1'], 1))]
     door_signs(R); print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
-    settle()
+    settle(); scuttles(R)
     from bisect import bisect
     for l in L:                                                        # visible fitting for every lamp
         if len(l) > 5: continue                                        # light only, no fixture
