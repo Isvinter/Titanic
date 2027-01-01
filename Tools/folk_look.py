@@ -11,6 +11,9 @@ def read(f):                                                            # .tmesh
         v = np.frombuffer(b, t, k*w, o).reshape(k, w); o += v.nbytes; return v
     nv = struct.unpack_from('<i', b, o)[0]; o += 4; V = arr('<f4', nv, 3)/100; nt = struct.unpack_from('<i', b, o)[0]; o += 4; T = arr('<i4', nt, 3); N = arr('<f4', nt, 9).reshape(-1, 3, 3); U = arr('<f4', nt, 6).reshape(-1, 3, 2); K = arr('<i4', nt, 1)[:, 0]; return M, V[T][:, ::-1].astype(float), N[:, ::-1].astype(float), U[:, ::-1].astype(float), K
 for n in names: PS.append((read(ROOT/f'build/mesh/folk_{n}.tmesh'), np.array(json.loads((ROOT/f'build/folk/{n}.json').read_text())['neck'])))
+if view == 'bed':                                                       # sleepers with their bed, seen from above its foot
+    for i, n in enumerate(names):
+        J = json.loads((ROOT/f'build/folk/{n}.json').read_text()); (MT, P, N, U, K), H = PS[i]; M2, P2, N2, U2, K2 = read(ROOT/f'build/mesh/{J["bed"]}.tmesh'); k = P2[..., 2].min(1) < J['hi'][2]+.10; P2, N2, U2, K2 = P2[k], N2[k], U2[k], K2[k]; PS[i] = ((MT+M2, np.concatenate([P, P2]), np.concatenate([N, N2]), np.concatenate([U, U2]), np.concatenate([K, K2+len(MT)])), H)
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; G = ROOT/'Assets/gen/folk'; HC = dict(dark=(.030, .020, .014), brown=(.10, .055, .028), fair=(.34, .21, .10), red=(.23, .075, .025), grey=(.33, .32, .30), white=(.62, .61, .58))
 COL = dict(wool_black=(.022, .022, .025), wool_grey=(.13, .13, .125), wool_brown=(.10, .062, .038), wool_navy=(.02, .028, .055), wool_green=(.05, .07, .045), linen=(.75, .74, .70), velvet_green=(.02, .08, .05), velvet_red=(.25, .02, .03), black=(.02, .02, .02), brass=(.8, .55, .2), gilt=(.9, .65, .25))
 def mat(n):
@@ -32,7 +35,7 @@ def mat(n):
         t.links.new(s, b.inputs['Base Color'])
         if n[:5] in ('hair_', 'brow_') or n == 'lash': t.links.new(i.outputs[1], b.inputs['Alpha'])
     return m
-x = 0; gap = .30 if view == 'face' else .80; top = []; A3 = (0,) if False else (0, -.95) if view == 'face' else (-.5,) if view == 'one' else (0, -.9, 2.6)
+x = 0; gap = .30 if view == 'face' else 1.35 if view == 'bed' else .80; top = []; A3 = (0,) if view == 'bed' else (0, -.95) if view == 'face' else (-.5,) if view == 'one' else (0, -.9, 2.6)
 for p in PS:
     (MT, P, N, U, K), H = p
     for ang in A3:
@@ -41,4 +44,8 @@ for p in PS:
 n = x/gap; sc.render.engine = 'CYCLES'; sc.cycles.samples = 32; sc.cycles.use_denoising = True
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.4, .42, .46, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .55
 for loc, e, r in (((3, x*.9+1.5, 2.8), 260, 1.2), ((2.5, -1.5, 2.2), 90, 2)): l = bpy.data.lights.new('l', 'AREA'); l.energy = e*max(1, x/2); l.size = r; o = bpy.data.objects.new('l', l); o.location = loc; sc.collection.objects.link(o); d = np.array([0, x/2, 1.])-loc; from mathutils import Vector; o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
-ht = .40 if view == 'face' else 2.05; cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; wd = gap*n; cam.ortho_scale = max(wd, ht); o = bpy.data.objects.new('c', cam); o.location = (6, (x-gap)/2, .10 if view == 'face' else ht/2-.05); o.rotation_euler = (math.pi/2, 0, math.pi/2); sc.collection.objects.link(o); sc.camera = o; px = 1900/max(wd, .1); sc.render.resolution_x = 1900; sc.render.resolution_y = int(px*ht); sc.view_settings.view_transform = 'AgX'; sc.render.filepath = out; bpy.ops.render.render(write_still=True)
+ht = .40 if view == 'face' else 2.05; cam = bpy.data.cameras.new('c'); cam.type = 'ORTHO'; wd = gap*n; cam.ortho_scale = max(wd, ht); o = bpy.data.objects.new('c', cam); o.location = (6, (x-gap)/2, .10 if view == 'face' else ht/2-.05); o.rotation_euler = (math.pi/2, 0, math.pi/2); sc.collection.objects.link(o); sc.camera = o; px = 1900/max(wd, .1); sc.render.resolution_x = 1900; sc.render.resolution_y = int(px*ht); sc.view_settings.view_transform = 'AgX'; sc.render.filepath = out
+if view == 'bed':
+    from mathutils import Vector
+    cam.ortho_scale = max(wd, 1.9); sc.render.resolution_y = int(1900/max(wd, 1.9)*2.1); d = Vector((.55, .0, .95)); o.location = Vector((-.05, (x-gap)/2, .65))+d*5; o.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+bpy.ops.render.render(write_still=True)

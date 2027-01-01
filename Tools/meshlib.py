@@ -132,8 +132,12 @@ def step_boxes(m, n=8, most=9, force=False):                                    
         if best is None: break
         _, a0, b0, a1, b1, h = best; left[a0:a1, b0:b1] = False; out.append((lo[0]+a0*c[0], lo[1]+b0*c[1], lo[2], lo[0]+a1*c[0], lo[1]+b1*c[1], h))
     return out
-def hull_points(V):                                                    # support points in 42 directions: a hull that rolls where the thing is round
-    D = [A(d, float) for d in np.ndindex(3, 3, 3) if d != (1, 1, 1)]; D = [d-1 for d in D]+[A([np.cos(a)*c, np.sin(a)*c, z]) for a in (np.pi/8+np.arange(8)*np.pi/4) for c, z in ((1, .0), (.75, .66))]; i = {int(np.argmax(V@d+1e-6*(V@A([.3, .2, .1])))) for d in D}; return V[sorted(i)]
+def hull_points(V):                                                    # support points in 26 directions, and the faces it stands on and carries things with, so that it stands flat and still rolls where it is round
+    D = [A(d, float)-1 for d in np.ndindex(3, 3, 3) if d != (1, 1, 1)]; t = V@A([.3, .2, .1])*1e-6; P = [V[int(np.argmax(V@d+t))] for d in D if d[0] or d[1]]; lo, hi = V[:, 2].min(), V[:, 2].max(); h = hi-lo
+    for z, n, w in ((lo, 14, min(.4, .1*h)), (hi, 8, min(.15, .1*h))):
+        F = V[abs(V[:, 2]-z) <= w]; a = np.arange(n)*2*np.pi/n+.1
+        for b in a: q = F[int(np.argmax(F[:, 0]*np.cos(b)+F[:, 1]*np.sin(b)))]; P.append([q[0], q[1], z])
+    return np.unique(np.round(A(P), 3), axis=0)
 def planar(P, g):                                                       # box projection in metres, v = up on walls
     ax = np.argmax(np.abs(g)-A([0, 0, .15])*0, axis=1); U = np.empty(P.shape[:-1]+(2,))
     for k, (u, v) in enumerate(((1, 2), (0, 2), (0, 1))):

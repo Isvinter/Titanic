@@ -130,7 +130,9 @@ void ATitanicShip::BuildProps()
 			UInstancedStaticMeshComponent* I = NewObject<UInstancedStaticMeshComponent>(this); I->SetupAttachment(Part[P]); I->SetMobility(EComponentMobility::Movable); I->SetStaticMesh(M);
 			if (!bColl) I->SetCollisionEnabled(ECollisionEnabled::NoCollision); else if (Mass > 0 && Mass < 3) I->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore);   // nobody stumbles over a pair of boots
 			if (Key.EndsWith(TEXT("_water"))) I->SetCastShadow(false);
-			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); I->RegisterComponent(); I->AddInstances(T[P], false, false); if (Key == TEXT("aerial")) Aerial = I;
+			I->SetCullDistances(0, bColl && Mass <= 0 ? 0 : 9000); static const TSet<FString> Lit = { "lamp_bowl", "lamp_bulkhead", "lamp_crystal", "sconce", "sconce1", "table_lamp" }; const bool bLit = Lit.Contains(Key); if (bLit) I->NumCustomDataFloats = 1;
+			I->RegisterComponent(); I->AddInstances(T[P], false, false); if (Key == TEXT("aerial")) Aerial = I; if (Key.StartsWith(TEXT("cover_"))) for (int32 k = 0; k < T[P].Num(); ++k) Covers.Add({ I, k, T[P][k], M->GetBoundingBox().Min.Z > 90 });
+			if (bLit) for (int32 k = 0; k < T[P].Num(); ++k) Fixtures.Add({ I, k, Sim->FindRoom(T[P][k].TransformPosition(FVector(20, 0, -20))) });
 			if (Key == TEXT("shaft") || Key == TEXT("dynamo")) for (const FTransform& E : T[P])
 			{
 				const bool bShaft = Key == TEXT("shaft"); const FVector B = E.GetLocation() + E.GetRotation().RotateVector(FVector(0, 0, bShaft ? 130 : 125)); UStaticMeshComponent* C = AddMesh(Mesh(bShaft ? TEXT("shaft_rot") : TEXT("dyn_rot")), P, FTransform(E.GetRotation(), B), false); C->SetCullDistance(9000);
@@ -138,7 +140,7 @@ void ATitanicShip::BuildProps()
 			}
 			if (Key == TEXT("engine")) for (const FTransform& E : T[P]) AddEngine(E, P);
 			if (Key.StartsWith(TEXT("furnace_fire"))) { I->SetCastShadow(false); for (int32 k = 0; k < T[P].Num(); ++k) Fires.Add({ I, k, Sim->FindRoom(T[P][k].GetLocation() + FVector(0, 0, 100)), P, T[P][k] }); }
-			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) Loose.Add({ I, k, M, T[P][k], Mass, P, Vol });
+			if (Mass > 0) for (int32 k = 0; k < T[P].Num(); ++k) { Loose.Add({ I, k, M, T[P][k], Mass, P, Vol }); Loose.Last().bLamp = bLit; }
 		}
 	}
 }
@@ -238,6 +240,7 @@ void ATitanicShip::TickLoose(float Dt)
 			if (Active >= MaxBodies || FVector::DistSquared(L.Home.GetLocation(), View) > FMath::Square(L.Mass < 3 ? .65 * Near : Near)) continue;
 			UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(L.Mesh); C->SetWorldTransform(L.Home); C->SetCollisionProfileName(TEXT("PhysicsActor")); if (L.Mass < 3) C->SetCollisionResponseToChannel(ECC_Pawn, ECR_Ignore); C->RegisterComponent();
 			C->SetMassOverrideInKg(NAME_None, L.Mass, true); if (!Slip) { Slip = NewObject<UPhysicalMaterial>(this); Slip->Friction = .35f; Slip->StaticFriction = .4f; Slip->Restitution = .1f; Slip->bOverrideFrictionCombineMode = true; Slip->FrictionCombineMode = EFrictionCombineMode::Min; } C->SetPhysMaterialOverride(Slip); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetLinearDamping(.05f); C->SetAngularDamping(.15f); C->BodyInstance.SetUseCCD(false); C->PutAllRigidBodiesToSleep();
+			if (L.bLamp && Dark(Sim->FindRoom(L.Home.GetLocation() + FVector(0, 0, 10)))) Unlit(C, true);
 			L.Body = C; ++Active; FTransform Z = L.Home; Z.SetScale3D(FVector(.0001)); L.Ism->UpdateInstanceTransform(L.Index, Z, true, true, true);
 		}
 		else if (FVector::DistSquared(L.Body->GetComponentLocation(), View) > Far * Far)
@@ -278,6 +281,15 @@ bool ATitanicShip::Drowned(const FVector& P, int32 Room, int32 PartIdx) const
 {
 	return Sim->Rooms.IsValidIndex(Room) && Sim->Rooms[Room].Node >= 0 && Sim->Rooms[Room].Level > Sim->Height(P) + .4 && PartIdx == (Sim->IsBroken() ? Sim->RefPart : PartIdx);
 }
+void ATitanicShip::Cover(const FVector& L, bool bUpper, bool bThere)
+{
+	for (const FCover& C : Covers) if (C.bUpper == bUpper && FVector::DistSquared(C.Home.GetLocation(), L) < 400) { FTransform Z = C.Home; if (!bThere) Z.SetScale3D(FVector(.0001)); C.Ism->UpdateInstanceTransform(C.Index, Z, false, true, true); return; }
+}
+bool ATitanicShip::Dark(int32 Room) const { const FNight* N = Night.Find(Room); return N && (N->Hand >= 0 ? !N->Hand : Sim->Time < N->Until); }
+void ATitanicShip::Unlit(UStaticMeshComponent* C, bool bOut)      // a lamp standing free has no instance data, it gets other glass
+{
+	if (!bOut) { C->EmptyOverrideMaterials(); return; } UMaterialInterface* Off = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mat/MI_lamp_off.MI_lamp_off")); for (const TCHAR* N : { TEXT("lamp"), TEXT("lamp_dim") }) { const int32 I = C->GetMaterialIndex(N); if (I != INDEX_NONE && Off) C->SetMaterial(I, Off); }
+}
 void ATitanicShip::TickLamps(float Dt)
 {
 	const float P = Sim->Power; if (MPC) UKismetMaterialLibrary::SetScalarParameterValue(this, MPC, TEXT("Power"), P);
@@ -297,7 +309,7 @@ void ATitanicShip::TickLamps(float Dt)
 			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.bFire ? L.Lumen : L.Lumen * P); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
 		}
 		for (int32 s : Free) if (LightPool[s]->IsVisible()) LightPool[s]->SetVisibility(false);
-		LastPower = -1;
+		LastPower = -1; for (auto& K : Night) if (const bool bOut = Dark(K.Key); bOut != K.Value.bOut) { K.Value.bOut = bOut; for (const FFixture& F : Fixtures) if (F.Room == K.Key) F.Ism->SetCustomDataValue(F.Index, 0, bOut ? 1 : 0, true); for (const FLoose& L : Loose) if (L.bLamp && L.Body && Sim->FindRoom(L.Body->GetComponentLocation()) == K.Key) Unlit(L.Body, bOut); }
 		for (FFire& F : Fires) if (const bool bOut = Drowned(F.Home.GetLocation() + FVector(0, 0, 150), F.Room, F.PartIdx); bOut != F.bOut)      // water over the grates puts the fires out
 		{
 			F.bOut = bOut; FTransform Z = F.Home; if (bOut) Z.SetScale3D(FVector(.0001)); F.Ism->UpdateInstanceTransform(F.Index, Z, false, true, true);
@@ -312,7 +324,7 @@ void ATitanicShip::TickLamps(float Dt)
 		for (int32 s = 0; s < NumLights; ++s) if (SlotLamp[s] >= 0 && !Lamps[SlotLamp[s]].bFire)
 		{
 			const FLamp& L = Lamps[SlotLamp[s]];
-			LightPool[s]->SetIntensity(Drowned(L.Pos, L.Room, L.PartIdx) ? 0 : L.Lumen * P); LightPool[s]->SetLightColor(FMath::Lerp(L.Color * FLinearColor(1, .55f, .3f), L.Color, FMath::Clamp(P, 0.f, 1.f)));
+			LightPool[s]->SetIntensity(Drowned(L.Pos, L.Room, L.PartIdx) ? 0 : L.Lumen * P * (Dark(L.Room) ? .006f : 1)); LightPool[s]->SetLightColor(Dark(L.Room) ? FLinearColor(.55f, .68f, 1) : FMath::Lerp(L.Color * FLinearColor(1, .55f, .3f), L.Color, FMath::Clamp(P, 0.f, 1.f)));   // in the dark the eye finds just enough to go by
 		}
 		LastPower = P;
 	}

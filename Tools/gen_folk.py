@@ -227,6 +227,31 @@ def scenes():
     for r in rooms('deck', 'B'):
         if r['x1'] < -60: stand(r, POOR+DECK, int((r['x1']-r['x0'])*(r['y1']-r['y0'])/(11 if r['x1'] < -100 else 9)), 96, 157, group=4, spread=12, face='out')
     for r in rooms('deck', 'C')+rooms('promenade2'): stand(r, ['coat_a', 'fur_a', 'coat_d', 'poor_b'], 2, 30, 110, face='out', spread=10)
+ASLEEP = dict(bed_brass2='abw', bed_brass3='cv', bed_single2='de', berth4='fgtu', berth3='h', berth_box2='ix', bunk3='jknorsy', bunk2='lp', bunk4='mq'); NIGHT = []
+def sleepers():                                                         # cabins whose people were in bed: who lies in which, and when they are woken
+    import folk_cast
+    B = {}; sex = lambda n: folk_cast.CAST[n]['sex']; hi = lambda n: folk_cast.CAST[n]['bed'][1][0] > 1
+    for kind, k in ASLEEP.items():
+        for t in L['props'].get(kind, dict(at=[]))['at']:
+            r = next((r for r in L['rooms'] if r['x0'] < t[0] < r['x1'] and r['y0'] < t[1] < r['y1'] and abs(t[2]-r['z']) < 1.2), None)
+            if r and ['slp_'+c for c in k if 'slp_'+c in FI]: B.setdefault(r['id'], []).append((kind, t))
+    on = [(t, *box(n)[:2]) for n, p in L['props'].items() if p['mass'] > 0 and p['mass'] < 9 and box(n) is not None for t in p['at']]; ox = A([[t[0], t[1], t[2]] for t, _, _ in on])
+    def littered(t, up):                                                # something lies where the sleeper would
+        a = np.radians(t[3]); d = ox-t[:3]; x, y = d[:, 0]*np.cos(a)+d[:, 1]*np.sin(a), -d[:, 0]*np.sin(a)+d[:, 1]*np.cos(a); z = d[:, 2]; return bool(((abs(x) < 1.0) & (abs(y) < .48) & (z > (1.2 if up else .35)) & (z < (2.1 if up else 1.15))).any())
+    for i, beds in sorted(B.items()):
+        r = RO[i]; ty, fwd = r['type'], (r['x0']+r['x1'])/2 > 20
+        p, a, b = dict(cab1=(.50, 22, 52), suite=(.4, 24, 45), cab2=(.82, 24, 50), crew=(.65, 16, 27), crew_dorm=(.65, 16, 27), officer=(.5, 12, 20)).get(ty, (.85, 2, 9) if ty == 'berths3' else (.85, 5, 20) if fwd else (.85, 14, 52))
+        if q.random() > p or ty in ('hospital', 'captain'): continue
+        t1 = float(q.uniform(a, b)); man = ty in ('crew', 'crew_dorm', 'officer') or q.random() < .55; k = 0; own = man
+        for kind, t in beds:
+            F = ['slp_'+c for c in ASLEEP[kind] if 'slp_'+c in FI]; own = (not own) if ty in ('cab1', 'suite') else man
+            for up in sorted({hi(n) for n in F}):
+                G = [n for n in F if hi(n) == up]; S = [n for n in G if (sex(n) == 'male') == own] or ([] if ty in ('crew', 'crew_dorm', 'officer') else G)
+                if not S or littered(t, up) or q.random() < (.10 if ty != 'crew' else .25): continue
+                put(choose(S, t[0], t[1], -30, t1, t[2]), *t[:4], -30, t1, vary=False); k += 1
+        if not k: continue
+        NIGHT.append([round((r['x0']+r['x1'])/2, 2), round((r['y0']+r['y1'])/2, 2), round(r['z']+.9, 2), round(t1, 2)])
+        if q.random() < .4: stand(r, ['steward_b', 'seaman_b', 'stoker_b'] if ty in ('crew', 'crew_dorm') else ['officer_b'] if ty == 'officer' else COAT+FUR if ty in ('cab1', 'suite', 'cab2') else POOR, 1, t1+.5, t1+float(q.uniform(5, 14)), d=.22, doors=.8)     # dressing, then off to the deck
 HEM = dict(ulster=.34, evening=.80, suit=.80, steward=.86, cook=.78, jersey=.83, stoker=.90, gown=.045, dress=.045, poor=.075, maid=.09)
 def legs(n):                                                            # hip joint and hem above the floor: the walking legs need them
     import folk, folk_cast
@@ -235,5 +260,5 @@ def legs(n):                                                            # hip jo
     p = folk.Poser(folk.body(c['sex'], c['age'], c.get('weight', 0), c.get('height', 0), c.get('seed', 0), c.get('face', ()))); z = p.V[:13380, 2]; k = np.ptp(z)/1.75; w = c['wear']; h = HEM.get(w, (.36 if c.get('great') else .79*k) if w == 'officer' else (.30 if c['sex'] == 'female' else .42)*k); h = h*k if w in ('evening', 'suit', 'steward', 'cook', 'jersey', 'stoker') else h; return dict(hip=round(float(p.H['upperleg01.R'][2]-z.min()+.02), 3), hem=round(float(h), 3))
 if __name__ == '__main__':
     if not FI: print('keine Figuren: Tools/folk.sh braucht Blender'); sys.exit(0)
-    scenes(); D = dict(figures={n: dict(neck=v['neck'], sit=v['sit'], head=v['head'], **legs(n)) for n, v in FI.items()}, at=sorted(OUT, key=lambda a: a[5]), walk=WALK); (R/'Data/folk.json').write_text(json.dumps(D, separators=(',', ':'))); import collections
-    c = collections.Counter(a[0] for a in OUT); print(len(OUT), 'people placed,', len(WALK), 'walk,', len(c), 'figures; missing:', sorted(set(c)-set(FI))); print('unused:', sorted(set(FI)-set(c))); T = np.arange(-20, 160, 20); print({int(t): sum(a[5] <= t < a[6] for a in OUT) for t in T})
+    scenes(); sleepers(); D = dict(night=NIGHT, figures={n: dict(neck=v['neck'], sit=v['sit'], sleep=v.get('sleep', False), head=v['head'], **legs(n)) for n, v in FI.items()}, at=sorted(OUT, key=lambda a: a[5]), walk=WALK); (R/'Data/folk.json').write_text(json.dumps(D, separators=(',', ':'))); import collections
+    c = collections.Counter(a[0] for a in OUT); print(len(OUT), 'people placed,', len(WALK), 'walk,', len(c), 'figures; missing:', sorted(set(c)-set(FI))); print(len(NIGHT), 'dark cabins,', sum(c[n] for n in c if n.startswith('slp')), 'asleep'); print('unused:', sorted(set(FI)-set(c))); T = np.arange(-20, 160, 20); print({int(t): sum(a[5] <= t < a[6] for a in OUT) for t in T})

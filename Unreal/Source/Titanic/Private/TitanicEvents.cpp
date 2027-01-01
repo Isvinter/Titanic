@@ -75,7 +75,7 @@ void ATitanicEvents::Rocket(float Dt)
 bool ATitanicEvents::RaftAt(const FVector& P) const { for (const UStaticMeshComponent* R : Rafts) if (FVector::Dist(R->GetComponentLocation(), P) < 420) return true; return false; }
 void ATitanicEvents::Tick(float Dt)
 {
-	Super::Tick(Dt); ATitanicCharacter* P = Cast<ATitanicCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); if (!Sim || !Sim->bReady || !P) return;
+	Super::Tick(Dt); ATitanicCharacter* P = Cast<ATitanicCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)); if (!Sim || !Sim->bReady || !P) return; if (!P->OnLight) P->OnLight = [this] { Play(TEXT("switch"), .45f); };
 	if (Now < -1e8) Now = Sim->Time; Last = Now; Now = Sim->Time; if (Now - Last > 30) Last = Now; if (Sim->bPaused) return;
 	const FVector E = P->GetActorLocation(); const FShipRoom* R = Sim->Rooms.IsValidIndex(P->Room) ? &Sim->Rooms[P->Room] : nullptr; const bool bIn = R && !R->bOut; const FString Ty = R ? R->Type.ToString() : FString(); bUnder = P->IsUnder();
 	const double T = Now, Way = T < 0 ? 1 : Sim->bHit ? FMath::Exp(-T / 210) : 1, Hi = FMath::Clamp((E.Z - 1900) / 900, 0., 1.), Engine = FMath::Clamp(FMath::Abs(Sim->EngineRpm()) / 60, 0., 1.), End = Sim->Sim.breakTime > 0 ? Sim->Sim.breakTime : 1e9;

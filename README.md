@@ -15,7 +15,7 @@ Tools/play.sh -free                 # nur umsehen, ohne Aufgabe; Beginn eine Min
 Tools/play.sh -t=100 -at=E:scotland_road   # Minute 100 nach dem Aufprall, bestimmter Raum
 Tools/play.sh -free -lead=28        # Ruder 28 statt 25 s vor dem Berg; -turn=0 hält Kurs
 ```
-WASD gehen, Umschalt laufen, E benutzen (die Anzeige sagt, was E gerade bewirkt), F Lampe, Leertaste springen und auftauchen, Strg ducken, T Zeit raffen.
+WASD gehen, Umschalt laufen, E benutzen (die Anzeige sagt, was E gerade bewirkt), F Lampe, L Licht im Raum, Leertaste springen und auftauchen, Strg ducken, T Zeit raffen.
 
 ## Rollen
 `Data/runs.json` beschreibt zehn Rollen mit Startraum, Startzeit und Zielen (Heizer, Auswanderer, Steward, Postbeamter, Reisende der ersten Klasse, Funker, Ingenieur, blinder Passagier, Bäcker, Wachoffizier). Neue Rollen brauchen nur einen Eintrag dort. Vier sind von Anfang an offen, die übrigen nach ein bis drei geretteten Nächten.

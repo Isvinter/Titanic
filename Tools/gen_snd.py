@@ -79,6 +79,7 @@ def make(name):
     elif name == 'door': s = 1.1; t = T(s); x = np.zeros(len(t)); a = modes(.3, [240, 520, 1150, 2300], [.05, .03, .02, .01], [1, .7, .5, .3], q); b = modes(.5, [85, 150, 330, 610], [.09, .06, .04, .02], [1, .8, .4, .2], q); x[:len(a)] += .5*a; i = int(.42*SR); x[i:i+len(b)] += b; x += .05*bp(noise(s, q), 300, 900)*np.sin(np.pi*np.minimum(1, t/.45)); x = room(x, .6, q)
     elif name == 'wtdoor': s = 6; t = T(s); x = .4*bp(noise(s, q), 120, 900)*(t < 4.6)*slow(s, 20, q, .5, 1); m = modes(1.3, [52, 96, 171, 330, 640], [.5, .35, .25, .15, .1], [1, .9, .6, .4, .2], q)*2.5; i = int(4.6*SR); x[i:i+len(m)] += m[:len(x)-i]; x = room(x, 2.5, q, 1500, .5)
     elif name == 'splash': s = 1.8; t = T(s); x = bp(noise(s, q), 200, 5000)*env(t, .012, .22)+.9*bubbles(s, 130, q)*env(t, .08, .5)+env(t, .004, .07)*np.sin(pi2*70*t)
+    elif name == 'switch': s = .16; x = np.zeros(int(s*SR)); [np.add.at(x, np.arange(len(y))+int(o*SR), a*y) for o, a in ((.004, 1.), (.021, .45)) for y in [(modes(.1, (1850, 3120, 5200), (.006, .004, .002), (1, .7, .4), q)+.5*hp(noise(.1, q), 2500)*env(T(.1), .0004, .002))]]; g = .4      # porcelain tumbler switch
     elif name == 'plunge':                                              # tens of tons go flat into the sea: the slap, the boom, the columns of water raining back
         s = 9; t = T(s); x = 2.2*lp(noise(s, q), 90)*3*env(t, .03, .9)+1.3*bp(noise(s, q), 120, 3200)*env(t, .02, .55)+.9*bp(noise(s, q), 500, 6000)*np.exp(-((t-1.9)/1.1)**2)*slow(s, 30, q, .4, 1)+.5*bp(noise(s, q), 300, 2200)*np.exp(-((t-3.8)/2.2)**2)*slow(s, 12, q, .3, 1)+.4*bubbles(s, 90, q)*np.clip((t-.6)/2, 0, 1)*np.exp(-t/4); x = room(np.tanh(x), 3, q, 2200, .4); g = .9
     elif name == 'crash':                                              # crockery and glass going over
@@ -102,7 +103,7 @@ def hash_(s):
     h = 1469598103
     for c in s: h = (h ^ ord(c))*16777619 % 2**32
     return h
-NAMES = ['engine_lp', 'dynamo_lp', 'vent_lp', 'wind_lp', 'sea_lp', 'rush_lp', 'gurgle_lp', 'under_lp', 'steam_lp', 'fire_lp', 'crowd_lp', 'talk_lp', 'breath_lp', 'grind', 'break', 'fall', 'rocket', 'bell', 'bell_small', 'telegraph', 'spark', 'door', 'wtdoor', 'splash', 'plunge', 'crash', 'thud', 'pickup',
+NAMES = ['engine_lp', 'dynamo_lp', 'vent_lp', 'wind_lp', 'sea_lp', 'rush_lp', 'gurgle_lp', 'under_lp', 'steam_lp', 'fire_lp', 'crowd_lp', 'talk_lp', 'breath_lp', 'grind', 'break', 'fall', 'rocket', 'bell', 'bell_small', 'telegraph', 'spark', 'door', 'wtdoor', 'splash', 'plunge', 'crash', 'thud', 'pickup', 'switch',
     *[f'creak{i}' for i in range(5)], *[f'groan{i}' for i in range(4)], *[f'step_{k}_{i}' for k in ('wood', 'carpet', 'steel', 'tile', 'water') for i in range(4)]]
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

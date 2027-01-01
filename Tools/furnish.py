@@ -2,7 +2,7 @@
 import collections, functools, json, pathlib
 import numpy as np
 from scipy.ndimage import label
-import gen_ship as G, catalog, props, signs
+import gen_ship as G, catalog, covers as slept, props, signs
 from gen_mesh import half, bw, ports, WHWIN
 ROOT = G.ROOT; LIB = catalog.LIB; FT = .3048; ft = lambda f: (425-f)*FT; r3 = lambda v: round(float(v), 3)
 D = json.loads((ROOT/'Data/rooms.json').read_text()); Z = D['decks']; AT = collections.defaultdict(list)
@@ -57,7 +57,7 @@ class Room:
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
         if not s.log: return False
-        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = top(m, round(dx, 3), round(dy, 3)); n = variant(n, x, y, s.own)
+        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = max(top(k, round(dx, 3), round(dy, 3)) for k in (m, *slept.of(m, t[0], t[1]))); n = variant(n, x, y, s.own)
         put(n, x, y, t[2]+h+dz, (t[3] if len(t) > 3 else 0)+yaw+jitter*s.q.uniform(-1, 1)); s.kids.setdefault(id(t), []).append((n, AT[n][-1])); return True
     def drop(s, e):
         n, t, b, _ = e; AT[n].remove(t); s.log.remove(e); s.occ.remove(b); [AT[m].remove(k) for m, k in s.kids.pop(id(t), [])]
@@ -584,6 +584,8 @@ def build(R, S, L, ends={}):
             if r['x0'] <= x <= r['x1'] and r['y0'] <= y <= r['y1'] and r['z']+.5 < z < r['z']+max(r['h'], 2)+1 and (best is None or r['z'] > best['z']): best = r
         if best is None: continue
         big = best['type'] in ('dining1', 'lounge', 'grand_stair', 'aft_grand_stair', 'reception', 'restaurant', 'smoking_room', 'reading_room'); kind = 'lamp_crystal' if big else 'lamp_bowl' if best['sty'] in 'pn' else 'lamp_bulkhead'; ceil = best['z']-float(G_sheer((best['x0']+best['x1'])/2))+float(G_sheer(x))+best['h']; l[2] = r3((ceil if best['h'] < 6 else z)-.24); put(kind, x, y, ceil if best['h'] < 6 else z+.05)
+    for b in slept.COVERS:                                             # the blankets of the beds that were slept in
+        for t in AT.get(b, []): [AT[c].append(list(t)) for c in slept.of(b, t[0], t[1])]
     P = {n: dict(mass=LIB[n][1], vol=LIB[n][2], coll=bool(LIB[n][4]), at=a) for n, a in sorted(AT.items())}
     for i in range(1, 7):                                              # glow of the open ash pits
         r = next(r for r in R if r['type'] == f'boiler_room_{i}')
