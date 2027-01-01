@@ -34,6 +34,7 @@ void ATitanicSea::BeginPlay()
 	Sea->SetStaticMesh(Load(TEXT("env_sea"))); Sky->SetStaticMesh(Load(TEXT("env_sky"))); Berg->SetStaticMesh(Load(TEXT("env_iceberg"))); Firmament->SetStaticMesh(Load(TEXT("env_stars"))); Firmament->SetVisibleInRayTracing(false);
 	if (Sea->GetStaticMesh()) SeaMat = Sea->CreateAndSetMaterialInstanceDynamic(0);
 	Sky->SetVisibleInRayTracing(false); Berg->SetCastShadow(true);
+	if (float Sun = 0; FParse::Value(FCommandLine::Get(), TEXT("sun="), Sun)) { Stars->SetRelativeRotation(FRotator(-32, Sun, 0)); Stars->SetIntensity(6); Stars->SetLightColor(FLinearColor(1, .95f, .88f)); SkyLight->SetIntensity(400); }      // inspection light for pictures of the outside, heading in degrees
 	Tick(0);
 }
 double ATitanicSea::Course(double T) { return 266 - 22.5 * FMath::SmoothStep(-27., 12., T) + 116.5 * FMath::SmoothStep(40., 430., T); }

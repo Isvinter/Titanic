@@ -323,7 +323,7 @@ def structure():
                             zz = float(fl(at)); c = at+n*T; y0b, y1b, y0t, y1t = u0, u1, u0, u1
                             if r['hullP'] and u0 <= lo+.03: y0b, y0t = -float(half(at, zz+za))+.01, -float(half(at, zz+zc))+.01
                             if r['hullS'] and u1 >= hi-.03: y1b, y1t = float(half(at, zz+za))-.01, float(half(at, zz+zc))-.01
-                            fine = (r['hullP'] or r['hullS']) and (zc-za > 3 or at < -110 and zc-za > .3); steps = np.linspace(za, zc, 1+max(1, int((zc-za)/(1.5 if at > -110 else .22)))) if fine else [za, zc]; hw = lambda z: float(half(at, z))-(.01 if at > -110 else .05)
+                            fine = (r['hullP'] or r['hullS']) and (zc-za > 3 or (at < -80 or at > 80) and zc-za > .3); steps = np.linspace(za, zc, 1+max(1, int((zc-za)/(1.5 if -80 < at < 80 else .22)))) if fine else [za, zc]; hw = lambda z: float(half(at, z))-(.025 if at > -110 else .05)
                             for k0, k1 in zip(steps, steps[1:]):
                                 f = lambda v, a_, b_: a_+(b_-a_)*(v-za)/(zc-za)
                                 if fine: w0, w1 = max(0, hw(zz+k0)), max(0, hw(zz+k1)); Y = (-w0 if r['hullP'] and u0 <= lo+.03 else u0, w0 if r['hullS'] and u1 >= hi-.03 else u1, w1 if r['hullS'] and u1 >= hi-.03 else u1, -w1 if r['hullP'] and u0 <= lo+.03 else u0)
@@ -442,11 +442,23 @@ def doors():
         cls = 'wtd' if e['kind'] == 'wtd' else 'oak' if mat == 'oak' else 'steel' if all(s['k'] in 'so' for s in st1) else 'white'
         res.append(dict(id=e['id'], a=e['a'], b=e['b'], x=x, y=y, z=round(z, 3), axis=e['axis'], w=w, h=h, cls=cls, **(dict(face=e['face'], slide=e['slide']) if cls == 'wtd' else {}), deck=e['deck'], bulkhead=e['bulkhead']))
     return res
+import stern
+def stem(z): return np.minimum(850*FT/2-.35+(z-32.25*FT)*.085-4*np.clip(1-z/2.2, 0, 1)**2, hx[-1])      # raked stem with its forefoot, as in fit_hull.ends; stern.tip gives the counter
 # ---- shell --------------------------------------------------------------------------------------------------------------
 def shell():
-    m = Mesh(); bl = lambda v: np.clip((v-2)/(ZD['G']-2), 0, 1); f0 = lambda u, v: (u, half(u, v+sheer(u)*bl(v)), v+sheer(u)*bl(v)); a_ = lambda ft: (425-ft)*FT
+    m = Mesh(); bl = lambda v: np.clip((v-2)/(ZD['G']-2), 0, 1); a_ = lambda ft: (425-ft)*FT
     ends = (hx[0], hx[-1]); BU = np.unique(np.round(np.concatenate([np.arange(np.ceil(hx[0]), hx[-1], 1.), hx]), 5))      # fixed stations with straight plates between them: strakes with different divisions meet without cracks
-    def f(u, v): u, v = np.broadcast_arrays(A(u, float), A(v, float)); i = np.clip(np.searchsorted(BU, u, 'right')-1, 0, len(BU)-2); t = (u-BU[i])/(BU[i+1]-BU[i]); a, b = f0(BU[i], v), f0(BU[i+1], v); return u, a[1]*(1-t)+b[1]*t, a[2]*(1-t)+b[2]*t
+    VG = np.arange(0, float(ZD['BOAT'])+3, .05)
+    def station(u):                                                     # form at one station: towards the ends the stations close up so that the last one lies on the profile at every height
+        h = lambda s: max(0, s)**1.5; s0, s1 = h((-115-u)/(-115-hx[0])), h((u-112)/(hx[-1]-112)); xt = (425-stern.tip(VG))*FT if s0 else stem(VG+3.96*bl(VG)) if s1 else VG*0; x = u+(xt-hx[0])*s0 if s0 else u+(xt-hx[-1])*s1 if s1 else VG*0+u; z = VG+sheer(x)*bl(VG); y = half(x, z)
+        if s0 or s1:
+            for i, v in enumerate(VG):
+                if s0 and v > 8.4: zz = A([6, 7.2, 8.4, v])+sheer(x[i]); y[i] = stern.column(x[i], zz, half(x[i], zz))[3]; continue
+                k = (hx > xt[i]+.05) if s0 else (hx < xt[i]-.05); X_, Y_ = hx[k], half(hx[k], z[i]); y[i] = np.interp(x[i], *((np.r_[xt[i], X_], np.r_[0, Y_]) if s0 else (np.r_[X_, xt[i]], np.r_[Y_, 0])))
+        return np.stack([x, y, z], 1)
+    TAB = np.stack([station(u) for u in BU]); q = TAB[:, int(19/.05)]; SL = np.r_[0, np.cumsum(np.hypot(np.diff(q[:, 0]), np.diff(q[:, 1])))]; SL -= np.interp(0, BU, SL)      # girth along the plates, so that rivets and butts keep their spacing round the ends
+    def f(u, v): u, v = np.broadcast_arrays(A(u, float), A(v, float)); i = np.clip(np.searchsorted(BU, u, 'right')-1, 0, len(BU)-2); j = np.clip((v/.05).astype(int), 0, len(VG)-2); t = ((u-BU[i])/(BU[i+1]-BU[i]))[..., None]; w = (v/.05-j)[..., None]; g = (TAB[i, j]*(1-w)+TAB[i, j+1]*w)*(1-t)+(TAB[i+1, j]*(1-w)+TAB[i+1, j+1]*w)*t; return g[..., 0], g[..., 1], g[..., 2]
+    def at(x, v): j = int(v/.05); return float(np.interp(x, TAB[:, j, 0], BU))      # station parameter of a point on the side
     segs = [(ends[0], ends[1], [0, .15, .35, .6, .9, 1.3, 1.8, 2.5, 3.2, 4, 5, 6, 7.2, ZD['G']])]; Z = ZD
     for lo, hi in (('G', 'F'), ('F', 'E'), ('E', 'D'), ('D', 'C')):
         ps = [p for p in PORTS if p[5] == lo]; v = [Z[lo], Z[hi]]
@@ -456,18 +468,16 @@ def shell():
     for a, b, tz in ((a_(127), ends[1], Z['B']), (a_(735), a_(178), Z['B']), (ends[0], a_(774), Z['B'])): segs.append((a, b, [C, tz, *cv], 'C'))
     for a, b in ((a_(178), a_(127)), (a_(774), a_(735))): segs.append((a, b, [C, C+1.15]))
     segs.append((a_(645), a_(188), [Z['B'], Z['A'], Z['B']+1.45-.55*1.3-.05, Z['B']+1.45+.6*1.3+.05], 'B'))
-    aftx = a_(735); segs = [t for s_ in segs for t in (((s_[0], aftx, s_[2]+([v for v in np.arange(ZD['F'], ZD['C'], .4) if min(s_[2]) < v < max(s_[2]) and min(abs(v-q) for q in s_[2]) > .12 and not (len(s_[2]) > 3 and sorted(s_[2])[1] < v < sorted(s_[2])[2])] if max(s_[2]) <= ZD['C'] else []), *s_[3:]), (aftx, *s_[1:])) if s_[0] < aftx < s_[1] else (s_,))]
+    segs = [(s_[0], s_[1], [*s_[2], *[v for v in np.arange(5.4, ZD['C'], .4) if min(s_[2]) < v < max(s_[2]) and min(abs(v-q) for q in s_[2]) > .12 and not (len(s_[2]) > 3 and len(s_) > 3 and sorted(s_[2])[1] < v < sorted(s_[2])[2])]], *s_[3:]) for s_ in segs]      # lines close enough for the flare
     for sg in segs:
         x0, x1, vs = sg[:3]; vs = sorted(set(vs))
         for i, (v0, v1) in enumerate(zip(vs, vs[1:])):
             for sgn in (-1, 1):
-                ps = [p for p in PORTS if len(sg) > 3 and p[5] == sg[3] and p[6] == sgn and x0 < p[0] < x1 and v0 < Z[sg[3]]+p[1] < v1]; hw = lambda p: p[2]*1.3
+                ps = [(at(p[0], Z[sg[3]]+p[1]), *p[1:]) for p in PORTS if len(sg) > 3 and p[5] == sg[3] and p[6] == sgn and x0 < p[0] < x1 and v0 < Z[sg[3]]+p[1] < v1]; hw = lambda p: p[2]*1.3
                 us = [u for u in np.unique(np.concatenate([[x0, x1], BU[(BU > x0) & (BU < x1)]])) if all(abs(u-p[0]) > hw(p)*1.02 for p in ps)]+[p[0]+k*hw(p) for p in ps for k in (-1, 1)]
                 mat = 'hull_side' if v1 <= C-.42+1e-6 else 'gold' if v1 <= C-.24+1e-6 else 'hull_side' if v1 <= C+1e-6 else 'hull_white'; g = Mesh()
-                holes_grid(us, [v0, v1], [(p[0], Z[sg[3]]+p[1], p[2], p[3], p[4]) for p in ps], lambda u, v: (f(u, v)[0], sgn*f(u, v)[1], f(u, v)[2]), g, mat, flip=sgn > 0, uv=lambda u, v: np.stack([u*sgn, -v], -1))
-                P, N, U, M = g.arrays(); k = np.abs(P[..., 1]).max(1) > 2e-3; m.tris(P[k], mat, N[k], U[k])
-    zz = np.arange(8., float(ZD['B']+sheer(-138.))-.02, .3); X_ = np.linspace(-141, -124, 681); tip = [X_[np.argmax(half(X_, z) > .02)] for z in zz]                     # plating lap on the centre line of the counter
-    for i in range(len(zz)-1): zc = float(ZD['C']+sheer(tip[i])); m.tube([(tip[i]-.02, 0, zz[i]), (tip[i+1]-.02, 0, zz[i+1])], .06, 'hull_white' if zz[i] > zc else 'hull_side', 8)
+                holes_grid(us, [v0, v1], [(p[0], Z[sg[3]]+p[1], p[2], p[3], p[4]) for p in ps], lambda u, v: (f(u, v)[0], sgn*f(u, v)[1], f(u, v)[2]), g, mat, flip=sgn > 0, uv=lambda u, v: np.stack([np.interp(u, BU, SL)*sgn, -v], -1))
+                P, N, U, M = g.arrays(); k = np.abs(P[..., 1]).max(1) > 2e-3; q = (np.abs(P[..., 1]) < 1e-4) & (P[..., 0] < -100) & (P[..., 2] > 12); N[q, 1] = 0; N[q] = norm(N[q]); m.tris(P[k], mat, N[k], U[k])
     x = np.arange(hx[0], hx[-1], 1.5); w = half(x, 0); L, H = np.stack([x, -w, w*0], 1), np.stack([x, w, w*0], 1); k = w[:-1]+w[1:] > .02; m.quads(np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1)[k][:, ::-1], 'hull_side')
     for xe, e, lo, hi in ((a_(188), 1, 'B', 'A'), (a_(645), -1, 'B', 'A'), (a_(178), 1, 'C', 'B'), (a_(127), -1, 'C', 'B'), (a_(735), -1, 'C', 'B'), (a_(774), 1, 'C', 'B')):      # bars that close the corners between the sides and the ends of the houses
         z = np.linspace(float(zf(lo, xe))-.02, float(zf(hi, xe))+.02, 9); y = half(xe, z)
@@ -480,7 +490,35 @@ def shell():
             for p0, p1 in ((q(.1, 0), q(.1, 1.15)), (q(.1, 1.15), q(-.02, 1.17))): Q = np.stack([p0[:-1], p0[1:], p1[1:], p1[:-1]], 1); m.quads(Q if sgn > 0 else Q[:, ::-1], 'hull_white')
             m.tube(q(.04, 1.19), .05, 'teak', 8)
             for i in range(0, len(x), 2): stay(m, (x[i], sgn*(y[i]-.1), z[i]), -sgn)
-    return m
+    return aperture(m)
+def plating(P, NX=2801, NZ=561):                                       # half breadth of the finished shell as seen from the side, from its triangles -> function of points
+    X, Z, Y = np.linspace(-140, 140, NX), np.linspace(0, 28, NZ), np.zeros((NX, NZ)); P = P.reshape(-1, 3, 3)
+    for t in P[(P[..., 1].mean(1) > 0) & (np.ptp(P[..., 2], 1) > .01)]:
+        a, b = t.min(0), t.max(0); i0, i1 = np.searchsorted(X, [a[0], b[0]+1e-6]); j0, j1 = np.searchsorted(Z, [a[2], b[2]+1e-6]); e, f = t[1]-t[0], t[2]-t[0]; d = e[0]*f[2]-f[0]*e[2]
+        if abs(d) < 1e-7 or i1 <= i0 or j1 <= j0: continue
+        x, z = np.meshgrid(X[i0:i1]-t[0, 0], Z[j0:j1]-t[0, 2], indexing='ij'); u = (x*f[2]-f[0]*z)/d; v = (e[0]*z-x*e[2])/d; Y[i0:i1, j0:j1] = np.where((u >= -1e-3) & (v >= -1e-3) & (u+v <= 1.001), np.maximum(Y[i0:i1, j0:j1], t[0, 1]+u*e[1]+v*f[1]), Y[i0:i1, j0:j1])
+    def breadth(p):
+        i, j = (np.clip(A(p)[..., 0], -139.9, 139.9)+140)/280*(NX-1), np.clip(A(p)[..., 2], 0, 27.9)/28*(NZ-1); a, b = i.astype(int), j.astype(int); s, t = i-a, j-b; q = np.stack([Y[a, b], Y[a+1, b], Y[a, b+1], Y[a+1, b+1]]); g = (q[0]*(1-s)+q[1]*s)*(1-t)+(q[2]*(1-s)+q[3]*s)*t; return np.where((q > 0).all(0), g, 0)      # 0: port, edge or beyond the ends
+    return breadth
+def pull_in(breadth):                                                   # whatever belongs inside stays behind the plating
+    n = 0
+    for k, m in CH.items():
+        if 'shell' in k or k.endswith('_glass'): continue
+        skip = [m.mats.index(x) for x in ('hull_black', 'trim_white') if x in m.mats]      # sleeves of the side scuttles end flush with the plating
+        for P, K in zip(m.P, m.M):
+            low = P[..., 2] < ZD['C']+sheer(P[..., 0])-.05; a, c = (425-stern.tip(P[..., 2]-sheer(P[..., 0])))*FT+.12, stem(P[..., 2])-.12; q = low & ((P[..., 0] < a) | (P[..., 0] > c)) & ~np.isin(K, skip)[:, None]
+            if q.any(): P[..., 0][q] = np.clip(P[..., 0], a, c)[q]; P[..., 1][q] = np.clip(P[..., 1][q], -.01, .01); n += int(q.sum())
+            b = breadth(P); q = (b > 0) & (P[..., 2] < ZD['C']+sheer(P[..., 0])-.05) & (np.abs(P[..., 1]) > b-.02) & (np.abs(P[..., 1]) < b+.4) & ~np.isin(K, skip)[:, None]
+            if q.any(): P[..., 1][q] = np.sign(P[..., 1][q])*np.maximum(b[q]-.02, 0); n += int(q.sum())
+    return n
+def aperture(m, xc=-127.1, zc=3.65, a=1.45, b=2.72, n=2.8):            # stern frame: opening for the centre screw between propeller post and rudder post, boss of the shaft before it
+    P, N, U, M = m.arrays(); wide = plating(P); box = ((P[..., 0] > -129.2) & (P[..., 0] < -124.) & (P[..., 2] > .2) & (P[..., 2] < 7.5)).any(1); T = [P[box], N[box], U[box]]; K = M[box]
+    for _ in range(4):                                                  # finer plates on the same flats, so that the edge comes out round
+        T = [np.concatenate([np.stack([t[:, 0], (t[:, 0]+t[:, 1])/2, (t[:, 0]+t[:, 2])/2], 1), np.stack([t[:, 1], (t[:, 1]+t[:, 2])/2, (t[:, 0]+t[:, 1])/2], 1), np.stack([t[:, 2], (t[:, 0]+t[:, 2])/2, (t[:, 1]+t[:, 2])/2], 1), np.stack([(t[:, 0]+t[:, 1])/2, (t[:, 1]+t[:, 2])/2, (t[:, 0]+t[:, 2])/2], 1)]) for t in T]; K = np.tile(K, 4)
+    fine = Mesh.of(m.mats, *T, K).clip(lambda p: (np.abs(p[:, 0]-xc)/a)**n+(np.abs(p[:, 2]-zc)/b)**n-1); o = Mesh.of(m.mats, P[~box], N[~box], U[~box], M[~box]); o.add(fine)
+    t = np.linspace(0, 2*np.pi, 97); c, s = np.cos(t), np.sin(t); x, z = xc+a*np.sign(c)*np.abs(c)**(2/n), zc+b*np.sign(s)*np.abs(s)**(2/n); y = wide(np.stack([xc+(x-xc)*1.02, t*0, zc+(z-zc)*1.02], 1)); y = np.maximum(y, .03); u = np.linspace(-1, 1, 7)
+    G = np.stack([np.stack([x, y*k, z], 1) for k in u]); o.grid(G, 'hull_side', closed=True)
+    r = [(-126.22, .44), (-126.16, .55), (-126.0, .62), (-125.5, .68), (-124.4, .73), (-123.2, .74), (-122., .6), (-121., .3)]; w = np.linspace(0, 2*np.pi, 41); o.grid([[(px, q*np.cos(k), 3.6+q*np.sin(k)) for k in w] for px, q in r], 'hull_side', closed=True); return o
 def stay(m, p, s, mat='hull_white'):                                    # bulwark stay: bent bar with a foot and a palm, bolted to deck and plate; s: side on which the deck lies
     x, y, z = p; P = A([(x, y+s*.02, z+1.08), (x, y+s*.06, z+.96), (x, y+s*.44, z+.10), (x, y+s*.50, z+.03)]); m.tube(P, .024, mat, 10)
     a, b = sorted((y+s*.42, y+s*.62)); m.box((x-.06, a, z), (x+.06, b, z+.018), mat); a, b = sorted((y, y+s*.02)); m.box((x-.05, a, z+.92), (x+.05, b, z+1.14), mat)
@@ -610,7 +648,7 @@ def balustrade(m, a, b, h=.98):                                        # oak rai
         m.lathe([(0, -.03), (.03, 0), (0, .03)], 'gilt', tuple(c+up*.48), 8)
 if __name__ == '__main__':
     OUTD.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUTD.glob('st_*.tmesh')]
-    SLIDES.update(sliding()); structure(); glazing(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); edges(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
+    SLIDES.update(sliding()); structure(); glazing(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); edges(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); print(pull_in(plating(CH['shell'].arrays()[0])), 'corners drawn in behind the plating'); import marks; print(marks.build(globals()), 'painted faces on the shell'); tot = 0; names = []
     rng = np.random.default_rng(1912); ph = rng.uniform(0, 6.28, (6, 2)); fr = rng.uniform(.5, 5, (6, 2))
     jag = lambda P: P[:, 0]-XB+sum(.55/(1+i*.6)*np.sin(fr[i, 0]*P[:, 1]+ph[i, 0])*np.cos(fr[i, 1]*P[:, 2]+ph[i, 1]) for i in range(6))
     for k, m in sorted(CH.items()):
