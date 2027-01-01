@@ -8,6 +8,8 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Kismet/KismetMaterialLibrary.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialParameterCollection.h"
 #include "PBDRigidsSolver.h"
@@ -45,12 +47,23 @@ void ATitanicShip::BeginPlay()
 	BuildStructure(); BuildDoors(); BuildProps(); BuildLamps(); BuildBoats();
 	UE_LOG(LogTitanic, Display, TEXT("TITANIC ship built in %.1f s: %d leaves, %d loose, %d lamps"), FPlatformTime::Seconds() - T0, Leaves.Num(), Loose.Num(), Lamps.Num());
 }
+void ATitanicShip::TickGlow()
+{
+	if (!RoomGlow) return; TArray<uint8> Now; Now.Init(0, 64 * 32); for (const FLamp& L : Lamps) if (Now.IsValidIndex(L.Room) && !Now[L.Room] && !Drowned(L.Pos, L.Room, L.PartIdx)) Now[L.Room] = Dark(L.Room) ? 0 : 255;
+	if (Now == Glow) return; Glow = Now; FTexture2DMipMap& M = RoomGlow->GetPlatformData()->Mips[0]; uint8* D = static_cast<uint8*>(M.BulkData.Lock(LOCK_READ_WRITE)); for (int32 i = 0; i < Glow.Num(); ++i) { D[4 * i] = D[4 * i + 1] = D[4 * i + 2] = Glow[i]; D[4 * i + 3] = 255; } M.BulkData.Unlock(); RoomGlow->UpdateResource();
+}
 void ATitanicShip::BuildStructure()
 {
+	UMaterialInstanceDynamic* Ports = nullptr;
 	for (const TSharedPtr<FJsonValue>& J : Sim->Level->GetArrayField(TEXT("meshes")))
 		if (UStaticMesh* M = Mesh(J->AsString()))
 		{
 			UStaticMeshComponent* C = AddMesh(M, J->AsString().StartsWith(TEXT("st_stern")) ? 1 : 0, FTransform::Identity, !J->AsString().EndsWith(TEXT("_tread")) && !J->AsString().EndsWith(TEXT("_pipe")) && !J->AsString().EndsWith(TEXT("_tear")));
+			if (const int32 Slot = C->GetMaterialIndex(TEXT("port_room")); Slot != INDEX_NONE)                     // all ports of the ship share one material that knows the rooms
+			{
+				if (!Ports) { RoomGlow = UTexture2D::CreateTransient(64, 32, PF_B8G8R8A8); RoomGlow->Filter = TF_Nearest; RoomGlow->SRGB = false; Glow.Init(255, 64 * 32); Ports = C->CreateDynamicMaterialInstance(Slot); Ports->SetTextureParameterValue(TEXT("Rooms"), RoomGlow); }
+				C->SetMaterial(Slot, Ports);
+			}
 			if (J->AsString().EndsWith(TEXT("_tear"))) { C->SetVisibility(false); Torn.Add(C); }                      // only once the ship has broken
 			if (J->AsString().EndsWith(TEXT("_ramp"))) { C->SetVisibility(false); C->SetVisibleInRayTracing(false); }   // walking surfaces over the steps
 		}
@@ -297,7 +310,7 @@ void ATitanicShip::TickLamps(float Dt)
 	LampClock -= Dt;
 	if (LampClock <= 0)
 	{
-		LampClock = .25; const FVector View = ViewPoint(); TArray<TPair<double, int32>> Q;
+		TickGlow(); LampClock = .25; const FVector View = ViewPoint(); TArray<TPair<double, int32>> Q;
 		for (int32 i = 0; i < Lamps.Num(); ++i) { const FVector D = Lamps[i].Pos - View; const bool bRow = FMath::Abs(D.Z) < 260; const double Kx = bRow && FMath::Abs(D.Y) < 260 ? .22 : 1, Ky = bRow && FMath::Abs(D.X) < 260 ? .4 : 1;   // lamps down the same passage stay lit much further away
 			const double K = D.X * D.X * Kx + D.Y * D.Y * Ky + D.Z * D.Z * (bRow ? 5 : 12); if (K < 4500. * 4500) Q.Add({ K - (LampSlot.Contains(i) ? 200. * 200 : 0), i }); }
 		Q.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; }); if (Q.Num() > NumLights) Q.SetNum(NumLights);

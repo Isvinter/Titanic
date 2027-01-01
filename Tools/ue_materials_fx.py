@@ -1,5 +1,5 @@
 # Sea, room water and sky. Executed by ue_materials.py (shares its helpers).
-EAL = unreal.EditorAssetLibrary; RP, SW_, FO, ST_, HM = [EAL.load_asset('/Game/Tex/T_'+n) for n in ('ripple_n', 'swell_n', 'foam', 'stars', 'hullmask')]
+EAL = unreal.EditorAssetLibrary; RP, SW_, FO, ST_, HM = [EAL.load_asset('/Game/Tex/T_'+n) for n in ('ripple_n', 'swell_n', 'foam', 'milkyway', 'hullmask')]
 for t in (RP, SW_, ST_): t.set_editor_property('address_x', X.TextureAddress.TA_WRAP); t.set_editor_property('address_y', X.TextureAddress.TA_WRAP)
 INSIDE = '''
 struct S { static float half_(Texture2D T, SamplerState s, float x, float z){ float2 q=float2((x+140)/280*1023, z/32*255); float2 i=floor(q), f=q-i; float v[4]; for(int k=0;k<4;k++){ float2 c=T.SampleLevel(s,(i+float2(k&1,k>>1)+.5)/float2(1024,256),0).rg; v[k]=(c.r*255*256+c.g*255)/65535*16; } return lerp(lerp(v[0],v[1],f.x),lerp(v[2],v[3],f.x),f.y); }
@@ -26,4 +26,13 @@ float g=lerp(1,saturate(.62+1.1*(q.x+q.y)),Far); float2 k=((a+c)*g+e*.7*Far)*Amp
     b.done(blend_mode=X.BlendMode.BLEND_MASKED if mask else X.BlendMode.BLEND_OPAQUE, two_sided=True, shading_model=X.MaterialShadingModel.MSM_SINGLE_LAYER_WATER, used_with_nanite=not mask, used_with_instanced_static_meshes=not mask); return m
 MS = water('M_Sea', True); MR = water('M_RoomWater', False); inst('MI_sea', MS); inst('MI_room_water', MR, dict(Amp=.22), dict(Scatter=(.0005, .0009, .0008, 0), Absorb=(.0016, .0007, .0007, 0))); inst('MI_pool_water', MR, dict(Amp=.10), dict(Scatter=(.0001, .0003, .0003, 0), Absorb=(.0012, .0002, .00015, 0)))
 m = material('M_Sky'); b = B(m); m.set_editor_property('shading_model', X.MaterialShadingModel.MSM_UNLIT); lp = b.e('LocalPosition') if hasattr(X, 'MaterialExpressionLocalPosition') else b.e('PreSkinnedPosition')
-b.out(b.custom('float3 d=normalize(P); float2 u=float2(atan2(d.y,d.x)/6.2831853+.5+.18, acos(clamp(d.z*.76+d.x*.65,-1,1))/3.14159265); float3 s=T.SampleLevel(TSampler,u,0).rgb; s=pow(s,1.6); float h=saturate(d.z); float3 g=lerp(float3(.016,.020,.026),float3(.0045,.0060,.0095),pow(h,.35)); return (s*Star*smoothstep(-.002,.03,d.z)+g)*Gain;', F3, P=lp, T=b.texo(ST_), Star=b.scalar('Star', .55), Gain=b.scalar('Gain', .8)), 'EMISSIVE_COLOR'); b.done(two_sided=True, is_sky=True); inst('MI_sky', m)
+b.out(b.custom('float3 d=normalize(P); float h=saturate(d.z); float3 g=lerp(float3(.016,.020,.026),float3(.0045,.0060,.0095),pow(h,.35)); return g*Gain;', F3, P=lp, Gain=b.scalar('Gain', .36)), 'EMISSIVE_COLOR'); b.done(two_sided=True, is_sky=True); inst('MI_sky', m)
+# stars and Milky Way (gen_stars.py): additive, turned with the hour; Up is the zenith in the axes of the mesh, set by TitanicSea
+AIR = 'float h=dot(normalize(P),normalize(Up)); float air=1/(max(h,0)+.03*exp(-11*max(h,0))); float ext=pow(10,-.022*(air-1))*smoothstep(-.003,.004,h);'
+def heavens(name, code, **k):
+    m = material(name); b = B(m); m.set_editor_property('shading_model', X.MaterialShadingModel.MSM_UNLIT); lp = b.e('LocalPosition') if hasattr(X, 'MaterialExpressionLocalPosition') else b.e('PreSkinnedPosition')
+    up = b.e('VectorParameter', parameter_name='Up', default_value=X.LinearColor(0, 0, 1, 0), use_custom_primitive_data=True, primitive_data_index=0); q = {a: b.scalar(a, v) if isinstance(v, float) else b.texo(v) for a, v in k.items()}
+    b.out(b.custom(AIR+code, F3, P=lp, Up=(up, 'RGB'), UV=b.e('TextureCoordinate'), T=b.e('Time'), **q), 'EMISSIVE_COLOR'); b.done(blend_mode=X.BlendMode.BLEND_ADDITIVE, two_sided=True); return m
+inst('MI_stars', heavens('M_Stars', """float2 w=floor(UV/2+1e-4), p=(UV-2*w)*2-1; float mag=w.x/6-2.5, bv=w.y/6-.3, r=dot(p,p); float3 c=bv<.35?lerp(float3(.66,.79,1),float3(1,.98,.96),saturate((bv+.3)/.65)):lerp(float3(1,.98,.96),float3(1,.66,.36),saturate((bv-.35)/1.3));
+float id=dot(floor(normalize(P)*400),float3(1.7,3.1,5.3)); float tw=1+.42*saturate(air/5)*sin(T*9.1+id)*sin(T*5.3+id*1.7)+.12*sin(T*13.7+id*2.3)*saturate(air/2); return c*pow(10,-.4*(mag-1)*Flat)*exp(-5.2*r)*saturate(1.15-r)*ext*tw*Gain;""", Gain=1.1, Flat=.62))
+inst('MI_milkyway', heavens('M_MilkyWay', 'float v=Texture2DSampleLevel(M,MSampler,UV,0).r; return v*v*float3(.86,.93,1)*ext*Gain;', M=ST_, Gain=.0065))

@@ -114,6 +114,7 @@ def strip(m, ax, at, n, a, b, zb, h, t, mat):                          # horizon
     s = 1 if (ax == 'y') == (n > 0) else -1
     for (o0, d0), (o1, d1) in (((f1, 0), (f1, h)), ((f1, h), (f0, h)), ((f0, 0), (f1, 0))):
         L, H = pt(x, o0, d0), pt(x, o1, d1); Q = np.stack([L[:-1], H[:-1], H[1:], L[1:]], 1); m.quads(Q if s > 0 else Q[:, ::-1], mat)
+def room_uv(m, r): m.U[-1][...] = [(r['id'] % 64+.5)/64, (r['id']//64+.5)/32]      # lit glass seen from outside carries the number of its room: the game darkens it with the room
 def vbox(m, ax, at, n, u, w, z0, z1, t, mat):                          # vertical batten centred on u
     lo, hi = sorted((at, at+n*t)); m.box((lo, u-w/2, z0), (hi, u+w/2, z1), mat) if ax == 'x' else m.box((u-w/2, lo, z0), (u+w/2, hi, z1), mat)
 def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels, dado, skirting, frames on a free stretch of wall
@@ -173,7 +174,7 @@ def lining(m, r, sgn, top):                                            # inner f
         band(cir(p[2], p[3], .012), cir(p[2], p[3], -ins-.02), 'trim_white', False); band(cir(p[2], p[3], .012), cir(p[2]*1.15, p[3]*1.15, .0), 'steel_white' if d in 'BC' else 'hull_black', True); band(cir(p[2], p[3], -ins-.03), cir(p[2]*1.22, p[3]*1.22, -ins-.01), 'brass' if p[4] else 'oak', False)
         if not p[4]:
             q3 = lambda u, v, dep: (C+nrm*dep+u*p[2]*tx+v*p[3]*tz)*A([1, sgn, 1]); [m.tube([q3(*u, -.085), q3(*v, -.085)], .014, 'oak', 6, caps=False) for u, v in (((0, -1), (0, 1)), ((-1, .38), (1, .38)))]
-        for dep, mt, fp in ((-.06, 'port_out', 1), (-.075, 'port_in', 0)): g = cir(p[2], p[3], dep); c = g[:-1].mean(0); m.tris([[c, g[k], g[k+1]][::1 if (sgn < 0) == bool(fp) else -1] for k in range(n)], mt)
+        for dep, mt, fp in ((-.06, 'port_room', 1), (-.075, 'port_in', 0)): g = cir(p[2], p[3], dep); c = g[:-1].mean(0); m.tris([[c, g[k], g[k+1]][::1 if (sgn < 0) == bool(fp) else -1] for k in range(n)], mt); fp and room_uv(m, r)
     if s['k'] == 's':
         for u in np.arange(r['x0']+.45, r['x1'], .9):
             if any(abs(u-p[0]) < p[2]+.12 for p in P): continue
@@ -316,7 +317,8 @@ def structure():
                         k = int((o[0]-cur)/1.7)
                         for i in range(k):
                             u = cur+(i+.5)*(o[0]-cur)/k; z0 = float(zb(u))+1.0; c = at+n*T
-                            for dz0, dz1, du, th, mt in ((0, 1.0, .42, .03, 'teak'), (.06, .94, .36, .034, 'port_out')): vbox(m, ax, c, n, u, 2*du, z0+dz0, z0+dz1, th, mt)
+                            for dz0, dz1, du, th, mt in ((0, 1.0, .42, .03, 'teak'), (.06, .94, .36, .034, 'port_room')): vbox(m, ax, c, n, u, 2*du, z0+dz0, z0+dz1, th, mt)
+                            room_uv(m, q)
                             for w_, a_, b_, th in ((.030, .06, .94, .045), (.72, .635, .66, .045), (.98, -.05, .0, .075), (.92, 1.0, 1.05, .05)): vbox(m, ax, c, n, u, w_, z0+a_, z0+b_, th, 'teak')
                             for e_ in (-.19, .19): vbox(m, ax, c, n, u+e_, .018, z0+.66, z0+.94, .042, 'teak')
                             if q['type'] in OUT or q['s']['k'] == 's' and q['type'] in ('casing', 'machinery_void'): continue

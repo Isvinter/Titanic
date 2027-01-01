@@ -12,9 +12,11 @@ public:
 	ATitanicSea(); virtual void BeginPlay() override; virtual void Tick(float Dt) override;
 	/** Distance run along the ship's heading, metres; moves water pattern and iceberg. */
 	double Run = 0;
+	/** True course, degrees from north: west at 22 knots, two points to port before the berg, and once stopped she swung round until her head lay north (Rowe, Boxhall). */
+	static double Course(double T);
 	UPROPERTY() TObjectPtr<UPostProcessComponent> Post;
 private:
-	UPROPERTY() TObjectPtr<USceneComponent> Frame; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sea; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sky; UPROPERTY() TObjectPtr<UStaticMeshComponent> Berg;
+	UPROPERTY() TObjectPtr<USceneComponent> Frame; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sea; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sky; UPROPERTY() TObjectPtr<UStaticMeshComponent> Berg; UPROPERTY() TObjectPtr<UStaticMeshComponent> Firmament;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SeaMat; UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight; UPROPERTY() TObjectPtr<UDirectionalLightComponent> Stars; UPROPERTY() TObjectPtr<UShipSim> Sim; bool bUnder = false;
 	UPROPERTY() class UExponentialHeightFogComponent* Fog;
 };
