@@ -106,7 +106,7 @@ void ATitanicGameMode::StartWalkTest()
 		double Len = 0; for (int32 k = 1; k < Q.Way.Num(); ++k) Len += FVector::Dist(Q.Way[k], Q.Way[k - 1]); if (Len > 4000) UE_LOG(LogTitanic, Display, TEXT("TITANIC long way %s: %.0f m"), *Q.Name, Len / 100);
 		for (int32 d = 0; d < 2; ++d) { FWalker W; W.Name = Q.Name + (d ? TEXT(" down") : TEXT(" up")); const int32 N = Q.Way.Num(); for (int32 k = 0; k < N; ++k) W.Way.Add(FVector2D(Q.Way[d ? N - 1 - k : k])); W.Z1 = Q.Way[d ? 0 : N - 1].Z - 88; W.C = Spawn(Q.Way[d ? N - 1 : 0] + FVector(0, 0, 4)); W.C->GetCharacterMovement()->MaxWalkSpeed = 300; Walkers.Add(W); }
 	}
-	for (const FShipLadder& L : S->Ladders) { FWalker W; W.bLadder = true; W.Hole = FVector2D(L.Pos); W.Name = FString::Printf(TEXT("ladder %s"), *(L.Pos / 100).ToString()); W.Z1 = L.Z1; W.C = Spawn(FVector(L.Foot, L.Z0 + 92)); Walkers.Add(W); }
+	for (const FShipLadder& L : S->Ladders) { FWalker W; W.bLadder = true; W.Hole = L.At(L.Z1); W.Name = FString::Printf(TEXT("ladder %s"), *(L.Pos / 100).ToString()); W.Z1 = L.Z1; W.C = Spawn(FVector(L.Foot, L.Z0 + 92)); Walkers.Add(W); }
 	WalkClock = .001;
 }
 void ATitanicGameMode::TickWalkTest(float Dt)

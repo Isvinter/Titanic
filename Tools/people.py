@@ -1,4 +1,4 @@
-"""People in the lifeboats, seated and wrapped up against the cold, plus the gear that moves with the boats: davit arms, falls, oars. LIB as in props.py; placed by ATitanicShip::TickBoats."""
+"""People in the lifeboats, seated and wrapped up against the cold, and their oars. LIB as in props.py; placed by ATitanicShip::TickBoats."""
 import numpy as np
 from meshlib import *
 from props import rb, PI
@@ -52,16 +52,8 @@ def crowd(l, w, part, parts, seed):                                    # every p
     if part == 0: p, h = person(np.random.default_rng(seed+77), crew=True); m.add(p, rotz(0)*h, (-l/2+.75, 0, .95)); rb(m, (-l/2+.5, -.45, .88), (-l/2+.95, .45, .93), 'pine', .01)       # coxswain at the tiller
     return m
 def oar(): m = Mesh(); m.tube([(0, -.95, .10), (0, -.7, .075), (0, 2.6, -.28)], [.019, .030, .026], 'pine', 8); slab(m, [(-.075, 3.6, -.383), (.075, 3.6, -.383), (.05, 2.6, -.262), (-.05, 2.6, -.262)][::-1], [(-.075, 3.6, -.398), (.075, 3.6, -.398), (.05, 2.6, -.30), (-.05, 2.6, -.30)][::-1], 'pine'); return m   # origin in the rowlock, blade towards +y
-def arm():                                                             # Welin davit arm with toothed quadrant, origin at the centre of the quadrant, head at y .60 z 3.85
-    m = Mesh(); C = 'paint_white'; S = [((0, -.02, .05), .17, .11), ((0, -.30, .9), .15, .10), ((0, -.42, 1.9), .13, .09), ((0, -.25, 2.9), .11, .08), ((0, .12, 3.6), .09, .065), ((0, .42, 3.86), .075, .055), ((0, .66, 3.90), .06, .05)]
-    from scipy.interpolate import CubicSpline; F_ = CubicSpline(range(7), [(*c, w, t) for c, w, t in S]); S = [((v[0], v[1], v[2]), v[3], v[4]) for v in F_(np.linspace(0, 6, 25))]; P = [A(c) for c, _, _ in S]; e = len(S)-1
-    for s in (-1, 1): G = [[p+A([s*t, 0, 0])+n*w*k for k, t in ((-1, .02), (1, .02), (1, .05), (-1, .05), (-1, .02))] for (p, (_, w, t_)), n in zip(zip(P, S), [norm(np.cross([1., 0, 0], P[min(i+1, e)]-P[max(i-1, 0)])) for i in range(e+1)])]; m.grid(G, C, flip=s > 0); m.grid(G, C, flip=s < 0)
-    G = [[p+n*w*.55*k+A([u, 0, 0]) for k, u in ((-1, -.03), (1, -.03), (1, .03), (-1, .03), (-1, -.03))] for (p, (_, w, t_)), n in zip(zip(P, S), [norm(np.cross([1., 0, 0], P[min(i+1, e)]-P[max(i-1, 0)])) for i in range(e+1)])]; m.grid(G, C); m.grid(G, C, flip=True)
-    from details import gear; g = Mesh(); gear(g, (0, 0, -.05), .60, .10, 26, C, a0=PI*.82, a1=PI*1.72, r0=.44); [g.tube([(0, 0, 0), (.48*np.cos(a), .48*np.sin(a), 0)], .035, C, 6) for a in (PI*.86, PI*1.27, PI*1.68)]; m.add(g, rotz(PI/2)@rotx(PI/2)); m.cyl((-.09, 0, 0), (.09, 0, 0), .09, 'steel', 18); m.cyl((-.07, .60, 3.85), (.07, .60, 3.85), .05, 'steel', 14); return m
-def block(): m = Mesh(); [rb(m, (x-.012, -.06, -.26), (x+.012, .06, -.02), 'teak', .008) for x in (-.05, 0, .05)]; m.cyl((-.065, 0, -.13), (.065, 0, -.13), .05, 'steel', 14); m.tube([(0, 0, -.02), (0, 0, .03)], .02, 'iron', 6); m.tube([(0, 0, -.26), (0, .03, -.31), (0, 0, -.36), (0, -.03, -.32)], .012, 'iron', 6); return m
-def fall(): m = Mesh(); [m.cyl((x, y, -1), (x, y, 0), .011, 'rope', 6, caps=False) for x, y in ((-.03, .03), (.03, .03), (-.03, -.03), (.03, -.03))]; return m      # one metre of the four-part tackle, stretched by the game
 B = (9.14, 2.77); K = (7.67, 2.18)
-LIB = dict(**{f'crowd_boat{i}': (lambda i=i: crowd(*B, i, 4, 40+i), 0, 0, (9, 2.7), 0) for i in range(4)}, **{f'crowd_cutter{i}': (lambda i=i: crowd(*K, i, 4, 60+i), 0, 0, (7.6, 2.1), 0) for i in range(2)}, oar=(oar, 0, 0, (.2, 4.6), 0), davit_arm=(arm, 0, 0, (.4, 1.2), 0), fall_block=(block, 0, 0, (.2, .2), 0), fall=(fall, 0, 0, (.1, .1), 0), person_f=(lambda: M1(3), 0, 0, (.7, .5), 0), person_m=(lambda: M1(8), 0, 0, (.7, .5), 0), person_c=(lambda: M1(4, True), 0, 0, (.7, .5), 0))
+LIB = dict(**{f'crowd_boat{i}': (lambda i=i: crowd(*B, i, 4, 40+i), 0, 0, (9, 2.7), 0) for i in range(4)}, **{f'crowd_cutter{i}': (lambda i=i: crowd(*K, i, 4, 60+i), 0, 0, (7.6, 2.1), 0) for i in range(2)}, oar=(oar, 0, 0, (.2, 4.6), 0), person_f=(lambda: M1(3), 0, 0, (.7, .5), 0), person_m=(lambda: M1(8), 0, 0, (.7, .5), 0), person_c=(lambda: M1(4, True), 0, 0, (.7, .5), 0))
 def M1(s, crew=False): p, h = person(np.random.default_rng(s), crew); m = Mesh(); m.add(p, None, (0, 0, .47)); return m
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write({k: v for k, v in LIB.items()})
 elif __name__ == '__main__':

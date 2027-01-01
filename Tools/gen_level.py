@@ -49,5 +49,7 @@ if __name__ == '__main__':
         ST.append(dict(name=n, lo=lo, hi=hi, a=t['a'], b=t['b'], z0=r3(Z[lo]+G.sheer(w[0][0])), z1=r3(Z[hi]+G.sheer(w[-1][0])), way=[[r3(x), r3(y)] for x, y in w]))
     from topside import GAP; bx = (425-828)*.3048; bz = Z['B']+G.sheer(bx)-.03   # docking bridge: its two ladders, x as in furnish.py
     S['ladders'] += [dict(x=r3(bx-1.16), y=y, z0=r3(bz), z1=r3(bz+2.5), fx=r3(bx-1.80), fy=y, ex=r3(bx-.45), ey=y) for y in (-GAP, GAP)]
+    import rigging as rg; fx = (425-120)*.3048; fz = Z['B']+G.sheer(fx); nx = fx+float(rg.nest_x())       # inside the foremast up to the crow's nest; rk = how far the ladder leans per metre
+    S['ladders'].append(dict(x=r3(fx+.42), y=0, z0=r3(fz+.02), z1=r3(fz+rg.NZ+.02), fx=r3(fx-.95), fy=0, ex=r3(nx+.10), ey=0, rk=-rg.RAKE))
     L = lamps(); import furnish; P, X, B = furnish.build(R, S, L, ends); L += X
     (ROOT/'Data/level.json').write_text(json.dumps(dict(rooms=R, doors=S['doors'], ladders=S['ladders'], meshes=S['meshes'], lamps=L, props=P, boats=B, stairs=ST, openings=[dict(a=e['a'], b=e['b'], x=e['x'], y=e['y'], z=r3(Z[e['deck']]+G.sheer(e['x'])), w=e['w']) for e in D['doors'] if e['kind'] == 'open']), separators=(',', ':'))); print(len(R), 'rooms', len(L), 'lamps', sum(len(p['at']) for p in P.values()), 'fittings of', len(P), 'kinds')
