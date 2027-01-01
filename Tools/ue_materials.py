@@ -61,7 +61,7 @@ if new:
     MPC.set_editor_property('vector_parameters', V); EAL.save_loaded_asset(MPC, True)
 A0 = ambient('Metal038'); HP = own('hullplate')
 for t in ('ripple_n', 'swell_n'): tex(ROOT/f'Assets/gen/{t}.png', f'T_{t}', False, True)
-tex(ROOT/'Assets/gen/foam.png', 'T_foam', False); tex(ROOT/'Assets/gen/milkyway.png', 'T_milkyway', False); tex(ROOT/'Assets/gen/hullmask.png', 'T_hullmask', False, mask=True)
+tex(ROOT/'Assets/gen/foam.png', 'T_foam', False); tex(ROOT/'Assets/gen/milkyway.png', 'T_milkyway', False); tex(ROOT/'Assets/gen/starmap.png', 'T_starmap', False); tex(ROOT/'Assets/gen/hullmask.png', 'T_hullmask', False, mask=True)
 # ---- base surface: UVs in metres; wet and darker just below/above the local sea level
 def base(name, two_sided=False):
     m = material(name); b = B(m); uv = b.e('TextureCoordinate'); s = b.custom('return UV*S.xy;', F2, UV=uv, S=(b.vec('Tiling', (1, 1, 0, 0)), 'RGB')); c = b.texp('Color', A0[0], SC, (s, '')); n = b.texp('Normal', A0[1], SN, (s, '')); r = b.texp('Rough', A0[2], SM, (s, ''))
