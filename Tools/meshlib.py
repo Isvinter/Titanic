@@ -143,6 +143,9 @@ def planar(P, g):                                                       # box pr
     for k, (u, v) in enumerate(((1, 2), (0, 2), (0, 1))):
         i = ax == k; U[i, :, 0] = P[i][..., u]; U[i, :, 1] = -P[i][..., v] if k < 2 else P[i][..., v]
     return U
+def placed(P, t):                                                      # points of a fitting at its place [x, y, z, yaw(, pitch, roll, scale)], turned as Unreal does
+    y, p, r = np.radians([t[i] if len(t) > i else 0 for i in (3, 4, 5)]); cy, sy, cp, sp, cr, sr = np.cos(y), np.sin(y), np.cos(p), np.sin(p), np.cos(r), np.sin(r)
+    return np.asarray(P)*(t[6] if len(t) > 6 else 1)@np.array([[cp*cy, cp*sy, sp], [sr*sp*cy-cr*sy, sr*sp*sy+cr*cy, -sr*cp], [-(cr*sp*cy+sr*sy), cy*sr-cr*sp*sy, cr*cp]])+np.asarray(t[:3], float)
 def rotz(a): c, s = np.cos(a), np.sin(a); return A([[c, -s, 0], [s, c, 0], [0, 0, 1.]])
 def rotx(a): c, s = np.cos(a), np.sin(a); return A([[1., 0, 0], [0, c, -s], [0, s, c]])
 def roty(a): c, s = np.cos(a), np.sin(a); return A([[c, 0, s], [0, 1., 0], [-s, 0, c]])

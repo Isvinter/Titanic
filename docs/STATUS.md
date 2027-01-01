@@ -35,11 +35,11 @@
 | Simulationskern (`test.sh`) | kein Fehler |
 | Türen (`walk.sh`) | 1294 von 1294 passierbar |
 | Treppen und Leitern (`walk.sh`) | 148 von 148 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
-| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 27 160 Stücke, keines ragt durch die Bordwand |
-| Gegenstände ineinander (`clash.py`) | 149 Paare überdecken sich zu mehr als 12 %, meist Karaffe am Waschtisch, Pantoffeln auf dem Teppich und Kohlen im Haufen |
+| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 28 354 Stücke, keines ragt durch die Bordwand |
+| Gegenstände ineinander (`clash.py`) | 141 Paare überdecken sich zu mehr als 12 %, meist Karaffe am Waschtisch, Trennwände von Waschkabinen und Kohlen im Haufen |
 | Fehlende Flächen (`holes.py`, 400 000 Blicke aus Augenhöhe) | 0,6 % treffen eine Rückseite; die häufigsten Stellen sind im Bild geprüft und geschlossen |
 | Räume zu Fuß (`explore.sh`) | 1316 von 1318 erreichbar; eine Kabine auf dem G-Deck und ein Lagerraum ganz achtern auf dem F-Deck sind unter der schrägen Bordwand zu eng |
-| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,3 bis 11,6 ms je Bild mit voll beleuchteten Spiegelungen |
+| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,3 bis 11,6 ms je Bild vor den Schlafenden. Zuletzt 11,9 bis 16,4 ms, dabei lief aber ein 3D-Bildschirmschoner auf derselben Karte: ohne alle Menschen waren es abwechselnd gemessen 11,0 bis 16,4 ms. Auf freiem Rechner nicht wiederholt |
 | `setup.sh` in frischem Klon samt allen Downloads (34 Texturen, 16 Gemälde), Stand `fd98b3f`, seither nicht wiederholt; Unreal war bereits installiert | 12 min 43 s, 972 von 972 Meshes importiert, danach startet das Spiel (zwei Testbilder) |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |

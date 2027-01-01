@@ -1,7 +1,8 @@
 """clash.py [min share]: fittings of Data/level.json that stand inside one another -> pairs of kinds with count and worst place. Surfaces are sampled and compared in 4 cm cells; the share is that of the smaller piece.
-The lowest 6 cm of a piece do not count, as it rests there on something; flat things only count against one another."""
+The lowest 6 cm of a piece do not count, as it rests there on something; flat things only count against one another, blankets (cover_*) not at all."""
 import sys, json, pathlib, collections, multiprocessing as mp, concurrent.futures as cf, numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); import catalog
+from meshlib import placed
 D = json.load(open(pathlib.Path(__file__).resolve().parent.parent/'Data/level.json')); MIN = float(sys.argv[1]) if len(sys.argv) > 1 else .12; C = .04; P = D['props']
 PARTS = [{'boiler', 'furnace_fire', 'uptake', 'boiler1', 'furnace_fire1'}, {'shaft', 'shaft_rot'}, {'pool', 'pool_water'}, {'courtfloor', 'courtlines'}]      # several meshes making up one thing
 def sample(n):                                                         # points spread over the surface, two or more per cell
@@ -11,7 +12,7 @@ def flat(n): z = PTS[n][:, 2]; return float(z.max()-z.min()) < .085
 def room(j):                                                           # all pieces of one block of the ship
     I = [x for x in GROUP[j]]; cells = {}; key = collections.defaultdict(list); N = len(I)
     for m, (n, t) in enumerate(I):
-        r = np.radians(t[3] if len(t) > 3 else 0); S = PTS[n]; S = S if flat(n) else S[S[:, 2] > S[:, 2].min()+.06]; X = np.stack([S[:, 0]*np.cos(r)-S[:, 1]*np.sin(r)+t[0], S[:, 0]*np.sin(r)+S[:, 1]*np.cos(r)+t[1], S[:, 2]+t[2]], 1); V = np.unique(np.floor(X/C).astype(np.int64)@np.array([1, 1 << 20, 1 << 40])); cells[m] = V
+        S = PTS[n]; S = S if flat(n) else S[S[:, 2] > S[:, 2].min()+.06]; X = placed(S, t); V = np.unique(np.floor(X/C).astype(np.int64)@np.array([1, 1 << 20, 1 << 40])); cells[m] = V
     if N < 2: return []
     A = np.concatenate([cells[m] for m in range(N)]); W = np.concatenate([np.full(len(cells[m]), m) for m in range(N)]); o = np.argsort(A, kind='stable'); A, W = A[o], W[o]; cnt = collections.Counter(); s = np.flatnonzero(np.r_[True, A[1:] != A[:-1], True])
     for a, b in zip(s[:-1], s[1:]):
@@ -23,7 +24,7 @@ def room(j):                                                           # all pie
     return out
 GROUP = collections.defaultdict(list)
 for n, v in P.items():
-    if n not in catalog.LIB or n in ('aerial', 'foremast', 'mainmast', 'funnel', 'funnel2', 'funnel3', 'funnel4', 'panel_floor'): continue
+    if n not in catalog.LIB or n.startswith('cover_') or n in ('aerial', 'foremast', 'mainmast', 'funnel', 'funnel2', 'funnel3', 'funnel4', 'panel_floor'): continue
     for t in v['at']: GROUP[int(t[0]//12), int(t[1]//10), int(t[2]//2.75)].append((n, t))
 with cf.ProcessPoolExecutor(16, mp_context=mp.get_context('fork')) as X: PTS = dict(X.map(sample, sorted({n for g in GROUP.values() for n, _ in g}), chunksize=4))
 with cf.ProcessPoolExecutor(16, mp_context=mp.get_context('fork')) as X: R = [r for l in X.map(room, list(GROUP), chunksize=4) for r in l]

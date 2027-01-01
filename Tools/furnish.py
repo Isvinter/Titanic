@@ -6,10 +6,11 @@ import gen_ship as G, catalog, covers as slept, props, signs
 from gen_mesh import half, bw, ports, WHWIN
 ROOT = G.ROOT; LIB = catalog.LIB; FT = .3048; ft = lambda f: (425-f)*FT; r3 = lambda v: round(float(v), 3)
 D = json.loads((ROOT/'Data/rooms.json').read_text()); Z = D['decks']; AT = collections.defaultdict(list)
+FLOOR, UPON = [], []                                                    # what stands on the deck; (thing, what it stands on)
 def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     t = [r3(x), r3(y), r3(z), r3(yaw % 360), r3(pitch), r3(roll), r3(s)]
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
-    AT[n].append(t)
+    AT[n].append(t); return t
 VAR = dict(rug=('rug', 'rug2', 'rug3'), chair_mah=('chair_mah', 'chair_mah2', 'chair_mah3'), coat_rail=('coat_rail', 'coat_rail2'), wine=('wine', 'wine', 'wine2', 'wine3'), glasses=('glasses', 'glasses2', 'glasses3'), wicker=('wicker', 'wicker2'), notice=('notice', 'notice2'), cap=('cap', 'cap2'), teddy=('teddy', 'teddy2'), shelf_linen=('shelf_linen', 'shelf_linen2'), files=('files', 'files2'), frame=('frame', 'frame2', 'frame3', 'frame4', 'frame5'), newspaper=('newspaper', 'newspaper2'), letters=('letters', 'letters2'), hat_lady=('hat_lady', 'hat_lady2', 'hat_lady3'), bundle=('bundle', 'bundle2', 'bundle3'), linen_stack=('linen_stack', 'linen_stack2'), telegram=('telegram', 'telegram2'), hatbox=('hatbox', 'hatbox2', 'hatbox3'), carpetbag=('carpetbag', 'carpetbag2'), flowers=('flowers', 'flowers2', 'flowers3'), sea_chest=('sea_chest', 'sea_chest2'), sofa=('sofa', 'sofa3', 'sofa2'), armchair=('armchair', 'armchair2'), armchair_red=('armchair_red', 'armchair_red', 'armchair_red2'), stool=('stool', 'stool', 'stool2'), chaise=('chaise', 'chaise2'), bookcase=('bookcase', 'bookcase2', 'bookcase3'), books=('books', 'books3'), books2=('books2', 'books4'), bottle=('bottle', 'bottle3', 'bottle2', 'bottle4', 'bottle5'), vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
 BASE = {v: k for k, V in VAR.items() for v in V}
 def variant(n, x, y, own={}): V = own.get(n) or VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
@@ -54,11 +55,11 @@ class Room:
         if not force and not s.free(bx, beyond): return False
         if not force and any(bx[0] < q[2] and bx[2] > q[0] and bx[1] < q[3] and bx[3] > q[1] and q[4] < shape(n)[2]-.02 and q[5] > dz for q in s.hung): return False      # nothing tall in front of what hangs there
         n = variant(n, x, y, s.own)
-        s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
+        s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); t = put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); abs(dz) < .03 and FLOOR.append(t); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
         if not s.log: return False
-        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = max(top(k, round(dx, 3), round(dy, 3)) for k in (m, *slept.of(m, t[0], t[1]))); n = variant(n, x, y, s.own)
-        put(n, x, y, t[2]+h+dz, (t[3] if len(t) > 3 else 0)+yaw+jitter*s.q.uniform(-1, 1)); s.kids.setdefault(id(t), []).append((n, AT[n][-1])); return True
+        m, t = s.log[-1][:2]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+dx*np.cos(a)-dy*np.sin(a), t[1]+dx*np.sin(a)+dy*np.cos(a); h = max([top(m, round(dx, 3), round(dy, 3))]+[slept.high(k, dx, dy) for k in slept.of(m, t[0], t[1])]); n = variant(n, x, y, s.own)
+        UPON.append((put(n, x, y, t[2]+h+dz, (t[3] if len(t) > 3 else 0)+yaw+jitter*s.q.uniform(-1, 1)), t)); s.kids.setdefault(id(t), []).append((n, AT[n][-1])); return True
     def drop(s, e):
         n, t, b, _ = e; AT[n].remove(t); s.log.remove(e); s.occ.remove(b); [AT[m].remove(k) for m, k in s.kids.pop(id(t), [])]
     def plan(s, R=.30, c=.1):
@@ -188,7 +189,7 @@ def cabin(s, cls):
         for n, t, b, _ in list(s.log):
             if not n.startswith('bed_'): continue
             lx = b[2]-b[0] > b[3]-b[1]; cx, cy = (b[0]+b[2])/2, (b[1]+b[3])/2; o = ((b[3]-b[1]) if lx else (b[2]-b[0]))/2+.58; x, y = (cx, cy+(o if s.cy > cy else -o)) if lx else (cx+(o if s.cx > cx else -o), cy); hx, hy = (1.05, .52) if lx else (.52, 1.05)
-            if s.x0 < x-hx and x+hx < s.x1 and s.y0 < y-hy and y+hy < s.y1 and not any(x-hx < c[2] and x+hx > c[0] and y-hy < c[3] and y+hy > c[1] for c in s.solid): put(variant('rug', x, y), x, y, s.z(x)+.004, 0 if lx else 90)
+            if s.x0 < x-hx and x+hx < s.x1 and s.y0 < y-hy and y+hy < s.y1 and not any(x-hx < c[2] and x+hx > c[0] and y-hy < c[3] and y+hy > c[1] for c in s.solid): FLOOR.append(put(variant('rug', x, y), x, y, s.z(x)+.004, 0 if lx else 90))
     # small things of the people who live here
     r5 = np.random.default_rng(s.r['id']*13+5); u = r5.random(8); had = {e[0] for e in s.log}
     if cls == 1:
@@ -240,7 +241,7 @@ def seating(s, chair, table, dx=2.6, dy=2.6, sofa=None, on=()):
     s.grid(table, dx, dy, ring, .9)
 def dining(s, tab, ch, dx, dy, lng, on=()):
     s.grid(tab, dx, dy, lambda x, y: (on and s.on(on[s.q.integers(len(on))], jitter=20), covers(s, tab), seat_table(s, tab, ch, x, y, long=lng)), .6)
-def bath_mat(s): t = s.log[-1][1]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+.72*np.cos(a), t[1]+.72*np.sin(a); s.x0+.3 < x < s.x1-.3 and s.y0+.3 < y < s.y1-.3 and put('bath_mat', x, y, s.z(x)+.003, np.degrees(a))
+def bath_mat(s): t = s.log[-1][1]; a = np.radians(t[3] if len(t) > 3 else 0); x, y = t[0]+.72*np.cos(a), t[1]+.72*np.sin(a); s.x0+.3 < x < s.x1-.3 and s.y0+.3 < y < s.y1-.3 and FLOOR.append(put('bath_mat', x, y, s.z(x)+.003, np.degrees(a)))
 def desk_like(s, n, ch, off):                                          # a chair in front of the piece of that name
     for e in s.log:
         if e[0] == n: t = e[1]; a = np.radians(t[3] if len(t) > 3 else 0); return s.at(ch, t[0]+off*np.cos(a), t[1]+off*np.sin(a), np.degrees(a)+180, jitter=14)
@@ -397,7 +398,7 @@ def outside(lamps):
     for f, y in ((138, 3.2), (138, -3.2), (744, 7.6), (744, -7.6), (766, 7.6), (766, -7.6)): put('crane', ft(f), y, cz('C', ft(f)), 180 if f in (138, 766) else 0)
     for f, y in ((82, 3), (82, -3), (112, 3), (112, -3)): put('winch', ft(f), y, cz('B', ft(f)))
     for f, y in ((92, 5), (92, -5), (782, 7), (782, -7), (820, 6), (820, -6)): put('cowl', ft(f), y, cz('B', ft(f)), 0)
-    for f, y in ((780, 3), (800, 3), (780, -3), (800, -3), (825, 0), (835, 1.5)): put('bench', ft(f), y, cz('B', ft(f)), 90)
+    for f, y in ((780, 3), (800, 3), (780, -3), (800, -3), (825, 0), (835, 1.5)): FLOOR.append(put('bench', ft(f), y, cz('B', ft(f)), 90))
     bx = ft(828); bz = cz('B', bx)-.03; put('docking_bridge', bx, 0, bz); [put(n, bx+dx, y, bz+2.5, yaw) for n, dx, y, yaw in (('wheel', .05, 0, 180), ('binnacle', .72, 0, 0), ('telegraph', .55, -1.9, 90), ('telegraph', .55, 1.9, 90), ('bridge_phone', .80, -3.1, 180))]
     put('flagstaff', ft(878), 0, cz('B', ft(878))); put('flagstaff', ft(4), 0, cz('B', ft(4)))
     for sg, n in ((-1, 'prop_wing_p'), (1, 'prop_wing_s')): put('bossing' if sg > 0 else 'bossing_p', -119.5, sg*5.7, 3.9); put(n, -120.6, sg*5.7, 3.9)
@@ -419,7 +420,7 @@ def deck_gear(cz):
         w = LIB[n][3]; k = round(yaw/90) % 2; hx, hy = (w[1]/2, w[0]/2) if k else (w[0]/2, w[1]/2); b = (x-hx, y-hy, x+hx, y+hy)
         if room and not any(r['deck'] == d and r['x0']+.1 <= b[0] and b[2] <= r['x1']-.1 and r['y0']+.05 <= b[1] and b[3] <= r['y1']-.05 for r in DK): return False
         if any(b[0]-pad < o[2] and b[2]+pad > o[0] and b[1]-pad < o[3] and b[3]+pad > o[1] for o in busy[d]): return False
-        busy[d].append(b); put(n, x, y, cz(d, x)+dz, yaw); return True
+        busy[d].append(b); t = put(n, x, y, cz(d, x)+dz, yaw); abs(dz) < .03 and FLOOR.append(t); return True
     edge = lambda d, x: float(bw(d, x))
     for d, X, step in (('BOAT', (-78, 67), 13), ('B', (-137, -108), 9), ('B', (92, 127), 10), ('B', (-95, -69), 12)):
         for x0 in np.arange(X[0], X[1], step):                         # lifebuoys on the inside of the rail
@@ -546,6 +547,18 @@ def belongings(s):                                                     # fourth 
     if t in ('crew', 'crew_dorm'): put_on(('bunk',), ['cap']*(1+int(A_ > 25)*2)); put_on(('sea_chest', 'table_long'), ['candle', 'watch'], .4)
     elif t in ('hall3', 'open_space3', 'general3') and A_ > 60:
         t == 'hall3' and s.grid('bench_double', 3.0, 3.1, lambda x, y: P() < .25 and lay(s, s.log[-1], 'cap'), 1.0); loose(s, 'blocks'); loose(s, 'toy_train'); [lay(s, e, ('lunch', 'cap', 'sewing', 'lunch')[q.integers(4)]) for e in has(('table_long', 'settee3', 'bench_long'))[:14] if P() < .55]; loose(s, 'violin_case')
+def follows(n): _, lo, hi = shape(n); return hi-lo < 1.25 and max(LIB[n][3]) < 3.3 and n not in slept.COVERS and not n.startswith(('bed_', 'berth', 'bunk'))
+def settle():                                                          # low pieces follow the sheer of the deck, and with them what stands on them; high ones stand as plumb as the walls
+    U = np.array([t[:4] for n in VAR['rug'] for t in AT.get(n, [])])
+    for n, v in AT.items() if len(U) else ():                          # small things on the floor stand on the rug, not in it
+        for t in v if 0 < LIB[n][1] < 30 else (): a = np.radians(U[:, 3]); dx, dy = t[0]-U[:, 0], t[1]-U[:, 1]; t[2] = r3(t[2]+.013*bool(((abs(dx*np.cos(a)+dy*np.sin(a)) < 1.05) & (abs(dy*np.cos(a)-dx*np.sin(a)) < .55) & (abs(t[2]-U[:, 2]) < .05)).any()))
+    floor, upon = {id(t) for t in FLOOR}, {id(t): p for t, p in UPON}; low = {id(t) for n, v in AT.items() for t in v if id(t) in floor and follows(n)}
+    for t in [t for v in AT.values() for t in v]:
+        p = upon.get(id(t)); k = float(G_sheer((p or t)[0]+.5)-G_sheer((p or t)[0]-.5))
+        if len(t) > 4 or abs(k) < .0015 or not (id(t) in low or p is not None and id(p) in low): continue
+        if p is not None: h = t[2]-p[2]; t[2] = r3(t[2]+k*(t[0]-p[0])); t[0] = r3(t[0]-k*h)
+        a = np.radians(t[3]) if len(t) > 3 else 0; t[3:] = [t[3] if len(t) > 3 else 0, r3(np.degrees(np.arctan(k*np.cos(a)))), r3(np.degrees(np.arctan(k*np.sin(a))))]
+    FLOOR.clear(); UPON.clear()
 def one_room(k):
     r, dd, sd, lad, ends = JOBS[k]; AT.clear(); s = Room(r, dd, sd, lad, ends)
     if s.L <= .8 or s.W <= .8: return {}, 0
@@ -554,7 +567,7 @@ def one_room(k):
     if r['type'] in STAIR and r['h'] > 2 and r['deck'] in signs.SIGNS: s.hang('sg_'+r['deck'], 'AFPS', 1.85); s.hang('sg_'+r['deck'], 'FASP', 1.85); r['deck'] != 'BOAT' and s.hang('sg_to_boats', 'AFSP', 1.70)
     g = s.ensure_paths(s.tg)+(s.ensure_paths(s.tg, 12, heavy=True) if r['sty'] == 's' and sum(LIB[e[0]][1] >= 8 for e in s.log) < 90 else 0) if s.tg and not r['type'].startswith(('boiler', 'recip', 'turb')) else 0
     if r['type'] in ('crew_mess', 'engineers_mess', 'dining3', 'open_space3'): T = [e[1] for e in s.log if e[0] == 'table_long']; [s.drop(e) for e in list(s.log) if e[0] == 'bench_long' and not any(np.hypot(e[1][0]-t[0], e[1][1]-t[1]) < 1. for t in T)]      # benches whose table had to go
-    return {n: v for n, v in AT.items() if v}, g
+    settle(); return {n: v for n, v in AT.items() if v}, g
 def build(R, S, L, ends={}):
     global JOBS
     dd = collections.defaultdict(list); sd = collections.defaultdict(list)
@@ -576,6 +589,7 @@ def build(R, S, L, ends={}):
         if t['kind'] == 'lift':
             z = Z[t['lo']]+float(G_sheer(t['x1'])); [put('lift_gate', t['x1']-.004, (t['y0']+t['y1'])/2+d, z, 0) for d in (-1.80, 0, 1.80)]; [put('sg_lifts', (t['x0']+t['x1'])/2, y+e*.03, z+1.90, 90*e % 360) for y, e in ((t['y0'], -1), (t['y1'], 1))]
     door_signs(R); print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
+    settle()
     from bisect import bisect
     for l in L:                                                        # visible fitting for every lamp
         if len(l) > 5: continue                                        # light only, no fixture
