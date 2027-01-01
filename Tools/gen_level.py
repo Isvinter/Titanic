@@ -12,8 +12,8 @@ def lamps():
     for r in R:
         t = r['type']
         if t in SOLID or r['h'] <= .5 or t == 'machinery_void' or (r['out'] and r['open']): continue
-        big = t.startswith('boiler') or 'engine_room' in t or t in ('turbine_room',); step = 7. if big or t in ('cargo', 'cold_cargo') else 5. if r['out'] else 3.2 if r['sty'] == 'p' else 4.2; h = 5.2 if big else r['h']
-        nx, ny = max(1, round((r['x1']-r['x0'])/step)), max(1, round((r['y1']-r['y0'])/step)); lum = 700 if big else 420 if r['sty'] == 'p' and nx*ny > 2 else 300; lum = 160 if t in ('cargo', 'store', 'cold_cargo') else lum
+        big = t.startswith('boiler') or 'engine_room' in t or t in ('turbine_room',); step = 7. if big or t in ('cargo', 'cold_cargo') else 5. if r['out'] else 3.2 if r['sty'] == 'p' or t in ('hospital', 'surgery') else 4.2; h = 5.2 if big else r['h']
+        nx, ny = max(1, round((r['x1']-r['x0'])/step)), max(1, round((r['y1']-r['y0'])/step)); lum = 700 if big else 420 if r['sty'] == 'p' and nx*ny > 2 else 300; lum = 160 if t in ('cargo', 'store', 'cold_cargo') else 420 if t in ('hospital', 'surgery') else lum
         for i in range(nx):
             for j in range(ny):
                 x = r['x0']+(i+.5)*(r['x1']-r['x0'])/nx; y = r['y0']+(j+.5)*(r['y1']-r['y0'])/ny; z = Z[r['deck']]+float(G.sheer(x))+h-(.13 if r['sty'] in 'pn' else .3); hw = 99 if r['deck'] in ('A', 'BOAT') else float(min(half(x, z), half(x, z-.5)))-.75

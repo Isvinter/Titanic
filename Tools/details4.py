@@ -26,7 +26,7 @@ def fruit_stand():
     return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
 LIB = dict(win_dining=(F(window, deep=.30), 0, 0, (.20, 2.05), 0), win_smoke=(F(window, 1.5, 1.42, 2, (1, 2), 'mahogany', False), 0, 0, (.20, 1.75), 0), win_smoke2=(F(window, 1.5, 1.42, 2, (2, 1), 'mahogany', False), 0, 0, (.20, 1.75), 0),
-    win_lounge=(F(window, 2.1, 1.46, 3, (3,), 'oak', True), 0, 0, (.20, 2.35), 0), win_light=(F(window, 1.5, 1.42, 2, (3,), 'oak', True), 0, 0, (.20, 1.75), 0), win_lounge2=(F(window, 2.1, 1.46, 3, (3,), 'walnut', True, deep=.30), 0, 0, (.20, 2.35), 0), fruit_stand=(fruit_stand, 2.2, .003, (.34, .32), 1))
+    win_light=(F(window, 1.5, 1.42, 2, (3,), 'oak', True), 0, 0, (.20, 1.75), 0), win_lounge2=(F(window, 2.1, 1.46, 3, (3,), 'walnut', True, deep=.30), 0, 0, (.20, 2.35), 0), fruit_stand=(fruit_stand, 2.2, .003, (.34, .32), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, *r) in LIB.items(): P = f().arrays()[0]; V = P.reshape(-1, 3); print(f'{n:14s} {len(P):6d} tris lo {V.min(0).round(2)} hi {V.max(0).round(2)} foot {r[2]}', '' if np.isfinite(V).all() else 'NAN')

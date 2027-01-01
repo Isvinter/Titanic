@@ -48,10 +48,10 @@ def cell(i):
         [d.polygon([(lon(x), lat(y)) for x, y in P], fill=land, outline=(80, 66, 44), width=4) for P in (NA, EU, FR, IR)]; [d.line([(lon(l), 0), (lon(l), h)], fill=(150, 160, 150), width=2) for l in range(-80, 3, 10)]; [d.line([(0, lat(b)), (w, lat(b))], fill=(150, 160, 150), width=2) for b in range(35, 59, 5)]
         d.line([(lon(x), lat(y)) for x, y in ((-1.4, 50.7), (-1.6, 49.7), (-5, 49.6), (-8.2, 51.7), (-10, 51.2), (-20, 50.2), (-30, 47.8), (-40, 44), (-47, 42), (-60, 41.3), (-69, 40.6), (-73.8, 40.5))], fill=(140, 24, 20), width=6); fit(d, (w*.3, 20, w*.75, 100), 'NORTH ATLANTIC OCEAN', 54, (60, 50, 40)); [d.text((lon(x), lat(y)), t, (40, 30, 24), font(28), anchor=an) for x, y, t, an in ((-74, 41.2, 'New York', 'rb'), (-1.0, 51.5, 'Southampton', 'rb'), (-8, 52.6, 'Queenstown', 'rb'), (-54, 47.2, 'Cape Race', 'lt'))]
     return im
-def painting(k):                                                       # cut to the frame, edges of the stretcher removed, a little of the varnish of a dark panelled room
+def painting(k, size=(1024, 1024)):                                                       # cut to the frame, edges of the stretcher removed, a little of the varnish of a dark panelled room
     import fetch_assets as FA
-    im = Image.open(ROOT/f'Assets/paintings/{list(FA.PAINTINGS)[k]}.jpg').convert('RGB'); w, h = im.size; im = im.crop((int(w*.03), int(h*.03), int(w*.97), int(h*.97))); w, h = im.size; r = 1.40 if k < 12 else .71
-    cw, ch = (w, w/r) if w/h < r else (h*r, h); y = (h-ch)*(.5 if k < 12 else .22); im = im.crop((int((w-cw)/2), int(y), int((w+cw)/2), int(y+ch))).resize((1024, 1024), Image.LANCZOS); a = np.asarray(im)/255.; return Image.fromarray((np.clip(a*(1.0, .97, .90), 0, 1)*255).astype('u1'))
+    im = Image.open(ROOT/f'Assets/paintings/{list(FA.PAINTINGS)[k]}.jpg').convert('RGB'); w, h = im.size; im = im.crop((int(w*.03), int(h*.03), int(w*.97), int(h*.97))); w, h = im.size; r = 1.40 if k < 12 else .71 if k < 16 else 1.857
+    cw, ch = (w, w/r) if w/h < r else (h*r, h); y = (h-ch)*(.5 if k < 12 else .22 if k < 16 else .6); im = im.crop((int((w-cw)/2), int(y), int((w+cw)/2), int(y+ch))).resize(size, Image.LANCZOS); a = np.asarray(im)/255.; return Image.fromarray((np.clip(a*(1.0, .97, .90), 0, 1)*255).astype('u1'))
 if __name__ == '__main__':
     import concurrent.futures as cf
     A = Image.new('RGB', (4096, 4096))
@@ -59,4 +59,4 @@ if __name__ == '__main__':
         for i, im in enumerate(X.map(cell, range(16))): A.paste(im.resize((1024, 1024), Image.LANCZOS), ((i % 4)*1024, (i//4)*1024))
         C = Image.new('RGB', (4096, 4096))
         for i, im in enumerate(X.map(painting, range(16))): C.paste(im, ((i % 4)*1024, (i//4)*1024))
-    C.save(O/'paintings.png'); A.save(O/'prints.png'); print('signs', len(SG.SIGNS), 'prints 6 paintings 16')
+    painting(16, (2048, 1024)).save(O/'painting.png'); C.save(O/'paintings.png'); A.save(O/'prints.png'); print('signs', len(SG.SIGNS), 'prints 6 paintings 16')
