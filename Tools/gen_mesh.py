@@ -422,13 +422,9 @@ def stairs():
         if k != 'lift': trunk(s)
         cls = R[s['a']]['s']; wood = 'oak' if cls['k'] in 'pn' else 'steel_grey'; tr = 'lino_red' if cls['k'] in 'pn' else 'floor_steel'
         if k == 'lift':
-            for i in range(3):
-                a = y0+W*i/3; b = y0+W*(i+1)/3
-                for y in (a, b): m.box((x0, y-.03, zl), (x1, y+.03, zh), 'oak')
-                m.box((x1-.05, a, zl), (x1, b, zh), 'oak')
-                for u in np.linspace(a+.1, b-.1, 9): m.cyl((x0+.03, u, zl), (x0+.03, u, zl+2.1), .012, 'brass', 6, caps=False)
-                for h in (.05, 1., 2.1): m.box((x0+.02, a+.05, zl+h), (x0+.04, b-.05, zl+h+.03), 'brass')
-                m.box((x0, a, zl+2.13), (x0+.05, b, zh), 'oak')
+            m.box((x0, y0, zl), (x1, y1, zh), 'oak', '-z'); q = {**R[s['a']], 's': {**cls, 'w': 'oak', 'd': 'oak', 'k': 'p'}}; ht = min(H, R[s['a']]['ht']); zb = lambda u: zf(s['lo'], u)      # closed shafts in oak panelling; the gates (furnish.py) stand in the forward face, towards the lobby
+            for ax, at, n, a, b in (('y', y0, -1, x0, x1), ('y', y1, 1, x0, x1), ('x', x0, -1, y0, y1)): dress(m, q, ax, at-n*T, n, a, b, zb, ht)
+            for y, sg in ((y0, -1), (y1, 1)): [m.box((min(x, x+e*.035), min(y, y+sg*.035), zl), (max(x, x+e*.035), max(y, y+sg*.035), zl+ht), 'oak') for x, e in ((x0, -1), (x1, 1))]      # corner beads
             continue
         if k in ('ladder', 'ladder_out', 'spiral'):
             if k == 'spiral':
