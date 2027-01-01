@@ -7,6 +7,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "ShipSim.h"
 #include "TitanicAir.h"
+#include "TitanicFolk.h"
 #include "Sound/SoundBase.h"
 #include "TitanicCharacter.h"
 #include "TitanicShip.h"
@@ -30,16 +31,18 @@ void ATitanicEvents::Loop(const TCHAR* N, float V, float Dt, const FVector*)
 	TObjectPtr<UAudioComponent>& C = Loops.FindOrAdd(N); if (!C) { if (V < .005f) return; C = UGameplayStatics::CreateSound2D(this, Sound(N), 1, 1, 0, nullptr, false, false); if (!C) return; C->SetVolumeMultiplier(.001f); C->Play(FMath::FRand() * 3); C->ComponentTags.Add(TEXT("0")); }
 	const float Cur = FCString::Atof(*C->ComponentTags[0].ToString()), New = FMath::FInterpTo(Cur, V, Dt, 2.5f); C->ComponentTags[0] = *FString::SanitizeFloat(New); C->SetVolumeMultiplier(FMath::Max(.001f, New)); C->SetPitchMultiplier(bUnder ? .75f : 1.f);
 }
+FString ATitanicEvents::Floor(int32 Room) const
+{
+	if (!Sim->Rooms.IsValidIndex(Room)) return TEXT("wood");
+	const FShipRoom& R = Sim->Rooms[Room]; const FString T = R.Type.ToString();
+	if (T.StartsWith(TEXT("boiler")) || T.Contains(TEXT("engine")) || T.Contains(TEXT("tunnel")) || T.Contains(TEXT("turbine")) || T.StartsWith(TEXT("casing")) || T == TEXT("spiral_hall") || T == TEXT("steering_gear")) return TEXT("steel");
+	if (T.Contains(TEXT("grand_stair")) || T.StartsWith(TEXT("turkish")) || T.StartsWith(TEXT("galley")) || T.StartsWith(TEXT("dining1")) || T == TEXT("lav") || T == TEXT("bath") || T == TEXT("swimming_bath") || T.StartsWith(TEXT("pantry"))) return TEXT("tile");
+	if (T == TEXT("cab1") || T == TEXT("suite") || T == TEXT("reception") || T == TEXT("lounge") || T == TEXT("reading_room") || T.StartsWith(TEXT("restaurant")) || (T == TEXT("corr") && (R.Deck == TEXT("A") || R.Deck == TEXT("B") || R.Deck == TEXT("C")))) return TEXT("carpet");
+	return TEXT("wood");
+}
 void ATitanicEvents::Steps(ATitanicCharacter* P)
 {
-	const bool bRun = P->GetVelocity().Size() > 300; if (P->Stride - Stride < (bRun ? 125 : 78)) return; Stride = P->Stride; FString K = TEXT("wood");
-	if (P->FeetDepth > .04) K = TEXT("water"); else if (Sim->Rooms.IsValidIndex(P->Room))
-	{
-		const FShipRoom& R = Sim->Rooms[P->Room]; const FString T = R.Type.ToString();
-		if (T.StartsWith(TEXT("boiler")) || T.Contains(TEXT("engine")) || T.Contains(TEXT("tunnel")) || T.Contains(TEXT("turbine")) || T.StartsWith(TEXT("casing")) || T == TEXT("spiral_hall") || T == TEXT("steering_gear")) K = TEXT("steel");
-		else if (T.Contains(TEXT("grand_stair")) || T.StartsWith(TEXT("turkish")) || T.StartsWith(TEXT("galley")) || T.StartsWith(TEXT("dining1")) || T == TEXT("lav") || T == TEXT("bath") || T == TEXT("swimming_bath") || T.StartsWith(TEXT("pantry"))) K = TEXT("tile");
-		else if (T == TEXT("cab1") || T == TEXT("suite") || T == TEXT("reception") || T == TEXT("lounge") || T == TEXT("reading_room") || T.StartsWith(TEXT("restaurant")) || (T == TEXT("corr") && (R.Deck == TEXT("A") || R.Deck == TEXT("B") || R.Deck == TEXT("C")))) K = TEXT("carpet");
-	}
+	const bool bRun = P->GetVelocity().Size() > 300; if (P->Stride - Stride < (bRun ? 125 : 78)) return; Stride = P->Stride; const FString K = P->FeetDepth > .04 ? FString(TEXT("water")) : Floor(P->Room);
 	Play(*FString::Printf(TEXT("step_%s_%d"), *K, FMath::RandRange(0, 3)), bRun ? .55f : .32f, nullptr, FMath::FRandRange(.92f, 1.08f));
 }
 void ATitanicEvents::Ice()
@@ -81,13 +84,19 @@ void ATitanicEvents::Tick(float Dt)
 	Loop(TEXT("vent_lp"), bIn ? .5 * Sim->Power * Dry : 0, Dt); Loop(TEXT("wind_lp"), (bIn ? .05 : .9) * Way * Dry, Dt); Loop(TEXT("sea_lp"), (bIn ? .03 : .6) * Dry, Dt);
 	Loop(TEXT("steam_lp"), T > 90 && T < 3300 ? (bIn ? .10 * Hi : .85) * FMath::Clamp((3300 - T) / 300, 0., 1.) * Dry : 0, Dt);
 	Loop(TEXT("fire_lp"), Ty.StartsWith(TEXT("boiler_room")) && P->FeetDepth < 1 ? .8 * Dry : 0, Dt); Loop(TEXT("crowd_lp"), T > 2700 ? (T < End + 30 ? (bIn ? .10 : .5) * Hi : .55 * FMath::Exp(-(T - End - 30) / 500)) * Dry : T < 0 && (Ty.StartsWith(TEXT("dining")) || Ty == TEXT("smoking_room") || Ty == TEXT("general3")) ? .3 : 0, Dt);
+	{   // the band: waltzes, at the very end the hymn
+		static ATitanicFolk* Band = nullptr; if (!IsValid(Band)) Band = Cast<ATitanicFolk>(UGameplayStatics::GetActorOfClass(this, ATitanicFolk::StaticClass())); FVector B; double V = 0;
+		if (Band && Band->BandAt(B)) { const double D = FVector::Dist(E, B) / 100; const int32 A = Sim->FindRoom(B); const bool bBandOut = !Sim->Rooms.IsValidIndex(A) || Sim->Rooms[A].bOut; V = (P->Room == A || (bBandOut && !bIn) ? 1. : D < 30 ? .35 : .15) / (1 + FMath::Square(D / 11)) * Dry; if (V < .004) V = 0; }
+		Loop(TEXT("talk_lp"), Band && Band->Talk > 1.2 ? FMath::Min(.5, .13 * FMath::Sqrt(Band->Talk - 1)) * (bIn ? 1 : .7) * Dry : 0, Dt);
+		Loop(TEXT("band_waltz_lp"), T < 8280 ? V : 0, Dt); Loop(TEXT("band_hymn_lp"), T >= 8280 ? V : 0, Dt);
+	}
 	Loop(TEXT("under_lp"), bUnder ? 1 : 0, Dt); Loop(TEXT("gurgle_lp"), P->FeetDepth > -.3 && bIn ? .6 : 0, Dt); Loop(TEXT("breath_lp"), !bUnder && (P->Breath < .7 || P->Warmth < .8) ? 1.2 * FMath::Max(1 - P->Breath, 1 - P->Warmth) : 0, Dt);
 	double Rush = 0; for (const tsim::Link& L : Sim->Sim.links) if (FMath::Abs(L.flow) > .02 && T > 0) { const double D = FVector::Dist(E, FVector(L.pos.x, L.pos.y, L.pos.z) * 100) / 100; if (D < 45) Rush += FMath::Sqrt(FMath::Abs(L.flow)) / (1 + D * D / 30); } Loop(TEXT("rush_lp"), FMath::Min(1.2, Rush * .8) * (bUnder ? .5 : 1), Dt);
 	if (P->GetCharacterMovement()->IsMovingOnGround()) Steps(P); else Stride = P->Stride;
 	if (Passed(-37)) for (int32 i = 0; i < 1; ++i) Play(TEXT("bell"), .7f, nullptr); if (Passed(-36.2)) Play(TEXT("bell"), .7f); if (Passed(-35.4)) Play(TEXT("bell"), .7f); if (Passed(-24)) { const FVector B(7000, 0, 3000); Play(TEXT("telegraph"), 1, &B); }
 	if (Sim->bHit && Passed(.05)) { Play(TEXT("grind"), Sim->bHeadOn ? 1.3f : float(FMath::Clamp(1.1 - FMath::Abs(E.X - 8500) / 22000, .25, 1.))); if (Sim->bHeadOn) Play(TEXT("break"), 1); Ice(); } if (Sim->bHit && Passed(9)) { const FVector B(0, 0, 200); Play(TEXT("wtdoor"), 1.5f, &B); }
 	if (!bBroke && Sim->IsBroken()) { bBroke = true; if (T - End < 20) Play(TEXT("break"), 1.2f); }
-	if (const ATitanicShip* S = Cast<ATitanicShip>(UGameplayStatics::GetActorOfClass(this, ATitanicShip::StaticClass())); S && S->FunnelsDown != Fallen) { if (S->FunnelsDown > Fallen) Play(TEXT("break"), 1.1f, &S->LastFunnel, .8f); Fallen = S->FunnelsDown; }
+	if (const ATitanicShip* S = Cast<ATitanicShip>(UGameplayStatics::GetActorOfClass(this, ATitanicShip::StaticClass())); S && S->FunnelsDown != Fallen) { if (S->FunnelsDown > Fallen) Play(TEXT("break"), 1.1f, &S->LastFunnel, .8f); Fallen = S->FunnelsDown; } else if (S && S->Splashes != Plunged) { if (S->Splashes > Plunged) { const FVector M = (S->SplashA + S->SplashB) / 2; Play(TEXT("plunge"), 3.f, &M); } Plunged = S->Splashes; }
 	const double Stress = FMath::Clamp((T - 1500) / 7500, 0., 1.); Creak -= Dt * (.3 + 3 * Stress);
 	if (Creak < 0) { Creak = FMath::FRandRange(6., 16.); const double V = FMath::FRand(); if (T < 1200) { if (bIn) Play(*FString::Printf(TEXT("creak%d"), FMath::RandRange(0, 4)), .16f, nullptr, FMath::FRandRange(.8f, 1.1f)); } else if (V < .45) Play(*FString::Printf(TEXT("groan%d"), FMath::RandRange(0, 3)), .25f + .6f * Stress, nullptr, FMath::FRandRange(.75f, 1.1f)); else if (V < .85 || Stress < .7) Play(*FString::Printf(TEXT("creak%d"), FMath::RandRange(0, 4)), .3f + .3f * Stress, nullptr, FMath::FRandRange(.7f, 1.1f)); else Play(V < .93 ? TEXT("crash") : TEXT("thud"), .5f, nullptr, FMath::FRandRange(.85f, 1.1f)); }
 	Rocket(Dt);

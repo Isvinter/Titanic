@@ -24,6 +24,8 @@
 - **Boote**: Davits schwenken aus, Taljen laufen, Insassen steigen ein, wenn niemand hinsieht, danach wird gerudert.
 - **Bruch**: beide Bruchenden zeigen verbogene Platten, Trägerstümpfe, hängende Kabel und Rohre.
 - **Technik unter Deck**: Rohre, Kabelbahnen, Lüftungskanäle, Kilroy-Anzeiger, Kesselraumtelegrafen, Aschejektoren.
+- **Menschen an Bord**: 60 Figuren in Kleidung von 1912, rund 1 040 Auftritte stehender und sitzender Leute, dazu rund 280 Gehende, bis zu 490 Menschen gleichzeitig. Körper, Gesichter und Haare kommen aus dem CC0-Bestand von MakeHuman; die Kleider fallen im Stofflöser von Blender um die jeweilige Haltung (`Tools/folk*.py`). Wer wann wo ist, folgt den Schilderungen der Nacht (`Tools/gen_folk.py`): Kartenspieler im Rauchsalon, Heizer vor den Feuern, Stewards in den Gängen, Gruppen an den Booten, die Kapelle erst in der Halle, dann auf dem Bootsdeck, am Ende das Gedränge achtern. Niemand ist einer wirklichen Person nachgebildet. Die Leute stehen auch bei Schlagseite lotrecht, atmen, sehen den Spieler an, weichen Wasser und steilem Deck; gegangen wird mit bewegten Beinen und schwingendem Saum im Material, hin und her auf freien Linien (`TitanicFolk.cpp`).
+- **Musik und Stimmen**: Die Kapelle spielt den Donauwalzer, zuletzt „Näher, mein Gott, zu dir“ (Melodie Bethany; welche Weise es wirklich war, ist umstritten). Beides ist aus eigenen synthetischen Streichern gesetzt (`Tools/gen_music.py`). In der Nähe von Menschen ist leises Reden ohne verständliche Worte zu hören, ein stürzender Schornstein schlägt hörbar ins Wasser.
 - **Spielgerüst**: zehn Rollen, Freischaltung, Anzeige, Atem und Wärme, Speicherstand.
 
 ## Zuletzt geprüft
@@ -50,7 +52,8 @@
 - Stürzende Schornsteine zerstören nichts, was unter ihnen steht.
 - Das Kontaktmodell liefert für Vorpiek und Kesselraum 5 kein Leck; diese beiden kleinen Lecks sind gesetzt.
 - Kabinen sind Rechtecke, nicht Kabine für Kabine nach Plan; Kohlenbunker sind keine eigenen Räume.
-- Menschen gibt es nur in den Rettungsbooten, sonst ist das Schiff leer. Die Fristen der Rollen sind großzügig.
+- Die Menschen haben feste Haltungen und gehen nur auf geraden Strecken innerhalb eines Raums; sie reden nicht, öffnen keine Türen, steigen keine Treppen und stürzen nicht. Wird es zu nass oder zu steil, verschwinden sie, sobald niemand hinsieht.
+- Die Fristen der Rollen sind großzügig.
 
 ## Wiederaufnahme
 `Tools/all.sh [mat]` erzeugt und importiert alles neu (vorher `gen_rooms.py`, falls der Plan sich ändert), `Tools/ue_build.sh` baut den Code, `Tools/roomshot.py` und `Tools/shots.sh` machen Bilder.

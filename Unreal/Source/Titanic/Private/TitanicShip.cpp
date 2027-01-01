@@ -358,7 +358,7 @@ void ATitanicShip::BuildBoats()
 			const TArray<TSharedPtr<FJsonValue>>& D = O->GetArrayField(TEXT("dv"))[i]->AsArray(); B.Foot[i] = FVector(D[0]->AsNumber() * 100, B.Side * 1220, D[1]->AsNumber() * 100);
 			B.Arm[i] = AddMesh(Mesh(TEXT("davit_arm")), B.PartIdx, FTransform(Out, B.Foot[i]), false); B.Fall[i] = Free(TEXT("fall"), false); B.Block[i] = Free(TEXT("fall_block"), false);
 		}
-		for (int32 i = 0; i < (bCutter ? 2 : 4); ++i) { UStaticMeshComponent* C = AddMesh(Mesh(FString::Printf(TEXT("crowd_%s%d"), *Kind, i)), B.PartIdx, FTransform::Identity, false); C->AttachToComponent(B.C, FAttachmentTransformRules::KeepRelativeTransform); C->SetRelativeTransform(FTransform::Identity); C->SetVisibility(false); B.Crowd.Add(C); }
+		for (int32 i = 0; i < (bCutter ? 2 : 4); ++i) { UStaticMeshComponent* C = AddMesh(Mesh(FString::Printf(TEXT("crowd_%s%d"), *Kind, i)), B.PartIdx, FTransform::Identity, false); C->AttachToComponent(B.C, FAttachmentTransformRules::KeepRelativeTransform); C->SetRelativeTransform(FTransform::Identity); C->SetVisibility(false); C->SetCustomPrimitiveDataVector4(0, FVector4(0, 0, 1e6, 0)); C->SetCustomPrimitiveDataVector4(4, FVector4(0, 0, 0, 0)); B.Crowd.Add(C); }
 		for (int32 i = 0; i < 6; ++i)
 		{
 			const double X = (i / 2 - 1) * 175 - 40, S = i % 2 ? 1 : -1; const FVector L(X, S * (bCutter ? 100 : 130), 130); UStaticMeshComponent* C = AddMesh(Mesh(TEXT("oar")), B.PartIdx, FTransform::Identity, false);
