@@ -363,7 +363,7 @@ def outside(lamps):
         l = 7.7 if kind == 'cutter' else 9.14; x = ft(f); y = sg*12.45; boats.append(dict(no=no, x=r3(x), y=r3(y), z=r3(zb(x)+.35), side=sg, t=LAUNCH[no], mesh=kind, dv=[[r3(x+s*(l/2-.6)), r3(zb(x+s*(l/2-.6)))] for s in (-1, 1)])); [put('davit', x+s*(l/2-.6), sg*12.2, zb(x), 0 if sg > 0 else 180) for s in (-1, 1)]
     for sg in (-1, 1): put('collapsible', ft(228), sg*4.4, zb(ft(228))+rf+.05, 0)
     for a, b, h in ((232, 5.2, rf), (258, 5.2, rf), (352, 7.4, 0), (380, 7.4, 0), (478, 6.0, 0), (502, 6.0, 0), (395, 5, 1), (470, 5, 1), (420, 9, 1), (450, 9, 1), (530, 7, 1), (555, 7, 1), (590, 6, 1), (635, 6, 1), (655, 5, 0)):
-        for sg in (-1, 1): put('cowl_big' if h == 0 else 'cowl', ft(a), sg*b, zb(ft(a))+h, 0 if (a//2) % 2 else 180)
+        for sg in (-1, 1): put('cowl_big' if h == 0 else 'cowl', ft(a), sg*b, zb(ft(a))+(rf if sg > 0 and a in (352, 380) else h), 0 if (a//2) % 2 else 180)      # to starboard on the roof of the gymnasium
     for f, l in ((405, 1), (432, 1), (458, 1), (535, 1), (590, 1), (628, 1)): put('skylight', ft(f), 0, zb(ft(f))+l)
     for f, y in ((372, 4), (350, -4), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
     put('dome', 31.0, 0, zb(31.0)+rf+.02); put('dome_aft', -39.6, 0, zb(-39.6)+1.02); put('bridge', ft(185), 0, zb(ft(185)))
