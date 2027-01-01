@@ -10,7 +10,7 @@ def put(n, x, y, z, yaw=0, pitch=0, roll=0, s=1):
     t = [r3(x), r3(y), r3(z), r3(yaw % 360), r3(pitch), r3(roll), r3(s)]
     while len(t) > 4 and t[-1] == (1 if len(t) == 7 else 0): t.pop()
     AT[n].append(t)
-VAR = dict(coat_rail=('coat_rail', 'coat_rail2'), wine=('wine', 'wine', 'wine2', 'wine3'), glasses=('glasses', 'glasses2', 'glasses3'), wicker=('wicker', 'wicker2'), notice=('notice', 'notice2'), cap=('cap', 'cap2'), teddy=('teddy', 'teddy2'), shelf_linen=('shelf_linen', 'shelf_linen2'), files=('files', 'files2'), frame=('frame', 'frame2', 'frame3', 'frame4', 'frame5'), newspaper=('newspaper', 'newspaper2'), letters=('letters', 'letters2'), hat_lady=('hat_lady', 'hat_lady2', 'hat_lady3'), bundle=('bundle', 'bundle2', 'bundle3'), linen_stack=('linen_stack', 'linen_stack2'), telegram=('telegram', 'telegram2'), hatbox=('hatbox', 'hatbox2', 'hatbox3'), carpetbag=('carpetbag', 'carpetbag2'), flowers=('flowers', 'flowers2', 'flowers3'), sea_chest=('sea_chest', 'sea_chest2'), sofa=('sofa', 'sofa3', 'sofa2'), armchair=('armchair', 'armchair2'), armchair_red=('armchair_red', 'armchair_red', 'armchair_red2'), stool=('stool', 'stool', 'stool2'), chaise=('chaise', 'chaise2'), bookcase=('bookcase', 'bookcase2', 'bookcase3'), books=('books', 'books3'), books2=('books2', 'books4'), bottle=('bottle', 'bottle3', 'bottle2', 'bottle4', 'bottle5'), vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
+VAR = dict(rug=('rug', 'rug2', 'rug3'), chair_mah=('chair_mah', 'chair_mah2', 'chair_mah3'), coat_rail=('coat_rail', 'coat_rail2'), wine=('wine', 'wine', 'wine2', 'wine3'), glasses=('glasses', 'glasses2', 'glasses3'), wicker=('wicker', 'wicker2'), notice=('notice', 'notice2'), cap=('cap', 'cap2'), teddy=('teddy', 'teddy2'), shelf_linen=('shelf_linen', 'shelf_linen2'), files=('files', 'files2'), frame=('frame', 'frame2', 'frame3', 'frame4', 'frame5'), newspaper=('newspaper', 'newspaper2'), letters=('letters', 'letters2'), hat_lady=('hat_lady', 'hat_lady2', 'hat_lady3'), bundle=('bundle', 'bundle2', 'bundle3'), linen_stack=('linen_stack', 'linen_stack2'), telegram=('telegram', 'telegram2'), hatbox=('hatbox', 'hatbox2', 'hatbox3'), carpetbag=('carpetbag', 'carpetbag2'), flowers=('flowers', 'flowers2', 'flowers3'), sea_chest=('sea_chest', 'sea_chest2'), sofa=('sofa', 'sofa3', 'sofa2'), armchair=('armchair', 'armchair2'), armchair_red=('armchair_red', 'armchair_red', 'armchair_red2'), stool=('stool', 'stool', 'stool2'), chaise=('chaise', 'chaise2'), bookcase=('bookcase', 'bookcase2', 'bookcase3'), books=('books', 'books3'), books2=('books2', 'books4'), bottle=('bottle', 'bottle3', 'bottle2', 'bottle4', 'bottle5'), vest=('vest', 'vest2'), laundry=('laundry', 'laundry2'), bed_brass=('bed_brass2', 'bed_brass', 'bed_brass3', 'bed_brass2', 'bed_brass'), bed_single=('bed_single2', 'bed_single'), berth2=('berth4', 'berth2', 'berth3', 'berth4'), berth_box=('berth_box2', 'berth_box'), bunk=('bunk3', 'bunk', 'bunk2', 'bunk4', 'bunk3'), trunk=('trunk2', 'trunk3', 'trunk', 'trunk4'), crate=('crate2', 'crate3', 'crate', 'crate4', 'crate5'), shelf=('shelf', 'shelf2', 'shelf3'), boots=('boots', 'boots2', 'boots', 'boots3', 'boots'), suitcase=('suitcase', 'suitcase2', 'suitcase3', 'suitcase2'), towels=('towels', 'towels', 'towels2'))
 BASE = {v: k for k, V in VAR.items() for v in V}
 def variant(n, x, y, own={}): V = own.get(n) or VAR.get(n); return V[int(abs(x*7.3+y*3.1)*10) % len(V)] if V else n      # the same thing in several makes, chosen by its place
 @functools.lru_cache(None)
@@ -32,7 +32,7 @@ class Room:
         if (r['hullP'] or r['hullS']) and s.x1-s.x0 > 3:               # rooms tapering towards stem or stern: keep the part that gives the largest rectangle
             X = np.linspace(s.x0, s.x1, 25); z = s.z0+G_sheer(X); hb = np.maximum(0, bw(r['deck'], X)-.5 if r['deck'] in ('A', 'BOAT') else np.minimum(half(X, z), half(X, z+top))-.42); lo = -hb if r['hullP'] else np.full(25, r['y0']); hi = hb if r['hullS'] else np.full(25, r['y1'])
             A_, i, j = max(((X[j]-X[i])*max(0, hi[i:j+1].min()-lo[i:j+1].max()), i, j) for i in range(24) for j in range(i+1, 25))
-            if A_ > 1.12*(s.x1-s.x0)*max(0, hi.min()-lo.max()): s.x0, s.x1 = float(X[i]), float(X[j])
+            if A_ > 1.12*(s.x1-s.x0)*max(0, hi.min()-lo.max()): s.end = {k: (x, float(max(lo[a], r['y0']+T)), float(min(hi[a], r['y1']-T))) for k, x, a, b in (('A', s.x0, 0, i), ('F', s.x1, 24, j)) if a != b}; s.x0, s.x1 = float(X[i]), float(X[j])      # end: the bulkhead beyond that part, with its breadth
         def edge(sg):                                                  # usable half breadth: narrowest point of the lining over furniture height
             xs = np.linspace(s.x0, s.x1, 5); z = s.z0+G_sheer(xs); return min(float((bw(r['deck'], xs)-.1 if r['deck'] in ('A', 'BOAT') else np.minimum(half(xs, z), half(xs, z+top))-.42).min()), 99)
         s.y0 = -edge(-1) if r['hullP'] else r['y0']+T; s.y1 = edge(1) if r['hullS'] else r['y1']-T
@@ -43,14 +43,15 @@ class Room:
             st = t['kind'] in ('stair_out', 'edge_f', 'edge_a') or (t['kind'] == 'stair' and t['y1']-t['y0'] <= 1.7); s.solid.append((t['x0'], t['y0'], t['x1'], t['y1'])); s.occ.append((t['x0']-(1.4 if t['kind'] != 'grand' else 2.2), t['y0']-.5, t['x1']+(1.4 if st else .25), t['y1']+.5)); t['kind'] not in ('grand', 'ladder') and s.occ.extend([(t['x0']-1.3, t['y0']-1.0, t['x0']+.1, t['y1']+1.0), (t['x1']-.1, t['y0']-1.0, t['x1']+1.3, t['y1']+1.0)])   # room to turn at both ends
         for l in ladders: s.occ.append((l['x']-1.1, l['y']-.6, l['x']+.4, l['y']+.6))
         for x, y in ends: s.occ.append((x-.4, y-.4, x+.4, y+.4)); s.tg.append((x, y))
-    own = {}                                                           # makes used in this room instead of those in VAR
+    end = {}; own = {}                                                           # makes used in this room instead of those in VAR
     L = property(lambda s: s.x1-s.x0); W = property(lambda s: s.y1-s.y0); cx = property(lambda s: (s.x0+s.x1)/2); cy = property(lambda s: (s.y0+s.y1)/2)
     def z(s, x): return s.z0+float(G_sheer(x))
-    def free(s, b): return b[0] >= s.x0-.01 and b[1] >= s.y0-.01 and b[2] <= s.x1+.01 and b[3] <= s.y1+.01 and all(b[2] <= o[0]+.005 or b[0] >= o[2]-.005 or b[3] <= o[1]+.005 or b[1] >= o[3]-.005 for o in s.occ)
-    def at(s, n, x, y, yaw=0, pad=.0, dz=0, jitter=0, force=False, fp=None):
+    def side(s, k): return s.end[k] if k in s.end else {'P': (s.y0, s.x0, s.x1), 'S': (s.y1, s.x0, s.x1), 'A': (s.x0, s.y0, s.y1), 'F': (s.x1, s.y0, s.y1)}[k]      # place of a wall, extent along it
+    def free(s, b, beyond=False): return (beyond or b[0] >= s.x0-.01 and b[1] >= s.y0-.01 and b[2] <= s.x1+.01 and b[3] <= s.y1+.01) and all(b[2] <= o[0]+.005 or b[0] >= o[2]-.005 or b[3] <= o[1]+.005 or b[1] >= o[3]-.005 for o in s.occ)
+    def at(s, n, x, y, yaw=0, pad=.0, dz=0, jitter=0, force=False, fp=None, beyond=False):
         d, w = fp or LIB[n][3]; k = int(round(yaw/90)) % 2; a, b = (w, d) if k else (d, w); bx = (x-a/2-pad, y-b/2-pad, x+a/2+pad, y+b/2+pad)
         if pad: bx = (max(bx[0], min(s.x0, x-a/2)), max(bx[1], min(s.y0, y-b/2)), min(bx[2], max(s.x1, x+a/2)), min(bx[3], max(s.y1, y+b/2)))
-        if not force and not s.free(bx): return False
+        if not force and not s.free(bx, beyond): return False
         n = variant(n, x, y, s.own)
         s.occ.append((x-a/2, y-b/2, x+a/2, y+b/2)); put(n, x, y, s.z(x)+dz, yaw+jitter*s.q.uniform(-1, 1)); s.log.append((n, AT[n][-1], (x-a/2, y-b/2, x+a/2, y+b/2), (LIB[n][1] == 0 or LIB[n][1] >= 3 and s.L*s.W < (45 if s.r['type'] in ('baggage', 'verandah', 'cargo') else 75)) and dz < 1 and LIB[n][4])); return True   # in cabins loose pieces count as obstacles too
     def on(s, n, dx=0, dy=0, yaw=0, jitter=0, dz=.004):                 # on top of the piece placed last, in its own axes
@@ -86,9 +87,9 @@ class Room:
     def near(s, n, px, py, walls='PSAF', gap=.02, far=False, pad=0, spread=0):  # free place at a wall closest to (or farthest from) a point
         d, w = LIB[n][3]; C = []; gap = s.rib(n, gap)
         for k in walls:
-            lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1)
-            for u in np.arange(lo+w/2+.02, hi-w/2-.01, .1): x, y, yaw = {'P': (u, s.y0+d/2+gap, 90), 'S': (u, s.y1-d/2-gap, 270), 'A': (s.x0+d/2+gap, u, 0), 'F': (s.x1-d/2-gap, u, 180)}[k]; C.append(((-1 if far else 1)*np.hypot(x-px, y-py)+spread*s.q.random(), x, y, yaw))
-        return any(s.at(n, x, y, yaw, pad) for _, x, y, yaw in sorted(C))
+            at, lo, hi = s.side(k)
+            for u in np.arange(lo+w/2+.02, hi-w/2-.01, .1): x, y, yaw = {'P': (u, at+d/2+gap, 90), 'S': (u, at-d/2-gap, 270), 'A': (at+d/2+gap, u, 0), 'F': (at-d/2-gap, u, 180)}[k]; C.append(((-1 if far else 1)*np.hypot(x-px, y-py)+spread*s.q.random(), x, y, yaw, k in s.end))
+        return any(s.at(n, x, y, yaw, pad, beyond=e) for _, x, y, yaw, e in sorted(C))
     def flat(s, n, k, hi=False, gap=.03, front=False):                  # bed or berth lengthwise along wall k, head in the low or high corner; front: open side fixed by the wall
         l, w = LIB[n][3]; e = 1 if hi else 0
         if k in 'PS': x, y = (s.x1-l/2-gap if e else s.x0+l/2+gap), (s.y0+w/2+gap if k == 'P' else s.y1-w/2-gap); yaw = (0 if k == 'P' else 180) if front else 180*e
@@ -100,7 +101,7 @@ class Room:
         for k in walls:
             side = (k == 'P' and s.r['hullP']) or (k == 'S' and s.r['hullS'])
             if (side or k in s.r.get('glass', '')) and not deep: continue
-            lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1); c = np.arange(lo+w/2+.03, hi-w/2-.02, .1)
+            at, lo, hi = s.side(k); c = np.arange(lo+w/2+.03, hi-w/2-.02, .1)
             if not len(c): continue
             c = c[np.argsort(abs(c-(lo+hi)/2))] if pick == 'mid' else s.q.permutation(c) if pick == 'any' else c[np.argsort(abs(c-pick))]
             if tol < 99: c = c[abs(c-pick) < tol]
@@ -109,7 +110,7 @@ class Room:
             out = max(gap, .115) if rib and w >= .76 else gap if rib else gap+.018   # in front of the panel mouldings
             if side: out = -.13                                        # the deep case bridges the gap to the lining
             for u in c:
-                x, y, yaw = {'P': (u, s.y0-.02+out, 90), 'S': (u, s.y1+.02-out, 270), 'A': (s.x0-.02+out, u, 0), 'F': (s.x1+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
+                x, y, yaw = {'P': (u, at-.02+out, 90), 'S': (u, at+.02-out, 270), 'A': (at-.02+out, u, 0), 'F': (at+.02-out, u, 180)}[k]; b = (x-w/2, y-d, x+w/2, y+d) if k in 'PS' else (x-d, y-w/2, x+d, y+w/2); hit = lambda q: b[2] > q[0]+.01 and b[0] < q[2]-.01 and b[3] > q[1]+.01 and b[1] < q[3]-.01
                 if any(abs((dx if k in 'PS' else dy)-u) < w/2+dw and abs((dy if k in 'PS' else dx)-(y if k in 'PS' else x)) < .3+gap and (lo_ < 2.1 or kd == 'open') for ax, dx, dy, dw, kd in s.dw): continue
                 if any(hit(q) and q[4] < hi_ and q[5] > lo_ for q in s.hung) or any(hit(e[2]) and shape(e[0])[2] > lo_+(.25 if deep else .02) for e in s.log) or any(hit(q) for q in s.solid): continue
                 put(variant(n, x, y, s.own), x, y, s.z(x)+z, yaw); s.hung.append((*b, lo_, hi_)); return True
@@ -119,22 +120,23 @@ class Room:
         gap = s.rib(n, gap)
         if n.startswith('kentia') and min(s.L, s.W) > 3: gap = .32; w += .6    # room for the leaves
         for k in walls:
-            lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1); c = np.arange(lo+w/2+.02, hi-w/2-.01, .1)
+            at, lo, hi = s.side(k); c = np.arange(lo+w/2+.02, hi-w/2-.01, .1)
             if not len(c): continue
             if order == 'mid': c = c[np.argsort(abs(c-(lo+hi)/2))]
             elif order == 'end': c = c[::-1]
             elif order == 'any': c = s.q.permutation(c)
             for u in c:
-                x, y, yaw = {'P': (u, s.y0+d/2+gap, 90), 'S': (u, s.y1-d/2-gap, 270), 'A': (s.x0+d/2+gap, u, 0), 'F': (s.x1-d/2-gap, u, 180)}[k]
-                if s.at(n, x, y, yaw, pad, dz): return (x, y, yaw)
+                x, y, yaw = {'P': (u, at+d/2+gap, 90), 'S': (u, at-d/2-gap, 270), 'A': (at+d/2+gap, u, 0), 'F': (at-d/2-gap, u, 180)}[k]
+                if s.at(n, x, y, yaw, pad, dz, beyond=k in s.end): return (x, y, yaw)
         return None
     def grid(s, n, dx, dy, fn=None, m=.5, yaw=0, on=()):                      # regular pattern over the free area
-        d, w = LIB[n][3]; nx, ny = max(1, int((s.L-2*m+dx-d)/dx)), max(1, int((s.W-2*m+dy-w)/dy)); c = 0
+        N = n if isinstance(n, tuple) else (n,); d, w = np.max([LIB[k][3] for k in N], 0); nx, ny = max(1, int((s.L-2*m+dx-d)/dx)), max(1, int((s.W-2*m+dy-w)/dy)); c = 0      # several names: one after the other
         for i in range(nx):
             for j in range(ny):
                 x, y = s.cx+(i-(nx-1)/2)*dx, s.cy+(j-(ny-1)/2)*dy
-                if s.at(n, x, y, yaw): c += 1; on and s.on(on[s.q.integers(len(on))], jitter=40); fn and fn(x, y)
+                if s.at(N[(i*3+j) % len(N)], x, y, yaw): c += 1; on and s.on(on[s.q.integers(len(on))], jitter=40); fn and fn(x, y)
         return c
+APPL = ('egg_boiler', 'cutlery', 'slicer', 'moulds', 'toaster')
 def G_sheer(x): x = np.asarray(x, float); return np.where(x > 10, 3.96*np.maximum(0, (x-10)/119.5)**2, 1.52*np.maximum(0, (-x-30)/99.5)**2)
 def off(s, n, x, y, dx, dy, yaw, a): c, k = np.cos(np.radians(a)), np.sin(np.radians(a)); return s.at(n, x+dx*c-dy*k, y+dx*k+dy*c, yaw+a, jitter=4)
 def seat_table(s, tab, ch, x, y, sides=2, long=1.9):                   # chairs along the long sides (table axis x)
@@ -185,7 +187,7 @@ def cabin(s, cls):
         for n, t, b, _ in list(s.log):
             if not n.startswith('bed_'): continue
             lx = b[2]-b[0] > b[3]-b[1]; cx, cy = (b[0]+b[2])/2, (b[1]+b[3])/2; o = ((b[3]-b[1]) if lx else (b[2]-b[0]))/2+.58; x, y = (cx, cy+(o if s.cy > cy else -o)) if lx else (cx+(o if s.cx > cx else -o), cy); hx, hy = (1.05, .52) if lx else (.52, 1.05)
-            if s.x0 < x-hx and x+hx < s.x1 and s.y0 < y-hy and y+hy < s.y1 and not any(x-hx < c[2] and x+hx > c[0] and y-hy < c[3] and y+hy > c[1] for c in s.solid): put('rug', x, y, s.z(x)+.004, 0 if lx else 90)
+            if s.x0 < x-hx and x+hx < s.x1 and s.y0 < y-hy and y+hy < s.y1 and not any(x-hx < c[2] and x+hx > c[0] and y-hy < c[3] and y+hy > c[1] for c in s.solid): put(variant('rug', x, y), x, y, s.z(x)+.004, 0 if lx else 90)
     # small things of the people who live here
     r5 = np.random.default_rng(s.r['id']*13+5); u = r5.random(8); had = {e[0] for e in s.log}
     if cls == 1:
@@ -196,14 +198,14 @@ def cabin(s, cls):
     u[4] < (.6 if cls == 1 else .35) and s.near('slippers', s.cx, s.cy, spread=3); u[5] < .16 and s.near('doll' if u[6] < .5 else 'toy_top', s.cx, s.cy, spread=2); cls == 1 and A_ > 13 and u[7] < .08 and s.near('pram', dx, dy, spread=2); cls == 1 and u[7] > .6 and s.near('umbrellas', dx, dy, spread=1)
     # on the walls: coats, towels, pictures, notices, curtains at the ports
     if cls == 1: s.hang(f'pic{(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19)[q0.integers(12)]}', q0.permutation(list('AFPS')), 1.25, 'any') and A_ > 13 and s.hang(f'pic{(0, 1, 2, 3, 4, 5, 6, 7, 16, 17, 18, 19, 8, 9, 20, 21)[q0.integers(16)]}', q0.permutation(list('AFPS')), 1.25, 'any'); s.hang(('coat', 'coat2', 'coat3')[q0.integers(3)], 'AFPS', 1.75, dx if abs(s.cx-dx) < s.L/2-.3 else dy)
-    elif cls == 2: s.hang('hooks', 'AFPS', 1.7, 'any'); s.hang(('coat', 'coat2', 'coat3')[q0.integers(3)], 'AFPS', 1.75, 'any'); p < .3 and s.hang('pic15', 'AFPS', 1.2, 'any')
-    else: s.hang('hooks', 'AFPS', 1.7, 'any'); s.hang('coat' if p < .5 else 'coat2', 'AFPS', 1.7, 'any'); p2 < .4 and s.hang('coat2', 'AFPS', 1.7, 'any'); p < .25 and s.hang('pic11' if p2 < .5 else 'pic10', 'AFPS', 1.15, 'any')
+    elif cls == 2: s.hang('hooks', 'AFPS', 1.7, 'any'); s.hang(('coat', 'coat2', 'coat3')[q0.integers(3)], 'AFPS', 1.75, 'any'); p < .3 and s.hang('pic15', 'AFPS', 1.45, 'any')
+    else: s.hang('hooks', 'AFPS', 1.7, 'any'); s.hang('coat' if p < .5 else 'coat2', 'AFPS', 1.7, 'any'); p2 < .4 and s.hang('coat2', 'AFPS', 1.7, 'any'); p < .25 and s.hang('pic11' if p2 < .5 else 'pic10', 'AFPS', 1.30, 'any')
     s.hang('towels', 'AFPS', 1.35, 'any'); cls < 3 and drapes(s, ('curtains_l', 'curtains_g', 'curtains_l')[s.r['id'] % 3] if cls == 1 else 'curtains_l')
 def drapes(s, n):                                                      # curtains at the ports of the ship's side
     for sg, k in ((-1, 'hullP'), (1, 'hullS')):
         if not s.r[k]: continue
         for p in ports(s.r):
-            x, z = p[0], s.z(p[0]); zt = z+min(p[1]+p[3]+.10, s.r['h']-.10); y = float(half(x, zt))-.27; big = p[2] > .3
+            x, z = p[0], s.z(p[0]); zt = z+min(p[1]+p[3]+.10, s.r['h']-.10); y = float(min(half(x, zt)-.27, half(x, zt-.65)-.13)); big = p[2] > .3
             if y > 1.3: put(('curtains' if n == 'curtains_l' else n) if big else 'curtains_l', x, sg*y, zt, -90*sg)
 def panes(s): return [({('x', 1): 'A', ('x', -1): 'F', ('y', 1): 'P', ('y', -1): 'S'}[ax, n], at, n, u, z) for ax, at, n, u, z in s.r['wins']]
 def window_curtains(s, n, only=None):
@@ -220,7 +222,7 @@ def pendants(s, n, dx=3., dy=3.):                                     # lamps ha
     nx, ny = max(1, round(s.L/dx)), max(1, round(s.W/dy)); [put(n, x, y, s.z(x)+s.r['h']-.01) for i in range(nx) for j in range(ny) for x, y in ((s.x0+(i+.5)*s.L/nx+.6, s.y0+(j+.5)*s.W/ny+.4),) if s.x0+.3 < x < s.x1-.3 and s.y0+.3 < y < s.y1-.3]
 def lifts(s, us):                                                      # gates of the electric lifts side by side in the forward or after wall
     for k in 'FA':
-        if sum(s.hang('lift_gate', k, 0, u, over=True) for u in us): return True
+        if sum(s.hang('lift_gate', k, 0, u, over=True) for u in us): s.hang('sg_lifts', k, 1.95, us[-1], tol=1.8); return True
 def loose(s, n, k=1):
     c = 0
     for _ in range(k*14):
@@ -241,7 +243,9 @@ def bath_mat(s): t = s.log[-1][1]; a = np.radians(t[3] if len(t) > 3 else 0); x,
 def desk_like(s, n, ch, off):                                          # a chair in front of the piece of that name
     for e in s.log:
         if e[0] == n: t = e[1]; a = np.radians(t[3] if len(t) > 3 else 0); return s.at(ch, t[0]+off*np.cos(a), t[1]+off*np.sin(a), np.degrees(a)+180, jitter=14)
-def jug(s): return s.on('carafe_s', -.10, .235) if s.log[-1][0] == 'washstand1' else s.on('carafe', -.12, 0)      # beside the basin, not in it
+def jug(s):                                                             # beside the basin, not in it
+    if s.r['id'] % 2 and s.log[-1][0] == 'washstand1' and s.r['type'] in ('cab2', 'officer', 'engineer'): s.on('shaving_set', .03, -.232, 90)
+    return s.on('carafe_s', -.10, .235) if s.log[-1][0] == 'washstand1' else s.on('carafe', -.12, 0)
 def desk_chair(s, ch='chair_mah'): t = s.log[-1][1]; a = np.radians(t[3] if len(t) > 3 else 0); return s.at(ch, t[0]+.68*np.cos(a), t[1]+.68*np.sin(a), np.degrees(a)+180, jitter=12)
 def near_wall(s, n): return s.wall(n, s.q.permutation(list('PSAF')), 'any', gap=.12)
 def band(s):                                                           # the musicians' corner by the piano just placed
@@ -284,11 +288,11 @@ def furnish(s):
     elif t == 'reception':
         columns(s, 'column', h, 5.2, 5.2); [w('sofa', k, 'mid') for k in 'PSPS']; w('piano', 'FA', 'mid') and (s.on('flowers', -.15, .5), band(s)); [w('kentia', k, 'any') for k in 'PSAFPS']; seating(s, 'wicker', 'table_wicker', 3.1, 3.0); s.hang('pic12', 'AF', 1.2); s.hang('wall_clock', 'FA', 2.0)
     elif t == 'dining1': columns(s, 'column', h, 5.6, 5.4); [w('sideboard', k, 'mid') for k in 'AAFF']; w('piano', 'AF') and s.on('flowers', -.15, .5); [w('kentia2', k, 'any') for k in 'AFAF']; dining(s, 'table_dining', 'chair_leather', 3.0, 2.75, 1.9, ('flowers', 'cooler', 'flowers', 'bottle')); s.hang('wall_clock', 'FA', 2.2)
-    elif t == 'restaurant': columns(s, 'column_oak', h, 5, 6); [w('sideboard', k, 'mid') for k in 'AP']; [w('kentia', k, 'any') for k in 'AFPS']; dining(s, 'table_dining4', 'chair_mah', 2.4, 2.5, 1.3, ('table_lamp',)); [s.hang(f'pic{i}', k, 1.2, 'any') for i, k in ((5, 'A'), (2, 'F'), (4, 'P'))]
-    elif t == 'cafe_parisien': s.grid('table_cafe', 2.4, 2.2, lambda x, y: [s.at('wicker', x+.85*c, y, 180 if c > 0 else 0, jitter=8) for c in (-1, 1)], .3, on=('flowers', 'tea_tray', 'glasses')); [w('kentia2', k, 'any') for k in 'AFAF']
+    elif t == 'restaurant': columns(s, 'column_oak', h, 5, 6); [w('sideboard', k, 'mid') for k in 'AF']; [w('kentia', k, 'any') for k in 'AFPS']; dining(s, 'table_dining4', 'chair_mah', 2.4, 2.5, 1.3, ('table_lamp',)); [s.hang(f'pic{i}', k, 1.2, 'any') for i, k in ((5, 'A'), (2, 'F'), (4, 'P'))]
+    elif t == 'cafe_parisien': [w(('ivy', 'ivy2', 'ivy3')[i % 3], k, 'any') for i, k in enumerate('PSAFPSPSPS')]; s.grid('table_cafe', 2.4, 2.2, lambda x, y: [s.at('wicker', x+.85*c, y, 180 if c > 0 else 0, jitter=8) for c in (-1, 1)], .3, on=('flowers', 'tea_tray', 'glasses')); [w('kentia2', k, 'any') for k in 'AFAF']
     elif t == 'dining2': columns(s, 'column_oak', h, 6, 6); w('piano', 'AF', 'mid'); w('sideboard', 'AF'); dining(s, 'table_dining', 'chair_leather', 2.9, 2.6, 1.9, ('carafe', 'flowers', 'carafe')); s.hang('wall_clock', 'FA', 2.2); [s.hang(f'pic{i}', 'AF', 1.3, 'any') for i in (1, 3)]
     elif t == 'dining3': columns(s, 'pillar', h, 6, 5); s.grid('table_long', 2.75, 3.3, lambda x, y: (s.on('mess'), [[s.at('chair_3rd', x+sg*.68, y+dy, 180 if sg > 0 else 0, jitter=5) for dy in (-.85, 0, .85)] for sg in (-1, 1)]), .55); [s.hang(n, 'AF', 1.15, 'any') for n in ('pic10', 'pic11', 'pic15', 'pic0')]; w('sideboard', 'AF', 'any') and s.on('urn', 0, -.5); s.hang('wall_clock', 'FA', 1.75)
-    elif t == 'lounge': s.own = dict(armchair=('armchair', 'armchair_red2', 'armchair'), sofa=('sofa3', 'sofa2')); columns(s, 'column_oak', h, 7, 6.5); w('fireplace', 'AF', 'mid') and (s.on('statue', -.1, 0) if 0 else s.on('flowers', -.05, .6), s.on('flowers', -.05, -.6)); [w('bookcase', k) for k in 'FF']; [w('statue', k, 'any') for k in 'PS']; [w('kentia', k, 'any') for k in 'PSAF']; w('desk', 'PS', 'any') and s.on('letters', .06, 0); seating(s, 'armchair', 'table_tea', 3.4, 3.2, 'sofa', ('books', 'tea_tray', 'flowers', 'cards', 'newspaper', 'chess')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((2, 'A'), (4, 'F'), (6, 'A'), (8, 'P'), (9, 'S'))]
+    elif t == 'lounge': s.own = dict(armchair=('armchair', 'armchair_red2', 'armchair'), sofa=('sofa3', 'sofa2')); columns(s, 'column_oak', h, 7, 6.5); w('fireplace', 'AF', 'mid') and (s.on('flowers', -.05, .6), s.on('flowers', -.05, -.6)); [w('bookcase', k) for k in 'FF']; [w('statue', k, 'any') for k in 'PS']; [w('kentia', k, 'any') for k in 'PSAF']; w('desk', 'PS', 'any') and s.on('letters', .06, 0); seating(s, 'armchair', 'table_tea', 3.4, 3.2, 'sofa', ('books', 'tea_tray', 'flowers', 'cards', 'newspaper', 'chess')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((2, 'A'), (4, 'F'), (6, 'A'), (8, 'P'), (9, 'S'))]
     elif t == 'reading_room': w('fireplace', 'AF', 'mid') and s.on('flowers', -.05, .6); [w('desk', 'PSAF', 'mid', pad=.45) and (s.on('letters', .06, 0), s.on('table_lamp', -.12, .42), desk_chair(s)) for _ in range(5)]; A_ > 60 and [s.at('writing_table', x, s.cy, 0) and [s.at('chair_mah', x+e*.95, s.cy, 180 if e > 0 else 0, jitter=8) for e in (-1, 1)] for x in (s.cx-2, s.cx+2)]; [w('fern', k, 'any') for k in 'PS']; seating(s, 'armchair_red', 'table_tea', 3.4, 3.2, 'sofa', ('books', 'flowers', 'letters')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((4, 'A'), (9, 'F'))]
     elif t == 'smoking_room': columns(s, 'column_oak', h, 7, 6); w('fireplace_dark', 'AF', 'mid') and s.hang('pic3', 'AF', 1.45); [w('spittoon', k, 'any') for k in 'PSAF']; [w('kentia2', k, 'any') for k in 'PS']; seating(s, 'armchair_leather', 'table_card', 3.1, 3.1, 'sofa_leather', ('cards', 'ashtray', 'glasses', 'pipe_set', 'cards', 'chess', 'newspaper')); [s.hang(f'pic{i}', k, 1.35, 'any') for i, k in ((0, 'P'), (1, 'S'), (7, 'P'), (6, 'S'), (8, 'F'))]
     elif t in ('smoke2', 'library2', 'smoke3', 'general3', 'maids_saloon'):
@@ -296,15 +300,20 @@ def furnish(s):
         if t in ('smoke3', 'general3'): t == 'general3' and w('piano', 'AF', 'mid') and s.on('books2', -.15, .4); t == 'smoke3' and w('bar', 'AF', 'mid'); [w('settee3', k) for k in 'PSPS']; s.grid('table_card', 3, 2.6, lambda x, y: (s.on(('cards', 'glasses', 'ashtray', 'books', 'chess', 'pipe_set')[s.q.integers(6)]), [s.at('chair_3rd', x+.8*np.cos(a), y+.8*np.sin(a), np.degrees(a)+180, jitter=10) for a in (0, PI2, 2*PI2, 3*PI2)]), .7); [s.hang(n, 'AFPS', 1.15, 'any') for n in ('pic10', 'pic11', 'notice')]; t == 'smoke3' and [w('spittoon', k, 'any') for k in 'PSA']
         else:
             t == 'smoke2' and w('bar', 'AF', 'mid'); t == 'library2' and [w('desk', k, 'any', pad=.4) and (s.on('letters', .06, 0), s.on('table_lamp', -.12, .42), desk_chair(s)) for k in 'PSPS']; [w('kentia2', k, 'any') for k in 'PSA']; seating(s, 'armchair_leather' if t == 'smoke2' else 'chair_mah', 'table_card', 3, 2.9, 'sofa_leather' if t == 'smoke2' else 'sofa', ('cards', 'ashtray', 'glasses', 'pipe_set', 'chess') if t == 'smoke2' else ('books', 'books2', 'letters', 'tea_tray', 'newspaper')); [s.hang(f'pic{i}', k, 1.3, 'any') for i, k in ((1, 'A'), (0, 'F'), (7, 'P'), (3, 'S'))]
-    elif t == 'verandah': [w('kentia', k, 'any') for k in 'PSAFPS']; seating(s, 'wicker', 'table_wicker', 2.7, 2.6, None, ('tea_tray', 'flowers', 'glasses'))
+    elif t == 'verandah': [w(('ivy', 'ivy2', 'ivy3')[i % 3], k, 'any') for i, k in enumerate('PSAFPS')]; [w('kentia', k, 'any') for k in 'PSAF']; seating(s, 'wicker', 'table_wicker', 2.7, 2.6, None, ('tea_tray', 'flowers', 'glasses'))
     elif t in ('restaurant_reception',): [w('kentia', k, 'any') for k in 'AF']; seating(s, 'armchair_red', 'table_tea', 3, 3, 'sofa', ('flowers', 'glasses'))
-    elif t in ('grand_stair', 'aft_grand_stair'): t == 'grand_stair' and s.r['deck'] in 'ABCDE' and lifts(s, (-1.75, 0, 1.75)); s.r['deck'] in 'ABC' and w('umbrellas', 'PSAF', 'any'); s.r['deck'] == 'C' and s.hang('letter_box', 'PSAF', .95, 'any'); t == 'grand_stair' and s.r['deck'] == 'A' and w('piano', 'AF', 'any') and band(s); [w('sofa', k, 'mid') for k in 'PSPS']; [w('kentia', k, 'any') for k in 'PSAF']; [w('table_tea', k, 'any') and s.on('flowers') for k in 'PS']; s.r['deck'] in 'ABC' and [near_wall(s, 'armchair_red') for _ in range(3)]; s.hang('pic12', 'AFPS', 1.2); s.hang('pic13', 'AFPS', 1.2); [s.hang(f'pic{i}', 'PSAF', 1.3, 'any') for i in (8, 9, 4, 6)]
+    elif t in ('grand_stair', 'aft_grand_stair'): t == 'grand_stair' and s.r['deck'] in 'AB' and lifts(s, (-1.75, 0, 1.75)); s.r['deck'] in 'ABC' and w('umbrellas', 'PSAF', 'any'); s.r['deck'] == 'C' and s.hang('letter_box', 'PSAF', .95, 'any'); t == 'grand_stair' and s.r['deck'] == 'A' and w('piano', 'AF', 'any') and band(s); [w('sofa', k, 'mid') for k in 'PSPS']; [w('kentia', k, 'any') for k in 'PSAF']; [w('table_tea', k, 'any') and s.on('flowers') for k in 'PS']; s.r['deck'] in 'ABC' and [near_wall(s, 'armchair_red') for _ in range(3)]; s.hang('pic12', 'AFPS', 1.2); s.hang('pic13', 'AFPS', 1.2); [s.hang(f'pic{i}', 'PSAF', 1.3, 'any') for i in (8, 9, 4, 6)]
     elif t in ('hall2', 'hall3', 'open_space3', 'hall_baths', 'spiral_hall'): A_ > 25 and [w('settee3' if t != 'hall2' else 'settle', k, 'mid') for k in ('PS' if t not in ('open_space3', 'hall2') else 'PPPSSSAF' if t != 'hall2' else 'PSAF')]; t == 'open_space3' and (columns(s, 'pillar', h, 5, 5), gather(s)); t == 'hall2' and A_ > 100 and (lifts(s, (0,)), s.hang('letter_box', 'PSAF', .95, 'any'), w('umbrellas', 'PSAF', 'any'), w('kentia2', 'PS', 'any'), w('table_tea', 'PS', 'any') and s.on('newspaper', 0, 0, 20)); t in ('hall3', 'open_space3') and A_ > 60 and (s.hang('fountain', 'AFPS', .75, 'any'), [near_wall(s, n) for n, k in (('trunk', 2), ('suitcase', 4), ('carpetbag', 3), ('basket', 2), ('pram', 1)) for _ in range(k)]); halls(s)
     elif t in ('pantry', 'pantry2', 'galley', 'galley3', 'crew_galley'):
         big = A_ > 60; [w(n, k, 'any', pad=.05) for n, k in ((('oven', 'PSAF'), ('kettles', 'SPAF'), ('mixer', 'PSAF'), ('sink', 'AFPS'), ('sink', 'FAPS'), ('ice_box', 'AFPS')) if t in ('galley', 'galley3') else (('hot_press', 'AFPS'), ('sink', 'FAPS'), ('ice_box', 'PSAF')) if t in ('pantry', 'pantry2') else (('sink', 'PSAF'),))]; [s.hang('plate_rack', k, 1.2, 'any') for k in ('AF' if big else 'P')]; t in ('galley', 'galley3', 'crew_galley') and s.grid('range', 4.2, 3.4, lambda x, y: s.on('pots', .1, -.3) if s.q.random() < .8 else s.on('urn', 0, .5), m=1.2); columns(s, 'pillar', h, 6, 5)
-        s.grid('counter', 2.9, 2.7, lambda x, y: [s.on(n, dx, dy, jitter=20) for (dx, dy), n in zip(((-.05, -.62), (.02, -.1), (-.02, .5)), s.q.choice(['plates', 'cups', 'pots', 'basket_food', 'basket_veg', 'scale', 'plates', 'tea_tray', 'glasses', 'bottle', 'linen_stack'], 3, False)) if n != 'pots' or dy == -.1], m=1.3)
+        def dress_counter(x, y):                                       # one larger appliance and two small things, or three small things
+            if s.log[-1][0] != 'counter': return
+            if t in ('pantry', 'pantry2', 'galley') and s.q.random() < .62: s.on(APPL[len([e for e in s.log if e[0] == 'counter']) % len(APPL)], -.02, -.42, jitter=3); [s.on(n, .0, dy, jitter=25) for n, dy in zip(s.q.choice(['plates', 'cups', 'glasses', 'scale', 'linen_stack', 'basket_food'], 2, False), (.28, .74))]; return
+            [s.on(n, dx, dy, jitter=20) for (dx, dy), n in zip(((-.05, -.62), (.02, -.1), (-.02, .5)), s.q.choice(['plates', 'cups', 'pots', 'basket_food', 'basket_veg', 'scale', 'plates', 'tea_tray', 'glasses', 'bottle', 'linen_stack'], 3, False)) if n != 'pots' or dy == -.1]
+        t in ('pantry', 'pantry2') and (w('urns', 'PSAF', 'any', pad=.05), w('knife_cleaner', 'AFPS', 'any', pad=.1), loose(s, 'milk_churn', 3 if big else 1), loose(s, 'freezer', 1)); t == 'galley' and (w('urns', 'PSAF', 'any', pad=.05), loose(s, 'milk_churn', 3))
+        s.grid(('counter', 'service', 'counter', 'bain_marie', 'counter', 'dish_rack', 'counter') if t in ('pantry', 'pantry2') and big else ('counter', 'counter', 'service') if t == 'galley' else 'counter', 2.9, 2.7, dress_counter, m=1.3)
         [w('shelf', k, 'any') for k in 'PSAFPSAF'[:8 if big else 3]]; [w('bread', k, 'any') for k in ('AF' if big else 'A')]; big and [w('block', k, 'any') for k in 'PS']; [s.hang(n, 'AFPS', 1.95, 'any') for n in ('pan_rack', 'ladles', 'pan_rack')]; loose(s, 'bucket', 2); loose(s, 'sack', 3 if big else 1); loose(s, 'barrel', 2 if big else 0); s.hang('wall_clock', 'FAPS', 1.8, 'any')
-    elif t in ('crew_mess', 'engineers_mess'): s.grid('table_long', 2.3, 3.0, lambda x, y: (s.on('mess'), s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]), .5); w('shelf'); w('counter') and s.on('urn', 0, .5); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']
+    elif t in ('crew_mess', 'engineers_mess'): s.grid('table_long', 2.3, 3.0 if t != 'crew_mess' else 2.5, lambda x, y: (s.on('mess'), s.on('lantern', 0, .95), [s.at('bench_long', x+sg*.62, y) for sg in (-1, 1)]), .5); w('shelf'); w('counter') and s.on('urn', 0, .5); s.hang('notice', 'AFPS', 1.2, 'any'); [s.hang('oilskin', k, 1.7, 'any') for k in 'AF']
     elif t == 'gymnasium':
         s.hang('racedial', 'FA', 1.55); s.hang('pic14', 'PSAF', 1.2); s.hang('wall_clock', 'AF', 1.9); [w('wallbars', k, 'any') for k in 'PSPS']; [w('pulleys', k, 'any') for k in 'FA']; w('bench_long', 'P', 'any')
         for n, x, y, yaw in (('gymbike', 2.6, -1.2, 0), ('gymbike', 2.6, .6, 0), ('camel', .2, -1.1, 90), ('gymhorse', -1.4, -1.1, 90), ('gymhorse', -3.0, -1.1, 90), ('rower', -.6, 1.2, 0), ('rower', -3.6, 1.2, 0), ('punchball', 4.6, .2, 0), ('punchball', -5.2, -.4, 0)):
@@ -313,13 +322,13 @@ def furnish(s):
     elif t in ('turkish_cooling', 'turkish_bath', 'turkish_shampoo'): columns(s, 'column', h, 3.5, 3) if t == 'turkish_cooling' else None; t != 'turkish_shampoo' and pendants(s, 'moor_lamp', 3.4, 3.4); s.hang('fountain', 'AFPS', .75, 'any'); t == 'turkish_cooling' and ([w('turk_couch', k, 'any', pad=.1) and s.near('moor_table', s.log[-1][1][0], s.log[-1][1][1]) and s.on(('tea_tray', 'glasses', 'newspaper')[s.q.integers(3)]) for k in 'PSAFPSAF'], [w('kentia', k, 'any') for k in 'PS']); t == 'turkish_bath' and ([w('turk_couch', k, 'any') for k in 'PS'], [near_wall(s, 'moor_table') for _ in range(2)], s.hang('towels', 'AF', 1.35, 'any')); t == 'turkish_shampoo' and (s.grid('massage_slab', 2.6, 2.2, m=.7), [w('basin', k) for k in 'PSAF'], loose(s, 'stool3', 2), loose(s, 'bucket', 2), [s.hang('towels', k, 1.35, 'any') for k in 'AF'])
     elif t == 'swimming_bath': s.at('pool', s.cx, s.y1-2.52, 0, force=True) and s.on('pool_water', 0, 0) and AT['pool_water'][-1].__setitem__(2, AT['pool'][-1][2]); [w('bench_long', k) for k in 'AFP']; [s.hang('towels', k, 1.35, 'any') for k in 'PPAF']; s.hang('lifebuoy', 'AF', 1.5); s.hang('wall_clock', 'AF', 1.9)
     elif t in ('purser', 'enquiry', 'cloakroom', 'surgery', 'office', 'officers_smoke'): 
-        t in ('purser', 'enquiry') and (s.at('grille', s.cx-.5, s.cy, 0) or s.at('grille', s.cx-.3, s.cy, 0) or s.at('grille', s.cx-.3, s.cy, 90), w('safe', 'PSAF', 'end'), s.hang('key_board', 'PSAF', 1.15)); t == 'surgery' and ([w(n, 'PSAF', 'any') for n in ('exam_table', 'med_cabinet')], loose(s, 'trolley')); w('desk', 'PSAF', 'mid') and (s.on('typewriter' if t in ('purser', 'enquiry', 'office') else 'letters', .06, 0), s.on('table_lamp', -.12, .42), desk_chair(s)); w('counter_oak', 'PSAF') and (s.on('books', 0, -.4), t == 'surgery' and s.on('jug', 0, .3), t == 'surgery' and s.on('glasses', 0, 0)); t in ('purser', 'enquiry', 'office') and (w('files', 'AFPS', 'any'), w('copy_press', 'PSAF', 'any')); t == 'office' and (w('files', 'PSAF', 'any'), A_ > 20 and w('writing_table', 'PSAF', 'any', pad=.7) and desk_like(s, 'writing_table', 'chair_oak', .9)); w('bookcase'); loose(s, 'chair_oak', 1); t == 'officers_smoke' and w('sofa_leather'); t == 'surgery' and s.flat('berth_box', 'P'); t == 'cloakroom' and [w('coat_stand', k, 'any') for k in 'PSAF']; t == 'cloakroom' and [s.hang(f'coat{i}', k, 1.7, 'any') for i in ('', 2, 3) for k in 'AF']; s.hang('wall_clock', 'AFPS', 1.8); s.hang('pic14' if t == 'office' else 'pic1', 'AFPS', 1.2, 'any')
-    elif t == 'hospital': [s.at('hosp_bed', x, y, 90 if s.L < 5 else 0) for x in (np.arange(s.x0+1.1, s.x1-.9, 2.4) if s.L >= 5 else (s.x0+.5,)) for y in ((s.y0+.5, s.y1-.5) if s.L >= 5 else np.arange(s.y1-1.1, s.y0+1, -2.5))]; w('basin'); w('med_cabinet', 'AFPS', 'any'); [w('bedside', k, 'any') and s.on('jug' if k == 'A' else 'carafe') for k in 'AF']; loose(s, 'trolley'); A_ > 14 and loose(s, 'screen'); s.hang('towels', 'AF', 1.35, 'any'); loose(s, 'chair_3rd')
+        t in ('purser', 'enquiry') and (s.at('grille', s.cx-.5, s.cy, 0) or s.at('grille', s.cx-.3, s.cy, 0) or s.at('grille', s.cx-.3, s.cy, 90), w('safe', 'PSAF', 'end'), s.hang('key_board', 'PSAF', 1.15)); t == 'surgery' and ([w(n, 'PSAF', 'any') for n in ('exam_table', 'med_cabinet', 'basin_stand')], loose(s, 'trolley')); w('desk', 'PSAF', 'mid') and (s.on('typewriter' if t in ('purser', 'enquiry', 'office') else 'letters', .06, 0), s.on('table_lamp', -.12, .42), desk_chair(s)); w('counter_oak', 'PSAF') and (s.on('books', 0, -.4), t == 'surgery' and s.on('sterilizer', 0, .22)); t in ('purser', 'enquiry', 'office') and (w('files', 'AFPS', 'any'), w('copy_press', 'PSAF', 'any')); t == 'office' and (w('files', 'PSAF', 'any'), A_ > 20 and w('writing_table', 'PSAF', 'any', pad=.7) and desk_like(s, 'writing_table', 'chair_oak', .9)); w('bookcase'); loose(s, 'chair_oak', 1); t == 'officers_smoke' and w('sofa_leather'); t == 'surgery' and s.flat('berth_box', 'P'); t == 'cloakroom' and [w('coat_stand', k, 'any') for k in 'PSAF']; t == 'cloakroom' and [s.hang(f'coat{i}', k, 1.7, 'any') for i in ('', 2, 3) for k in 'AF']; s.hang('wall_clock', 'AFPS', 1.8); s.hang('pic14' if t == 'office' else 'pic1', 'AFPS', 1.2, 'any')
+    elif t == 'hospital': [s.at('hosp_bed', x, y, 90 if s.L < 5 else 0) for x in (np.arange(s.x0+1.1, s.x1-.9, 2.4) if s.L >= 5 else (s.x0+.5,)) for y in ((s.y0+.5, s.y1-.5) if s.L >= 5 else np.arange(s.y1-1.1, s.y0+1, -2.5))]; w('basin'); w('med_cabinet', 'AFPS', 'any'); [w('hosp_locker', k, 'any') and s.on('medicine' if k == 'A' else 'carafe') for k in 'AF']; w('basin_stand', 'AFPS', 'any'); loose(s, 'trolley'); A_ > 14 and loose(s, 'hosp_screen'); s.hang('towels', 'AF', 1.35, 'any'); loose(s, 'chair_3rd'); [s.hang(n_, 'PSAF', z_, 'any') for n_, z_ in (('wall_clock', 1.85), ('notice', 1.25), ('shelf_glass', 1.35), ('hooks', 1.7))]
     elif t == 'barber':
         u = w('barber_unit', 'SPAF', 'mid')
         if u: c_, s_ = np.cos(np.radians(u[2])), np.sin(np.radians(u[2])); [s.at('barber_chair', u[0]+1.12*c_-d_*s_, u[1]+1.12*s_+d_*c_, u[2]+180, jitter=9) for d_ in (-.56, .56)]
         w('souvenirs', 'PSAF', 'any'); w('settle', 'AFPS', 'any') and s.on('newspaper', 0, .3); w('coat_stand', 'AFPS', 'any'); s.hang('barber_pole', 'AFPS', 1.7, 'any'); s.hang('wall_clock', 'AFPS', 1.85); s.hang('towels', 'AFPS', 1.35, 'any'); s.hang('pic13', 'AFPS', 1.3, 'any'); loose(s, 'stool3')
-    elif t == 'marconi': w('marconi', 'FAPS', 'mid'); s.hang('marconi_wall', 'PSAF', .95); w('spark_set', 'PSAF', 'any'); s.hang('pneu_tube', 'AFPS', .95, 'any'); s.on('letters', .15, .5) if 0 else None; s.at('berth_box', s.x0+1, s.y0+.4, 0) and s.on('books2', .3, .1); desk_like(s, 'marconi', 'chair_oak', .75); s.hang('wall_clock', 'FAPS', 1.8); s.hang('coat2', 'AFPS', 1.7, 'any')
+    elif t == 'marconi': w('marconi', 'FAPS', 'mid'); s.hang('marconi_wall', 'PSAF', .95); w('spark_set', 'PSAF', 'any'); s.hang('pneu_tube', 'AFPS', .95, 'any'); s.at('berth_box', s.x0+1, s.y0+.4, 0) and s.on('books2', .3, .1); desk_like(s, 'marconi', 'chair_oak', .75); s.hang('wall_clock', 'FAPS', 1.8); s.hang('coat2', 'AFPS', 1.7, 'any')
     elif t == 'chart_room': w('chart_table', 'AFP'); w('counter_oak', 'PAF') and (s.on('books2', 0, -.4), s.on('lantern', 0, .5)); w('settle', 'APF'); s.hang('barometer', 'PAF', 1.2); s.hang('wall_clock', 'APF', 1.85); s.hang('pic14', 'APF', 1.2); s.hang('phones', 'APF', 1.2)
     elif t == 'navigating_room': w('desk', 'AF', 'mid') and (s.on('books2', 0, -.35), s.on('table_lamp', 0, .4)); w('flag_locker', 'AFPS'); w('bookcase', 'AFPS'); s.hang('barometer', 'AFPS', 1.2); s.hang('pic14', 'AFPS', 1.2); s.hang('key_board', 'AFPS', 1.3)
     elif t == 'wheelhouse': [(put('whwin', s.x1, y, s.z(s.x1)+1.0), s.hung.append((s.x1-.3, y-.48, s.x1+.1, y+.48, 1.0, 2.0))) for y in WHWIN]; s.at('wheel', s.x1-1.6, 0, 180, force=True); s.at('binnacle', s.x1-.55, 0, 0, force=True); [s.at('telegraph', s.x1-1.0, y, 90) for y in (-2, 2)]; w('flag_locker', 'AP'); w('counter_oak', 'A') and (s.on('books2', 0, -.4), s.on('lantern', 0, .5)); w('settle', 'SPA'); s.hang('phones', 'FAPS', 1.2); s.hang('wtd_panel', 'FSPA', 1.2, 'any'); s.hang('voice_pipes', 'FSPA', 1.45, 'any'); s.hang('barometer', 'APS', 1.1); s.hang('wall_clock', 'APS', 1.85); s.hang('pic14', 'APS', 1.2)
@@ -331,23 +340,23 @@ def furnish(s):
         elif t == 'cargo': (s.r['deck'] == 'O' and s.x0 > 81 and s.x0 < 87 and s.at('renault', s.cx, s.cy+4, 0)); stow(s, [k for k in ('crate_stack', 'crate_stack2', 'cask_row', 'bales', 'sack_pile', 'crate_stack') if shape(k)[2] < h-.15], int(A_/17)); n = int(min(60, A_/6)); loose(s, 'crate_big', n//4); loose(s, 'crate', n//2); loose(s, 'barrel', n//2); loose(s, 'tea_chest', n//2); loose(s, 'sack', n//3)
         elif t in ('cold_store', 'cold_cargo'): [w('coldpipes', k) for k in 'PSAF']; t == 'cold_cargo' and stow(s, ['crate_stack', 'crate_stack2', 'cask_row', 'sack_pile'], 12); meat(s, min(24, int(A_/2.2))) if s.r['id'] % 2 or t == 'cold_cargo' else loose(s, 'basket_veg', 4); loose(s, 'crate', min(10, int(A_/4))); loose(s, 'barrel', min(6, int(A_/7))); [w('shelf', k) for k in 'AF']
         elif t == 'linen': [w('counter', k) and (s.on('linen_stack', 0, -.6), s.on('linen_stack', 0, 0), s.on('linen_stack', 0, .6)) for k in 'PSAF']; [w('shelf_linen', k) for k in 'PSAFPS']; loose(s, 'laundry', 4)
-        elif t == 'workshop': [w('workbench', k) and (s.on('oilcan', .1, -.3), s.on('lantern', -.1, .2)) for k in 'SFAP']; [s.at('lathe', s.cx+d_, s.cy, 90) for d_ in (-4, 0, 4)]; [w('shelf', k) for k in 'SF']; s.hang('gauges', 'AF', 1.1); loose(s, 'crate', 3); loose(s, 'bucket', 2)
+        elif t == 'workshop': [w('workbench', k) and (s.on('oilcan', .1, -.3), s.on('lantern', -.1, .2)) for k in 'SFAP']; [s.at('lathe', s.cx+d_, s.cy, 90) and put('countershaft', *AT['lathe'][-1]) for d_ in (-4, 0, 4)]; [w(n_, 'SFAP', 'any', pad=.25) for n_ in ('drill', 'grindstone')]; s.hang('fusebox', 'SAF', 1.0, 'any'); s.hang('spanner_rack', 'SFA', .1, 'any'); [w('shelf', k) for k in 'SF']; s.hang('gauges', 'AF', 1.1); loose(s, 'crate', 3); loose(s, 'bucket', 2)
         elif t == 'engine_stores': [w('shelf', k) for k in 'PSAFPSPS']; w('workbench', 'PSAF') and s.on('oilcan', .1, -.3); [loose(s, n, k) for n, k in (('oilcan', 5), ('crate', 7), ('barrel', 6), ('bucket', 3), ('rope_coil', 2))]
         else: [w('shelf', k) for k in 'PSAF']; loose(s, 'crate', min(7, int(A_/6))); loose(s, 'rope_coil', 1); loose(s, 'laundry', 1); s.hang('broom', 'AFPS', 0, 'any', gap=.3); loose(s, 'barrel', min(6, int(A_/7))); loose(s, 'sack', 2)
     elif t == 'windlass': s.at('capstan_gear', 116.4, 0, 0) or print('windlass: no room for the capstan gear'); [w('hawser_reel', k, 'any', pad=.1) for k in 'PSPS']; w('paint_pots', 'PS', 'any'); s.hang('fire_buckets', 'APS', 1.5, 'any'); [s.at('chain_pipe', ft(38), y, 0) for y in (-1.6, 1.6)]; loose(s, 'barrel', 3); loose(s, 'rope_coil', 6); w('workbench', 'A', 'any') and s.on('lantern', 0, .3); s.hang('oilskin', 'A', 1.7, 'any')
     elif t.startswith('boiler_room'):
-        n = int(t[-1]); ys = {6: (-8.4, -2.85, 2.85, 8.4)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx if n > 1 else s.x0+3.2
-        for i, y in enumerate(ys): turn = 180*(i % 2) if n > 1 else 0; z = s.z(xb); wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, turn, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), put('furnace_fire' if n > 1 else 'furnace_fire1', xb, y, z, turn), [put('uptake', xb+e, y, z+4.4, 0 if e > 0 else 180) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
+        n = int(t[-1]); ys = {6: (-7.95, -2.65, 2.65, 7.95), 5: (-9.85, -4.92, 0, 4.92, 9.85)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx-(.8 if n == 5 else 0) if n > 1 else s.x0+3.2      # room 5 narrows forward: its boilers stand closer together and a little further aft
+        for i, y in enumerate(ys): turn = 180*(i % 2) if n > 1 else 0; up = .26 if n == 5 and abs(y) > 9 else 0; z = s.z(xb)+up; wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, turn, dz=up, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), put('furnace_fire' if n > 1 else 'furnace_fire1', xb, y, z, turn), [put('uptake', xb+e, y, z+4.4, 0 if e > 0 else 180) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
         for sg, xw in ((-1, s.x0), (1, s.x1)):                         # stokehold plates at each end: coal, tools, men's barrows
             xa, xc = sorted((xw, xb+sg*(3.9 if n > 1 else 2.6)))
             if xc-xa < 2: continue
             for y in ys: s.at('coalpile_s', xw-sg*1.0, y+(1.2 if y <= 0 else -1.2), 0 if sg < 0 else 180); [s.at('shovel', q.uniform(xa+.6, xc-.6), y+q.uniform(-1.6, 1.6), 90*q.integers(4), jitter=30) for _ in range(2)]
             coal_floor(s, xa+.3, xc-.3, s.y0+1.5, s.y1-1.5, 34); [s.at('barrow', q.uniform(xa+1, xc-1), q.uniform(-8, 8), 90, jitter=15) for _ in range(2)]; s.at('bucket', (xa+xc)/2, 6, 0); [s.hang('fire_irons', 'A' if sg < 0 else 'F', 0, 'any') for _ in range(3)]
-    elif t == 'reciprocating_engine_room': [s.at('engine', s.cx, y, 0, force=True) for y in (-5.6, 5.6)]; [w('pump', k) for k in 'PSPS']; s.at('workbench', s.x0+1.6, 0, 0); s.at('telegraph', s.x1-2.2, -1.6, 180); s.at('telegraph', s.x1-2.2, 1.6, 180); [w('evaporator', k, 'any') for k in 'PSPS']; [s.hang('gauges', k, 1.15, y_) for k, y_ in (('F', -3), ('F', 3), ('A', -4), ('A', 4))]; [loose(s, 'valve', 1) for _ in range(6)]; loose(s, 'bucket', 2); loose(s, 'oilcan', 6)
-    elif t == 'turbine_room': s.at('turbine', s.cx+.4, 0, 0, force=True); [s.at('condenser', s.cx, y, 0) for y in (-9.0, 9.0) if s.W/2 > 10.6]; [w('pump', k) for k in 'PSPSAA']; s.hang('gauges', 'FA', 1.15); loose(s, 'valve', 4); loose(s, 'oilcan', 3); [put('shaft', s.cx, y, s.z(s.cx)) for y in (-8.6, 8.6)] if 0 else None
-    elif t == 'electric_engine_room': [s.at('dynamo', s.cx+dx, y, 0) for dx in (-5, 2.2) for y in (-2.9, 2.9)]; w('switchboard', 'FA', 'mid'); [w('pump', k) for k in 'PS']; w('evaporator', 'PS', 'any'); w('evaporator', 'SP', 'any'); [s.hang('gauges', k, 1.1, 'any') for k in 'AF']; w('workbench', 'AFPS', 'any') and s.on('oilcan', .1, -.3); loose(s, 'oilcan', 2)
+    elif t == 'reciprocating_engine_room': [s.at('engine', s.cx, y, 0, force=True) for y in (-5.6, 5.6)]; [w('pump', k) for k in 'PSPS']; s.at('workbench', s.x0+1.6, 0, 0); s.at('telegraph', s.x1-2.2, -1.6, 180); s.at('telegraph', s.x1-2.2, 1.6, 180); [w('evaporator', k, 'any') for k in 'PS']; [w(n_, k, 'any') for n_, k in (('strainer', 'P'), ('strainer', 'S'), ('manifold', 'F'), ('manifold', 'A'), ('lube_tanks', 'A'), ('lube_tanks', 'F'))]; [s.hang('spanner_rack', k, .2, 'any') for k in 'FA']; [s.hang('fusebox', k, 1.0, 'any') for k in 'AF']; [s.hang('gauges', k, 1.15, y_) for k, y_ in (('F', -3), ('F', 3), ('A', -4), ('A', 4))]; [loose(s, 'valve', 1) for _ in range(6)]; loose(s, 'bucket', 2); loose(s, 'oilcan', 6)
+    elif t == 'turbine_room': s.at('turbine', s.cx+.4, 0, 0, force=True); [s.at('condenser', s.cx, y, 0) for y in (-9.0, 9.0) if s.W/2 > 10.6]; [w('pump', k) for k in 'PSPSA']; [w(n_, k, 'any') for n_, k in (('manifold', 'AF'), ('lube_tanks', 'FA'), ('strainer', 'PS'))]; s.hang('spanner_rack', 'AF', .2, 'any'); s.hang('fusebox', 'FA', 1.0, 'any'); s.hang('gauges', 'FA', 1.15); loose(s, 'valve', 4); loose(s, 'oilcan', 3)
+    elif t == 'electric_engine_room': [s.at('dynamo', s.cx+dx, y, 0) for dx in (-5, 2.2) for y in (-2.9, 2.9)]; w('switchboard', 'FA', 'mid'); [w('pump', k) for k in 'PS']; w('evaporator', 'PS', 'any'); w('evaporator', 'SP', 'any'); [s.hang('gauges', k, 1.1, 'any') for k in 'AF']; w('lube_tanks', 'AFPS', 'any'); w('manifold', 'PSAF', 'any'); s.hang('fusebox', 'AFPS', 1.0, 'any'); w('workbench', 'AFPS', 'any') and s.on('oilcan', .1, -.3); loose(s, 'oilcan', 2)
     elif t == 'shaft_tunnel': [put('shaft', s.x0+5+10*i, y, s.z(s.cx)) for i in range(max(1, int(s.L/10))) for y in ((-5.2, 0, 5.2) if s.W > 13 else (0,))]
-    elif t == 'steering_gear': s.at('steering_engine', -129.1, 0, 180, force=True); [w('workbench', k, 'any') and s.on('oilcan', .1, -.3) for k in 'FP']; w('evaporator', 'S', 'any'); w('shelf', 'PSF', 'any'); s.hang('gauges', 'F', 1.1, 'any'); [loose(s, n, k) for n, k in (('barrel', 3), ('rope_coil', 4), ('oilcan', 3), ('lantern', 2), ('bucket', 1))]
+    elif t == 'steering_gear': s.at('steering_engine', -129.1, 0, 180, force=True); [w('workbench', k, 'any') and s.on('oilcan', .1, -.3) for k in 'FP']; w('evaporator', 'S', 'any'); w('shelf', 'PSF', 'any'); w('lube_tanks', 'AFPS', 'any'); w('strainer', 'SPAF', 'any'); s.hang('spanner_rack', 'AFPS', .1, 'any'); s.hang('fusebox', 'FAPS', 1.0, 'any'); s.hang('gauges', 'F', 1.1, 'any'); [loose(s, n, k) for n, k in (('barrel', 3), ('rope_coil', 4), ('oilcan', 3), ('lantern', 2), ('bucket', 1))]
     elif t in ('scotland_road', 'corr'): passage(s)
     elif t == 'private_promenade': [w('kentia', k, 'any') for k in 'AF']; seating(s, 'wicker', 'table_wicker', 3.6, 3, None, ('tea_tray', 'flowers', 'cooler')); w('chaise', 'PS', 'any')
     elif t == 'promenade2' and s.W > 3: [w('bench', k, 'mid') for k in 'PSPS']; s.L > 10 and s.at('shuffleboard', s.cx+2.4, s.cy, 0); w('deckchair_stack', 'PSAF', 'any'); [w('deckchair', k, 'any', pad=.15) for k in 'PSPS']; s.hang('notice', 'AFPS', 1.2, 'any'); 6 < s.L < 10 and s.at('quoits', s.cx, s.cy, 0)
@@ -429,7 +438,7 @@ def deck_gear(cz):
     for f in (150, 300, 480): [any(gear('quoits', 'A', ft(f)+dx, sg*12.4, 0) for dx in (0, 1, 2, -1, -2)) for sg in (-1, 1)]
     for f in (655, 668, 680):                                          # second class sat out here, aft on the boat deck
         for sg in (-1, 1): [gear('bench', 'BOAT', ft(f), sg*y, 90, .5) for y in (4.6, 8.2)]
-OF = dict(smoking_room='smoke', smoke2='smoke', smoke3='smoke', officers_smoke='smoke', library2='library', general3='general', reading_room='reading', gymnasium='gym', squash_court='squash', squash_gallery='squash', swimming_bath='pool', turkish_bath='turkish', turkish_cooling='turkish', turkish_shampoo='turkish', cafe_parisien='cafe', restaurant_reception='restaurant', post_office='post', mail_room='mail', galley='galley', galley3='galley', crew_galley='galley', pantry='pantry', pantry2='pantry', engineers_mess='mess', crew_mess='mess', engineer='engineers', reciprocating_engine_room='engine', turbine_room='engine', electric_engine_room='electric', steering_gear='steering', cold_store='cold', officer='officers', maids_saloon='maids', wheelhouse='bridge', scotland_road='scotland', engine_stores='store', promenade2='promenade', bath='bath', crew_dorm='crew', crew='crew')
+OF = dict(smoking_room='smoke', smoke2='smoke', smoke3='smoke', officers_smoke='smoke', library2='library', general3='general', reading_room='reading', gymnasium='gym', squash_court='squash', squash_gallery='squash', swimming_bath='pool', turkish_bath='turkish', turkish_cooling='turkish', turkish_shampoo='turkish', cafe_parisien='cafe', restaurant_reception='restaurant', post_office='post', mail_room='mail', galley='galley', galley3='galley', crew_galley='galley', pantry='pantry', pantry2='pantry', engineers_mess='mess', crew_mess='mess', engineer='engineers', reciprocating_engine_room='engine', turbine_room='engine', electric_engine_room='electric', steering_gear='steering', cold_store='cold', officer='officers', maids_saloon='maids', wheelhouse='bridge', scotland_road='scotland', engine_stores='store', promenade2='promenade', bath='bath', chart_room='chart')
 STAIR = {'grand_stair', 'aft_grand_stair', 'hall2', 'hall3', 'spiral_hall', 'open_space3'}
 def door_signs(R):
     """Enamel plates over the doors, on the side one comes from; at the stairs the deck and the way to the boats."""
@@ -438,12 +447,17 @@ def door_signs(R):
         a, b = by[e['a']], by[e['b']]
         if e['kind'] == 'open': continue
         for r, q in ((a, b), (b, a)):                                  # sign for room r, seen from q
-            k = OF.get(r['type'], r['type']); k = 'gents' if r['type'] == 'lav' and r['id'] % 2 else 'ladies' if r['type'] == 'lav' else 'stairs' if r['type'] in STAIR and q['type'] not in STAIR else 'wtd' if e['kind'] == 'wtd' else k
+            k = OF.get(r['type'], r['type']); k = 'gents' if r['type'] == 'lav' and r['id'] % 2 else 'ladies' if r['type'] == 'lav' else 'stairs' if r['type'] in STAIR and q['type'] not in STAIR else 'wtd' if e['kind'] == 'wtd' else 'wine' if r['type'] == 'cold_store' and r['id'] % 4 == 0 else ('stewards' if r['x0'] < 60 else ('firemen', 'seamen')[r['id'] % 2]) if r['type'] in ('crew', 'crew_dorm') else k
             if k in ('scotland', 'promenade') and q['type'] not in STAIR | {'corr'}: continue
-            if k not in signs.SIGNS or q['h'] < 2.2 or q['out'] and q['open'] or seen[r['id'], q['id']] > 1 or q['type'] == 'machinery_void': continue
-            seen[r['id'], q['id']] += 1; T = .065; z = q['z']-float(G_sheer((q['x0']+q['x1'])/2))+float(G_sheer(e['x']))+(2.10 if q['h'] < 2.45 else 2.22)
-            if e['axis'] == 'x': s = 1 if (q['x0']+q['x1'])/2 > e['x'] else -1; put('sg_'+k, e['x']+s*T, e['y'], z, 0 if s > 0 else 180)
-            else: s = 1 if (q['y0']+q['y1'])/2 > e['y'] else -1; put('sg_'+k, e['x'], e['y']+s*T, z, 90 if s > 0 else 270)
+            if k not in signs.SIGNS or q['out'] and q['open'] or seen[r['id'], q['id']] > 1 or q['type'] == 'machinery_void': continue
+            seen[r['id'], q['id']] += 1; T = .065; low = q['h'] < 2.2; z = q['z']-float(G_sheer((q['x0']+q['x1'])/2))+float(G_sheer(e['x']))+(1.62 if low else 2.10 if q['h'] < 2.45 else 2.22); dx = dy = 0
+            if low:                                                    # no room over the door on the lowest decks: beside it, where the wall is free
+                v, lo, hi = ('y', q['y0'], q['y1']) if e['axis'] == 'x' else ('x', q['x0'], q['x1']); W = LIB['sg_'+k][3][1]/2; F = lambda o: lo+.05 < e[v]+o-W and e[v]+o+W < hi-.05 and not any(np.hypot(t[0]-e['x']-(0 if v == 'y' else o), t[1]-e['y']-(o if v == 'y' else 0)) < W+max(LIB[n][3])/2 and z-1.9 < t[2] < z+.15 for n in AT if n in LIB for t in AT[n])
+                o = next((o for o in (e['w']/2+W+.10, -e['w']/2-W-.10) if F(o)), None)
+                if o is None: continue
+                dx, dy = (0, o) if v == 'y' else (o, 0)
+            if e['axis'] == 'x': s = 1 if (q['x0']+q['x1'])/2 > e['x'] else -1; put('sg_'+k, e['x']+s*T, e['y']+dy, z, 0 if s > 0 else 180)
+            else: s = 1 if (q['y0']+q['y1'])/2 > e['y'] else -1; put('sg_'+k, e['x']+dx, e['y']+s*T, z, 90 if s > 0 else 270)
 def extras(s):                                                         # third set of fittings (details3), placed where the first two left room
     t, h, A_, w, p = s.r['type'], s.r['h'], s.L*s.W, s.wall, (s.r['id']*0.618034) % 1; n = lambda k, x: [near_wall(s, x) for _ in range(k)]
     hoist = lambda k: h < 4 and [put('chain_hoist', x, s.cy+(1.2 if i % 2 else -1.2), s.z(x)+h-.16) for i, x in enumerate(np.linspace(s.x0+2, s.x1-2, k)) if s.L > 5 and h > 2.05 and s.free((x-.3, s.cy+(1.2 if i % 2 else -1.2)-.3, x+.3, s.cy+(1.2 if i % 2 else -1.2)+.3))]
@@ -486,16 +500,18 @@ def belongings(s):                                                     # fourth 
     def row(n, z, step, walls='PS', deep=False):
         for k in walls:
             lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1); m = max(1, int((hi-lo-.6)/step)); [s.hang(n, k, z, (lo+hi)/2+(i-(m-1)/2)*step, tol=.35, deep=deep) for i in range(m)]
+    def cased(n, z, every=1): [s.hang(n, k, z, p[0], tol=.06, deep=True) for i, p in enumerate(ports(s.r)) if i % every == 0 for k in 'PS' if s.r['hull'+k]]      # leaded windows in deep cases, each before a porthole
     def glaze(*N):                                                     # leaded lights before the windows of the deckhouse
         window_curtains(s, 'curtains_g', [w for i, w in enumerate(panes(s)) if not s.hang(N[i % len(N)], w[0], w[4]-s.z(w[3] if w[0] in 'PS' else w[1])-.03, w[3], tol=.12, deep=True, gap=.05)])
     if s.r['sty'] in 'pn' and t not in ('lounge', 'reading_room', 'restaurant', 'smoking_room', 'cafe_parisien', 'verandah', 'gymnasium', 'wheelhouse', 'chart_room', 'navigating_room') and not s.r['out']: window_curtains(s, ('curtains', 'curtains_g')[s.r['id'] % 2] if s.r['sty'] == 'p' else 'curtains')
-    if t in ('dining1', 'reception'): row('win_dining', .98, 3.0, deep=True); row('sconce', 1.75, 3.2, 'AF')
+    if t in ('dining1', 'reception'): cased('win_dining', .98); row('sconce', 1.75, 3.2, 'AF')
     elif t in ('lounge', 'reading_room'): glaze('win_light'); t == 'lounge' and row('win_light', .98, 2.4, 'AF'); row('sconce', 1.75, 2.9, 'PSAF')
-    elif t == 'restaurant': row('win_lounge2', .84, 3.0, 'P', deep=True); glaze('win_light'); row('sconce', 1.7, 2.9, 'AF')
+    elif t == 'restaurant': cased('win_lounge2', .84, 2); glaze('win_light'); row('sconce', 1.7, 2.9, 'AF')
     elif t == 'smoking_room': glaze('win_smoke', 'win_smoke2'); row('win_smoke', 1.0, 2.6, 'AF'); row('sconce', 1.75, 1.7, 'PSAF')
     elif t in ('grand_stair', 'aft_grand_stair', 'restaurant_reception', 'maids_saloon', 'library2', 'smoke2', 'dining2'): row('sconce', 1.75, 2.9, 'PSAF')
     elif t in ('suite', 'captain'): row('sconce', 1.62, 2.4, 'AF')
     elif t == 'cab1': s.hang('sconce1', 'AFPS', 1.6, 'any'); A_ > 13 and s.hang('sconce1', 'FAPS', 1.6, 'any')
+    t in ('cab1', 'cab2', 'cab3', 'berths3', 'engineer') and P() < .75 and s.hang('sg_belts', 'AFPS', 1.92, 'any'); t in ('cargo', 'baggage', 'mail_room', 'library2', 'store', 'linen') and s.hang('sg_smoking', 'AFPS', 1.9, 'any'); t in ('hall2', 'hall3') and s.hang('sg_down' if s.r['deck'] in ('BOAT', 'A') else 'sg_up', 'PSAF', 1.7, 'any')
     if t in ('purser', 'enquiry', 'office', 'marconi', 'post_office', 'officers_smoke', 'surgery', 'chart_room', 'galley1', 'crew_mess', 'engineers_mess', 'engineer', 'barber') or t == 'officer' and P() < .4: s.hang('calendar', 'AFPS', 1.45, 'any')
     if t in ('chart_room', 'navigating_room', 'bridge', 'engineers_office', 'captain'): [lay(s, e, n) for e in has(('chart_table', 'desk'))[:1] for n in ('logbook', 'telegram2', 'telegram')]
     if t == 'marconi': [lay(s, e, n) for e in has(('marconi',)) for n in ('msg_spike', 'headphones', 'cigar_box', 'telegram')]
@@ -546,6 +562,9 @@ def build(R, S, L, ends={}):
     with cf.ProcessPoolExecutor(16, mp_context=mp.get_context('fork')) as X: res = list(X.map(one_room, range(len(JOBS)), chunksize=12))
     AT.clear()
     for (r, *_), (a, g) in zip(JOBS, res): [AT[n].extend(v) for n, v in a.items()]; GONE[r['type']] += g
+    for t in D['stairs']:                                              # gates in the forward face of the lift shafts
+        if t['kind'] == 'lift':
+            z = Z[t['lo']]+float(G_sheer(t['x1'])); [put('lift_gate', t['x1']-.004, (t['y0']+t['y1'])/2+d, z, 0) for d in (-1.80, 0, 1.80)]; [put('sg_lifts', (t['x0']+t['x1'])/2, y+e*.03, z+1.90, 90*e % 360) for y, e in ((t['y0'], -1), (t['y1'], 1))]
     door_signs(R); print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
     from bisect import bisect
     for l in L:                                                        # visible fitting for every lamp

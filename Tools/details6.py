@@ -39,7 +39,7 @@ def towel(m, y, w, front, back, x=.07, z=.0, r=.011, sd=0, band=None, seg=17):  
     if band:
         for i in (-3,): B = G[i-1:i+1 or None].copy(); B = np.stack([B[0]*(1-t)+B[1]*t for t in (.15, .75)]); B[..., 0] += .0016; m.grid(B, band)
 def towels(sd=1, band='wool_navy'):
-    m = Mesh(); [(m.lathe([(0, 0), (.020, 0), (.022, .004), (.012, .008), (0, .010)], 'brass', n=12) if 0 else None, m.cyl((0, s*.27, 0), (.012, s*.27, 0), .020, 'brass', 14), m.cyl((.01, s*.27, 0), (.07, s*.27, 0), .006, 'brass', 8), m.lathe([(0, -.012), (.011, -.006), (.011, .006), (0, .012)], 'brass', (.07, s*.285, 0), 10)) for s in (-1, 1)]; m.cyl((.07, -.285, 0), (.07, .285, 0), .0075, 'brass', 10)
+    m = Mesh(); [(m.cyl((0, s*.27, 0), (.012, s*.27, 0), .020, 'brass', 14), m.cyl((.01, s*.27, 0), (.07, s*.27, 0), .006, 'brass', 8), m.lathe([(0, -.012), (.011, -.006), (.011, .006), (0, .012)], 'brass', (.07, s*.285, 0), 10)) for s in (-1, 1)]; m.cyl((.07, -.285, 0), (.07, .285, 0), .0075, 'brass', 10)
     towel(m, -.125, .215, .50, .40, sd=sd, band=band); towel(m, .125, .20, .40, .36, sd=sd+7, band=band); return m
 def cloth_top(m, l, w, h, drop=.31, r=.03, sd=3):                                                   # white cloth: falls straight along the sides, in cones at the corners
     P, N, C = [], [], []; hx, hy = l/2+.004, w/2+.004
@@ -65,9 +65,9 @@ def flour_sack(m, M, t, r, l=.86, w=.48, h=.21, kind=None, K=('flour', 'sugar', 
     a = np.linspace(-1, 1, 15); b = np.linspace(0, 2*PI, 33); ph = r.uniform(0, 6, 4); G = []
     for u in a: k = (1-abs(u)**5)**.5*.94+.06; e = abs(u)**3; G.append([(l/2*u, w/2*(1-.10*e)*np.sign(np.cos(t_))*abs(np.cos(t_))**.62*(1+.03*np.sin(5*u+ph[0])), h*.5+h/2*k*np.sign(np.sin(t_))*abs(np.sin(t_))**.75*(1+.05*np.sin(4*u+3*t_+ph[1]))-(.0)) for t_ in b])
     g = Mesh(); g.grid(G, 'sackcloth', flip=False, closed=True); y = np.linspace(-w*.44, w*.44, 15)
-    for s in (-1, 1): g.tube([(s*(l/2+.004+.006*np.sin(9*q+ph[2])), q, h*.5+.008*np.sin(14*q+ph[3])) for q in y], .009, 'sackcloth', 6); [g.lathe([(0, 0), (.022, .012), (.018, .045), (.026, .070), (0, .074)], 'sackcloth', n=9) if 0 else g.tube([(s*l/2*.97, e*w*.43, h*.5), (s*(l/2+.035), e*w*.50, h*.5+.012), (s*(l/2+.060), e*w*.53, h*.5-.004)], [.030, .017, .024], 'sackcloth', 8) for e in (-1, 1)]
+    for s in (-1, 1): g.tube([(s*(l/2+.004+.006*np.sin(9*q+ph[2])), q, h*.5+.008*np.sin(14*q+ph[3])) for q in y], .009, 'sackcloth', 6); [g.tube([(s*l/2*.97, e*w*.43, h*.5), (s*(l/2+.035), e*w*.50, h*.5+.012), (s*(l/2+.060), e*w*.53, h*.5-.004)], [.030, .017, .024], 'sackcloth', 8) for e in (-1, 1)]
     r.random() < .8 and LB.drape(g, (0, 0, h), (0, 0, 1), w*.86, K[kind if kind is not None else r.integers(len(K))], 0 if r.random() < .5 else PI)
-    [LB.drape(g, (s*0, s*w*.5, h*.5), (0, s, 0), w*.36, 'southampton') for s in (-1, 1)] if 0 else None; m.add(g, M, t)
+    m.add(g, M, t)
 def sack_pile(sd=4, mail=False):
     m = Mesh(); r = q_(sd)
     for k in range(5):
@@ -248,7 +248,7 @@ def woman(mat, arms, knee=(.05, .10), look=0., nod=.0, wings=False, extra=(), sd
     if wings:
         for s in (-1, 1):
             K = []
-            for k in range(9): a = 1.38-.135*k; L = .47-.026*k; o = A([-.075, s*(.085+.012*k), 1.20-.028*k]); d = A([0, s*np.cos(a), np.sin(a)]); K.append(turn(cap((0, 0, 0), (0, L, 0), .030, .016), np.column_stack([[1, 0, 0], d, np.cross([1., 0, 0], d)]) if 0 else np.eye(3), o) if 0 else cap(o, o+d*L, .034, .011))
+            for k in range(9): a = 1.38-.135*k; L = .47-.026*k; o = A([-.075, s*(.085+.012*k), 1.20-.028*k]); d = A([0, s*np.cos(a), np.sin(a)]); K.append(cap(o, o+d*L, .034, .011))
             for k in range(6): a = 1.30-.19*k; o = A([-.050, s*(.08+.014*k), 1.20-.028*k]); K.append(cap(o, o+A([0, s*np.cos(a), np.sin(a)])*(.25-.014*k), .029, .010))
             f = melt(.004, f, *K, chain([(-.045, s*.07, 1.16), (-.040, s*.105, 1.30), (-.045, s*.125, 1.44)], [.032, .032, .022]))
     g = lambda p: f(p*[1.18, 1, 1])/1.18; net(m, g, (-.16, -.62 if wings else -.36, .0), (.36, .62 if wings else .36, 1.80 if wings else 1.60), .0075, mat); return m

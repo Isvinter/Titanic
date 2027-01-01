@@ -11,7 +11,7 @@ def dial(m, c, r, mat='china', ticks=12, hand=.7, a0=-PI*.75, a1=PI*.75, hands=(
     g = Mesh(); g.lathe([(0, .004), (r*.93, .004), (r*.93, .012), (r, .016), (r*1.09, .010), (r*1.12, 0)], 'brass', n=32); m.add(g, X_, c); m.disc((c[0]+.0055, c[1], c[2]), r*.93, mat, 32, 1, 0)
     for v in np.linspace(a0, a1, ticks): s, k = np.sin(v), np.cos(v); m.tube([(c[0]+.007, c[1]+s*r*.74, c[2]+k*r*.74), (c[0]+.007, c[1]+s*r*.88, c[2]+k*r*.88)], r*.022, 'black', 4)
     for i, h in enumerate(hands): v = a0+(a1-a0)*(hand if i == 0 else .35); s, k = np.sin(v), np.cos(v); m.tube([(c[0]+.012, c[1]-s*r*.18, c[2]-k*r*.18), (c[0]+.012, c[1]+s*r*.72, c[2]+k*r*.72)], [r*.045, r*.012], h, 6)
-    m.lathe([(0, 0), (r*.08, 0), (r*.07, .012), (0, .015)], 'brass', (0, 0, 0), 12) if 0 else m.cyl((c[0]+.006, c[1], c[2]), (c[0]+.018, c[1], c[2]), r*.07, 'brass', 12)
+    m.cyl((c[0]+.006, c[1], c[2]), (c[0]+.018, c[1], c[2]), r*.07, 'brass', 12)
 def bell(m, c, r): g = Mesh(); g.lathe([(r, 0), (r*.96, r*.15), (r*.75, r*.42), (r*.35, r*.58), (0, r*.62)], 'brass', n=24); m.add(g, X_, c); m.cyl((c[0]+r*.6, c[1], c[2]), (c[0]+r*.72, c[1], c[2]), r*.12, 'steel', 10)
 def telegraph_wall():                                                  # boiler-room telegraph: order dial with reply pointer and gong
     m = Mesh(); g = Mesh(); g.lathe([(0, 0), (.24, 0), (.25, .02), (.25, .10), (.23, .13), (0, .13)], 'brass', n=36); m.add(g, X_, (0, 0, 0)); m.disc((.1315, 0, 0), .215, 'china', 36, 1, 0)
@@ -53,7 +53,7 @@ def iron_table():
     m = Mesh(); rb(m, (-.42, -.95, .82), (.42, .95, .86), 'pine', .01); cushion(m, (-.40, -.92, .855), (.40, .92, .885), 'blanket', .008, 10); slab(m, [(-.38, -.55, .894), (.36, -.55, .894), (.36, .60, .894), (-.38, .60, .894)], [(-.38, -.55, .884), (.36, -.55, .884), (.36, .60, .884), (-.38, .60, .884)], 'linen'); [rb(m, (x-.03, y-.03, 0), (x+.03, y+.03, .82), 'pine', .006) for x in (-.36, .36) for y in (-.85, .85)]; rb(m, (-.38, -.87, .22), (.38, .87, .25), 'pine', .006)
     flatiron(m, (.1, .35, .897), .5); flatiron(m, (-.2, -.72, .89), 2.2); flatiron(m, (.12, -.74, .89), 1.2); [cushion(m, (-.30, y, .25+.06*k), (.28, y+.42, .31+.06*k), 'linen', .012) for y in (-.75, -.2, .32) for k in range(3)]; return m
 def dresser():                                                         # crockery cupboard with fiddled shelves
-    m = Mesh(); rb(m, (-.24, -.80, 0), (.24, .80, .88), 'panel_white', .01); rb(m, (-.25, -.83, .88), (.28, .83, .925), 'teak', .01); [(rb(m, (.24, y-.24, .10), (.255, y+.24, .60), 'trim_white', .01), m.lathe([(0, 0), (.012, 0), (.014, .012), (0, .022)], 'brass', (0, 0, 0), 10) if 0 else m.cyl((.255, y+.19, .36), (.28, y+.19, .36), .012, 'brass', 10)) for y in (-.53, 0, .53)]; [(rb(m, (.24, y-.24, .65), (.255, y+.24, .83), 'trim_white', .008), m.tube([(.255, y-.05, .74), (.28, y-.04, .735), (.28, y+.04, .735), (.255, y+.05, .74)], .005, 'brass', 6)) for y in (-.53, 0, .53)]
+    m = Mesh(); rb(m, (-.24, -.80, 0), (.24, .80, .88), 'panel_white', .01); rb(m, (-.25, -.83, .88), (.28, .83, .925), 'teak', .01); [(rb(m, (.24, y-.24, .10), (.255, y+.24, .60), 'trim_white', .01), m.cyl((.255, y+.19, .36), (.28, y+.19, .36), .012, 'brass', 10)) for y in (-.53, 0, .53)]; [(rb(m, (.24, y-.24, .65), (.255, y+.24, .83), 'trim_white', .008), m.tube([(.255, y-.05, .74), (.28, y-.04, .735), (.28, y+.04, .735), (.255, y+.05, .74)], .005, 'brass', 6)) for y in (-.53, 0, .53)]
     [rb(m, (-.24, y-.018, .92), (.02, y+.018, 2.0), 'panel_white', .004) for y in (-.79, .79)]; m.box((-.245, -.80, .92), (-.232, .80, 2.0), 'panel_white'); rb(m, (-.25, -.84, 2.0), (.06, .84, 2.06), 'trim_white', .01); r = q_(6)
     for z in (1.18, 1.46, 1.74):
         rb(m, (-.24, -.78, z), (.02, .78, z+.02), 'panel_white', .003); m.box((.012, -.78, z+.055), (.022, .78, z+.07), 'teak')
@@ -74,11 +74,6 @@ def half_model(L=2.1):                                                 # builder
     for x in (52, 27, 1.5, -24): m.cyl((.028+2.*k, x*k, 20*k), (.028+2.*k, (x-3.5)*k, 41.5*k), 3.6*k, 'funnel', 18); m.cyl((.028+2.*k, (x-2.9)*k, 38*k), (.028+2.*k, (x-3.55)*k, 41.8*k), 3.75*k, 'black', 18)
     for x, h in ((88, 50), (-88, 48)): m.tube([(.032, x*k, 12*k), (.032, (x-5)*k, h*k)], [.0035, .0015], 'gold', 8)
     rb(m, (.028, -.20, -.155), (.036, .20, -.115), 'brass', .003); return m
-def globe():
-    m = Mesh(); t = np.linspace(0, PI, 25); m.lathe([(.165*np.sin(a), .93-.165*np.cos(a)) for a in t], 'enamel_blue', n=36); r = q_(12)
-    for _ in range(9):                                                 # continents as low relief
-        a0, b0, s = r.uniform(0, 2*PI), r.uniform(-.8, 1.0), r.uniform(.25, .6); u = np.linspace(0, 2*PI, 21); R = lambda f: s*f*(1+.25*np.sin(3*u+a0)+.15*np.sin(5*u)); G = [[(.1668*np.cos(b0+v*np.sin(w))*np.cos(a0+v*np.cos(w)), .1668*np.cos(b0+v*np.sin(w))*np.sin(a0+v*np.cos(w)), .93+.1668*np.sin(b0+v*np.sin(w))) for v, w in zip(R(f), u)] for f in (1e-3, .5, 1)]; m.grid(G, ('gold', 'kraft')[r.integers(2)]); m.grid(G, 'kraft', flip=True)
-    ring(m, (0, 0, .93), .19, .008, 'brass', ax='x'); ring(m, (0, 0, .93), .215, .016, 'mahogany', ax='z'); [m.tube([(.215*np.cos(a), .215*np.sin(a), .92), (.20*np.cos(a), .20*np.sin(a), .5), (.10*np.cos(a), .10*np.sin(a), .28), (.26*np.cos(a), .26*np.sin(a), .02)], [.014, .017, .016, .013], 'mahogany', 10) for a in (.5, .5+2*PI/3, .5+4*PI/3)]; m.lathe([(0, .26), (.06, .27), (.07, .30), (.03, .36), (0, .40)], 'mahogany', n=18); return m
 def chain_hoist(l=.95):                                                # hangs from the beam, z = 0 at the ceiling
     m = Mesh(); m.tube([(0, 0, 0), (0, 0, -.10)], .016, 'steel', 8); g = Mesh(); gear(g, (0, 0, 0), .13, .10, 18, 'steel_dark'); m.add(g, rotx(PI/2), (0, 0, -.25)); rb(m, (-.05, -.075, -.40), (.05, -.052, -.10), 'paint_red', .01); rb(m, (-.05, .052, -.40), (.05, .075, -.10), 'paint_red', .01); m.cyl((0, -.09, -.25), (0, .09, -.25), .025, 'steel', 12)
     for x, L_ in ((-.125, l+.25), (.125, l)):
@@ -87,7 +82,7 @@ def chain_hoist(l=.95):                                                # hangs f
     z = -.27-l; m.cyl((.125, 0, z+.04), (.125, 0, z-.06), .03, 'paint_red', 12); m.tube([(.125, 0, z-.06), (.125, 0, z-.12), (.175, 0, z-.17), (.17, 0, z-.24), (.115, 0, z-.26), (.075, 0, z-.21)], [.016, .016, .02, .022, .018, .008], 'steel', 10); return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
 LIB = dict(telegraph_wall=(telegraph_wall, 0, 0, (.17, .8), 0), tool_board=(tool_board, 0, 0, (.10, 1.75), 0), wall_fan=(wall_fan, 0, 0, (.30, .40), 0), iron_table=(iron_table, 0, 0, (.86, 1.92), 1), dresser=(dresser, 0, 0, (.54, 1.70), 1),
-    half_model=(half_model, 0, 0, (.10, 2.45), 0), globe=(globe, 9, .02, (.54, .54), 1), chain_hoist=(chain_hoist, 0, 0, (.3, .3), 0))
+    half_model=(half_model, 0, 0, (.10, 2.45), 0), chain_hoist=(chain_hoist, 0, 0, (.3, .3), 0))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, *r) in LIB.items(): P = f().arrays()[0]; V = P.reshape(-1, 3); print(f'{n:15s} {len(P):6d} tris lo {V.min(0).round(2)} hi {V.max(0).round(2)} foot {r[2]}', '' if np.isfinite(V).all() else 'NAN')

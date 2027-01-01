@@ -7,7 +7,7 @@ for g in range(0, len(N), K):
     x = 300+(g//K)*30; y = 0
     for n in N[g:g+K]:
         V = LIB[n][0]().arrays()[0].reshape(-1, 3); lo, hi = V.min(0), V.max(0); w = max(hi[1]-lo[1], .12); hang = lo[2] < -.05; k = 1/max(w, hi[2]-lo[2], (hi[0]-lo[0])*.8); y += .62; z = 120-(lo[2] if hang else 0)*1
-        P.append(f'{n} {x} {y*3/k/3 if 0 else 0} {z} 0'); y += .62; S.append((g//K, n, (lo+hi)/2, max(w, hi[2]-lo[2], (hi[0]-lo[0])*.9), z))
+        P.append(f'{n} {x} {0} {z} 0'); y += .62; S.append((g//K, n, (lo+hi)/2, max(w, hi[2]-lo[2], (hi[0]-lo[0])*.9), z))
 L, G, i = [], [], 0
 for j, (g, n, c, s, z) in enumerate(S):                                 # every piece gets its own place, camera at a distance that fits it
     x = 300+j*12; G += [f'{n} {x} 0 {z} 0', f'light {x+2.2*s} {1.6*s} {z+c[2]+1.8*s} {26*s*s}', f'light {x+1.6*s} {-2.2*s} {z+c[2]+.9*s} {12*s*s}', f'panel_floor {x} 0 {z+(c[2]-s if c[2] < 0 else 0)} 0']

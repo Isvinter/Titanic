@@ -23,8 +23,8 @@ SW = st('steel_rg', 'steel_rg', 'floor_steel', 'steel_grey', 's'); SG = st('tile
 STY = dict(cab1=S1, suite=st('panel_white', 'oak', 'carpet_green', 'ceil_white', 'p'), cab2=S2, cab3=S3, corr=None, scotland_road=SC, lav=SG, bath=st('panel_white', 'tile_white', 'lino_tile', 'ceil_white', 'n'), crew=SC, crew_dorm=SC, crew_mess=SC, crew_galley=SG, engineer=S2, engineers_mess=S2,
     grand_stair=st('oak', 'oak', 'lino_tile', 'ceil_orn', 'p'), aft_grand_stair=st('oak', 'oak', 'lino_tile', 'ceil_orn', 'p'), hall2=st('oak', 'oak', 'lino_hall2', 'ceil_white', 'p'), hall3=S3, spiral_hall=SC, hall_baths=S2, lounge=st('oak', 'oak', 'axm_green', 'ceil_orn', 'p'), reading_room=st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), smoking_room=st('mahogany', 'mahogany', 'lino_smoke', 'strapwork', 'p'), verandah=st('panel_white', 'trellis', 'tile_checker', 'ceil_white', 'n'),
     reception=st('panel_white', 'panel_white', 'axm_red', 'strapwork', 'p'), dining1=st('panel_white', 'panel_white', 'lino_tile', 'strapwork', 'p'), restaurant=st('walnut', 'walnut', 'axm_rose', 'ceil_orn', 'p'), restaurant_reception=S1, cafe_parisien=st('trellis', 'trellis', 'tile_checker', 'ceil_white', 'n'), dining2=st('oak', 'oak', 'lino_dining2', 'ceil_white', 'p'), library2=st('mahogany', 'mahogany', 'axm_green', 'ceil_white', 'p'), smoke2=st('oak', 'oak', 'lino_smoke', 'ceil_white', 'p'),
-    dining3=st('steel_rw', 'steel_rw', 'lino_red', 'steel_white', 's'), general3=S3, smoke3=st('oak', 'oak', 'floor_pine', 'steel_white', 's'), open_space3=S3, berths3=S3, purser=S2, enquiry=S2, cloakroom=S2, maids_saloon=S2, surgery=SG, barber=S2, hospital=st('panel_white', 'tile_white', 'lino_green', 'ceil_white', 'n'), chart_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), navigating_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), gymnasium=st('oak', 'panel_white', 'lino_tile', 'ceil_white', 'p'), officers_smoke=S2, officer=S2, captain=st('panel_white', 'oak', 'carpet_blue', 'ceil_white', 'p'), marconi=S2, office=S2, wheelhouse=st('panel_white', 'oak', 'floor_pine', 'ceil_white', 'n'),
-    pantry=SG, pantry2=SG, galley=SG, galley3=SG, swimming_bath=st('tile_white', 'tile_blue', 'tile_checker', 'steel_white', 's'), turkish_bath=st('tile_turk', 'tile_turk', 'tile_turk', 'ceil_white', 'n'), turkish_cooling=st('tile_turk', 'tile_blue', 'tile_turk', 'gilt', 'p'), turkish_shampoo=SG, squash_court=st('panel_white', 'panel_white', 'pine', 'steel_white', 'n'), squash_gallery=S2, linen=S2, store=SC, mail_room=SC, post_office=S2, baggage=SC, cargo=st('steel_rg', 'steel_rg', 'pine', 'steel_grey', 's'), cold_store=st('panel_white', 'panel_white', 'floor_steel', 'panel_white', 'n'), cold_cargo=SC,
+    dining3=st('steel_rw', 'steel_rw', 'lino_red', 'steel_white', 's'), general3=S3, smoke3=st('oak', 'oak', 'floor_pine', 'steel_white', 's'), open_space3=S3, berths3=S3, purser=S2, enquiry=S2, cloakroom=S2, maids_saloon=S2, surgery=SG, barber=S2, hospital=st('panel_white', 'tile_white', 'lino_buff', 'ceil_white', 'n'), chart_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), navigating_room=st('oak', 'oak', 'lino_red', 'ceil_white', 'n'), gymnasium=st('oak', 'panel_white', 'lino_tile', 'ceil_white', 'p'), officers_smoke=S2, officer=S2, captain=st('panel_white', 'oak', 'carpet_blue', 'ceil_white', 'p'), marconi=S2, office=S2, wheelhouse=st('panel_white', 'oak', 'floor_pine', 'ceil_white', 'n'),
+    pantry=SG, pantry2=SG, galley=SG, galley3=SG, swimming_bath=st('tile_white', 'tile_blue', 'tile_checker', 'steel_white', 's'), turkish_bath=st('tile_turk', 'tile_turk', 'tile_turk', 'ceil_white', 'n'), turkish_cooling=st('tile_turk', 'tile_blue', 'tile_turk', 'gilt', 'p'), turkish_shampoo=SG, squash_court=st('panel_white', 'panel_white', 'floor_pine', 'steel_white', 'n'), squash_gallery=S2, linen=S2, store=SC, mail_room=SC, post_office={**S2, 'f': 'floor_pine'}, baggage=SC, cargo=st('steel_rg', 'steel_rg', 'pine', 'steel_grey', 's'), cold_store=st('panel_white', 'panel_white', 'floor_steel', 'panel_white', 'n'), cold_cargo=SC,
     windlass=SC, steering_gear=SW, engine_stores=SW, workshop=SW, firemens_tunnel=SW, shaft_tunnel=SW, reciprocating_engine_room=SW, turbine_room=SW, electric_engine_room=SW, machinery_void=SW, private_promenade=st('ceil_white', 'ceil_white', 'deck', 'ceil_white', 't'), promenade2=SO, deck=SO, well_deck=SO, bridge=st('steel_rw', 'oak', 'deck', 'ceil_white', 'o'))
 for i in range(1, 7): STY[f'boiler_room_{i}'] = st('steel_dark', 'steel_dark', 'floor_steel', 'steel_dark', 's')
 CORR = dict(BOAT=S2, A=S1, B=S1, C=S1, D=S1, E=S2, F=S3, G=S3)
@@ -202,7 +202,6 @@ def rail(m, P, h=1.07, solid=False, teak=True):                        # P: poly
         d = norm(np.gradient(P, axis=0)) if len(P) > 2 else np.repeat(norm(P[1]-P[0])[None], 2, 0); nn = np.stack([-d[:, 1], d[:, 0], d[:, 2]*0], 1)*.02
         for o, f in ((nn, 1), (-nn, -1)): a, b = P+o, P+o+up*(h-.03); Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); m.quads(Q[:, ::-f], 'steel_white')
 def hull_line(d, x0, x1, sgn, off=.06): x = xs(x0, x1, 1.5); return np.stack([x, sgn*(bw(d, x)-off), zf(d, x)], 1)
-RAILGAP = [(-e['y1'] if 0 else e) for e in ()]
 def structure():
     for r in R:
         t, d, s = r['type'], r['deck'], r['s']; cx = (r['x0']+r['x1'])/2; m = ch(cx, d); fl = lambda x, d=d: zf(d, x)
@@ -423,13 +422,9 @@ def stairs():
         if k != 'lift': trunk(s)
         cls = R[s['a']]['s']; wood = 'oak' if cls['k'] in 'pn' else 'steel_grey'; tr = 'lino_red' if cls['k'] in 'pn' else 'floor_steel'
         if k == 'lift':
-            for i in range(3):
-                a = y0+W*i/3; b = y0+W*(i+1)/3
-                for y in (a, b): m.box((x0, y-.03, zl), (x1, y+.03, zh), 'oak')
-                m.box((x1-.05, a, zl), (x1, b, zh), 'oak')
-                for u in np.linspace(a+.1, b-.1, 9): m.cyl((x0+.03, u, zl), (x0+.03, u, zl+2.1), .012, 'brass', 6, caps=False)
-                for h in (.05, 1., 2.1): m.box((x0+.02, a+.05, zl+h), (x0+.04, b-.05, zl+h+.03), 'brass')
-                m.box((x0, a, zl+2.13), (x0+.05, b, zh), 'oak')
+            m.box((x0, y0, zl), (x1, y1, zh), 'oak', '-z'); q = {**R[s['a']], 's': {**cls, 'w': 'oak', 'd': 'oak', 'k': 'p'}}; ht = min(H, R[s['a']]['ht']); zb = lambda u: zf(s['lo'], u)      # closed shafts in oak panelling; the gates (furnish.py) stand in the forward face, towards the lobby
+            for ax, at, n, a, b in (('y', y0, -1, x0, x1), ('y', y1, 1, x0, x1), ('x', x0, -1, y0, y1)): dress(m, q, ax, at-n*T, n, a, b, zb, ht)
+            for y, sg in ((y0, -1), (y1, 1)): [m.box((min(x, x+e*.035), min(y, y+sg*.035), zl), (max(x, x+e*.035), max(y, y+sg*.035), zl+ht), 'oak') for x, e in ((x0, -1), (x1, 1))]      # corner beads
             continue
         if k in ('ladder', 'ladder_out', 'spiral'):
             if k == 'spiral':
