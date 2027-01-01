@@ -5,7 +5,7 @@ Begehbare RMS Titanic in der Nacht vom 14. auf den 15. April 1912: Eisberg, Flut
 ![Übersicht](docs/bilder/uebersicht.jpg)
 
 ## Starten
-Voraussetzung: Linux, Unreal 5.9 (`UE_ROOT`, Vorgabe `~/UnrealEngine`), `g++`, `python3` mit `numpy`, `scipy`, `Pillow`, Grafikkarte mit Raytracing.
+Voraussetzung: Linux, Unreal 5.9 (`UE_ROOT`, Vorgabe `~/UnrealEngine`), `g++`, `python3` mit `numpy`, `scipy`, `Pillow`, Blender ab 4.2 (kleidet die Menschen an; ohne Blender bleibt das Schiff leer), Grafikkarte mit Raytracing.
 
 ```bash
 Tools/setup.sh                      # einmalig: Texturen (CC0), Geometrie, Klänge, Bau, Import
@@ -34,4 +34,4 @@ Tools/shots.sh build/none.txt -waterdump=$PWD/build/water.txt && python3 Tools/r
 ```
 
 - Entwurf: [docs/DESIGN.md](docs/DESIGN.md), Stand und bekannte Schwächen: [docs/STATUS.md](docs/STATUS.md), Quellen: [docs/research](docs/research)
-- Texturen: ambientCG (CC0); Gemälde: Cleveland Museum of Art, Open Access (CC0). Geometrie, Klänge und Code sind eigene Arbeit.
+- Texturen: ambientCG (CC0); Gemälde: Cleveland Museum of Art, Open Access (CC0); Körper, Gesichter, Haare und Schuhe der Menschen: MakeHuman (CC0). Geometrie, Klänge und Code sind eigene Arbeit.

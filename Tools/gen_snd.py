@@ -52,6 +52,13 @@ def make(name):
         for _ in range(26):
             f = q.uniform(95, 230)*(1+.12*slow(s, 2.5, q, -1, 1)); src = lp((np.cumsum(f)/SR % 1)*2-1, 3000); syl = np.clip(np.sin(pi2*np.cumsum(slow(s, 1.2, q, 2.2, 5))/SR), 0, 1)*(slow(s, .5, q) > .45); syl = lp(syl, 14); a, b = q.uniform(350, 800), q.uniform(900, 2200); x += (bp(src, a*.85, a*1.2)+.6*bp(src, b*.9, b*1.12))*syl*q.uniform(.3, 1)
         x = loop(lp(room(x, 1.6, q, 2200, .9)[:n], 2400), 2); g = .4
+    elif name == 'talk_lp':                                            # a handful of people talking low in the same room; no words to be made out
+        s = 17; n = int(s*SR); x = np.zeros(n)
+        for j in range(7):
+            f = (q.uniform(95, 135) if j % 2 else q.uniform(170, 220))*(1+.10*slow(s, 3, q, -1, 1)); src = lp((np.cumsum(f)/SR % 1)*2-1, 3600); on = lp((slow(s, .45, q) > .52)*1., 6); syl = lp(np.clip(np.sin(pi2*np.cumsum(slow(s, 1.5, q, 2.6, 5.2))/SR), 0, 1)**.7*on, 16); k = slow(s, 4.5, q); y = np.zeros(n)
+            for (a, b, w) in ((320, 2000, k < .33), (640, 1150, (k >= .33) & (k < .66)), (480, 850, k >= .66)): w = lp(w*1., 9); y += (bp(src, a*.85, a*1.2)+.5*bp(src, b*.9, b*1.1)+.12*bp(src, 2400, 3000))*w
+            x += (y*syl+.10*bp(noise(s, q), 2500, 6500)*lp((slow(s, 5, q) > .84)*1., 18)*on)*q.uniform(.4, 1)
+        x = loop(lp(room(x, .8, q, 3200, .45)[:n], 3800), 2); g = .4
     elif name.startswith('creak'):
         s = q.uniform(1.6, 3); t = T(s); r = slow(s, 5, q, 18, 75); p = np.cumsum(r)/SR; tick = np.diff(np.floor(p), prepend=0) > 0; F = q.uniform(260, 900)*np.array([1, 1.63, 2.41, 3.9]); ir = modes(.09, F, [.02, .014, .01, .006], [1, .7, .5, .3], q); x = room(fftconvolve(tick*slow(s, 4, q)**1.5, ir)[:len(t)]*np.sin(np.pi*t/s), .9, q); g = .5
     elif name.startswith('groan'):                                     # plating under stress
@@ -72,6 +79,8 @@ def make(name):
     elif name == 'door': s = 1.1; t = T(s); x = np.zeros(len(t)); a = modes(.3, [240, 520, 1150, 2300], [.05, .03, .02, .01], [1, .7, .5, .3], q); b = modes(.5, [85, 150, 330, 610], [.09, .06, .04, .02], [1, .8, .4, .2], q); x[:len(a)] += .5*a; i = int(.42*SR); x[i:i+len(b)] += b; x += .05*bp(noise(s, q), 300, 900)*np.sin(np.pi*np.minimum(1, t/.45)); x = room(x, .6, q)
     elif name == 'wtdoor': s = 6; t = T(s); x = .4*bp(noise(s, q), 120, 900)*(t < 4.6)*slow(s, 20, q, .5, 1); m = modes(1.3, [52, 96, 171, 330, 640], [.5, .35, .25, .15, .1], [1, .9, .6, .4, .2], q)*2.5; i = int(4.6*SR); x[i:i+len(m)] += m[:len(x)-i]; x = room(x, 2.5, q, 1500, .5)
     elif name == 'splash': s = 1.8; t = T(s); x = bp(noise(s, q), 200, 5000)*env(t, .012, .22)+.9*bubbles(s, 130, q)*env(t, .08, .5)+env(t, .004, .07)*np.sin(pi2*70*t)
+    elif name == 'plunge':                                              # tens of tons go flat into the sea: the slap, the boom, the columns of water raining back
+        s = 9; t = T(s); x = 2.2*lp(noise(s, q), 90)*3*env(t, .03, .9)+1.3*bp(noise(s, q), 120, 3200)*env(t, .02, .55)+.9*bp(noise(s, q), 500, 6000)*np.exp(-((t-1.9)/1.1)**2)*slow(s, 30, q, .4, 1)+.5*bp(noise(s, q), 300, 2200)*np.exp(-((t-3.8)/2.2)**2)*slow(s, 12, q, .3, 1)+.4*bubbles(s, 90, q)*np.clip((t-.6)/2, 0, 1)*np.exp(-t/4); x = room(np.tanh(x), 3, q, 2200, .4); g = .9
     elif name == 'crash':                                              # crockery and glass going over
         s = 3; x = np.zeros(int(s*SR)+SR)
         for _ in range(90): i = int(min(s-.6, q.gamma(1.6, .35))*SR); m = modes(.4, np.exp(q.uniform(7.2, 9.1, 5)), q.uniform(.008, .08, 5), q.random(5), q); x[i:i+len(m)] += m*q.uniform(.1, 1)
@@ -93,7 +102,7 @@ def hash_(s):
     h = 1469598103
     for c in s: h = (h ^ ord(c))*16777619 % 2**32
     return h
-NAMES = ['engine_lp', 'dynamo_lp', 'vent_lp', 'wind_lp', 'sea_lp', 'rush_lp', 'gurgle_lp', 'under_lp', 'steam_lp', 'fire_lp', 'crowd_lp', 'breath_lp', 'grind', 'break', 'fall', 'rocket', 'bell', 'bell_small', 'telegraph', 'spark', 'door', 'wtdoor', 'splash', 'crash', 'thud', 'pickup',
+NAMES = ['engine_lp', 'dynamo_lp', 'vent_lp', 'wind_lp', 'sea_lp', 'rush_lp', 'gurgle_lp', 'under_lp', 'steam_lp', 'fire_lp', 'crowd_lp', 'talk_lp', 'breath_lp', 'grind', 'break', 'fall', 'rocket', 'bell', 'bell_small', 'telegraph', 'spark', 'door', 'wtdoor', 'splash', 'plunge', 'crash', 'thud', 'pickup',
     *[f'creak{i}' for i in range(5)], *[f'groan{i}' for i in range(4)], *[f'step_{k}_{i}' for k in ('wood', 'carpet', 'steel', 'tile', 'water') for i in range(4)]]
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

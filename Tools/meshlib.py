@@ -81,6 +81,13 @@ class Mesh:
         return [np.concatenate(x) for x in (s.P, s.N, s.U, s.M)]
     @classmethod
     def of(c, mats, P, N, U, M): m = c(); m.mats = list(mats); m.P, m.N, m.U, m.M = [P], [N], [U], [M]; return m
+    @classmethod
+    def read(c, path):                                                  # a mesh written before, back to metres
+        import pathlib
+        b = pathlib.Path(path).read_bytes(); n = struct.unpack_from('<i', b, 8)[0]; o = 12; mats = []
+        for _ in range(n): k = struct.unpack_from('<i', b, o)[0]; mats.append(b[o+4:o+4+k].decode()); o += 4+k
+        nv = struct.unpack_from('<i', b, o)[0]; V = np.frombuffer(b, '<f4', nv*3, o+4).reshape(-1, 3)/100.; o += 4+nv*12; nt = struct.unpack_from('<i', b, o)[0]; o += 4; T = np.frombuffer(b, '<i4', nt*3, o).reshape(-1, 3); o += nt*12
+        N = np.frombuffer(b, '<f4', nt*9, o).reshape(-1, 3, 3); o += nt*36; U = np.frombuffer(b, '<f4', nt*6, o).reshape(-1, 3, 2); o += nt*24; M = np.frombuffer(b, '<i4', nt, o); return c.of(mats, V[T][:, ::-1].astype(float), N[:, ::-1].astype(float), U[:, ::-1].astype(float), M.astype(int))
     def ntri(s): return sum(map(len, s.P))
     def clip(s, g):                                                     # keep the part with g(points) >= 0
         P, N, U, M = s.arrays(); d = g(P.reshape(-1, 3)).reshape(-1, 3); inn = (d >= 0).sum(1); full = inn == 3; O = [[P[full]], [N[full]], [U[full]], [M[full]]]

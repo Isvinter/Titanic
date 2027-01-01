@@ -1,4 +1,5 @@
 """People in the lifeboats, seated and wrapped up against the cold, and their oars. LIB as in props.py; placed by ATitanicShip::TickBoats."""
+import functools, json, pathlib
 import numpy as np
 from meshlib import *
 from props import rb, PI
@@ -44,10 +45,17 @@ def person(q, crew=False, oar=0):
     for s in (-1, 1):
         sh = A([L(.46), s*.185, .465]); hand = A([.52, s*.10, .24]) if oar else A([.21+L(.2), -s*.05, .22+s*.02]) if fold < .5 else A([.33, s*.07, .10]); el = (sh+hand)/2+A([-.03, s*.09, -.10]); m.tube([sh, sh*.45+el*.55+A([0, s*.02, .02]), el, el*.4+hand*.6, hand], [.062, .056, .050, .042, .036], c, 10); m.lathe([(0, -.045), (.030, -.03), (.036, .01), (.022, .045), (0, .052)], 'skin' if q.random() < .5 else 'wool_black', tuple(hand+A([.02, 0, 0])), 10)
     g = Mesh(); head(g); hat(g, 'sailor' if crew else ('shawl', 'wide', 'shawl', 'bun')[q.integers(4)] if woman else ('flat', 'bowler', 'flat', 'bare')[q.integers(4)], q); m.add(g, rotz(q.uniform(-.5, .5))@roty(q.uniform(.0, .30)), (L(.62)+.015, 0, .60)); return m, h
+F = pathlib.Path(__file__).resolve().parent.parent/'build/folk'; SEAT = {}
+@functools.lru_cache(None)
+def folk(n): SEAT[n] = json.loads((F/f'{n}.json').read_text())['seat']; return Mesh.read(F.parent/f'mesh/folk_{n}.tmesh')
 def crowd(l, w, part, parts, seed):                                    # every parts-th seat of the open boat
     m = Mesh(); q = np.random.default_rng(seed); seats = []; X = np.linspace(-l/2+1.4, l/2-1.4, 6)
     for i, x in enumerate(X): y = w/2*(1-abs(x/(l/2))**3.2)**.75-.03; n = 4 if y > 1.1 else 3; seats += [(x+q.uniform(-.03, .03), v, 0 if i < 5 else 180, i) for v in np.linspace(-y+.33, y-.33, n)]
     order = np.random.default_rng(5).permutation(len(seats))
+    if (F/'boat_a.json').exists():                                       # the draped figures of folk_wear.py
+        for j, k in enumerate(order[part::parts]): x, y, yaw, i = seats[k]; n = (('boat_a', 'boat_d', 'boat_b', 'boat_e', 'boat_c', 'rower'), ('boat_b', 'boat_c', 'rower', 'boat_a', 'boat_e', 'boat_d'), ('boat_c', 'boat_a', 'boat_e', 'boat_b', 'boat_d', 'boat_a'), ('rower', 'boat_b', 'boat_a', 'boat_c', 'boat_d', 'boat_b'))[(part+seed) % 4][j % 6]; f = folk(n); m.add(f, rotz(np.radians(yaw+q.uniform(-14, 14))), (x, y, .82-SEAT[n]))
+        if part == 0: m.add(folk('rower'), None, (-l/2+.75, 0, .95-SEAT['rower'])); rb(m, (-l/2+.5, -.45, .88), (-l/2+.95, .45, .93), 'pine', .01)       # coxswain at the tiller
+        return m
     for k in order[part::parts]: x, y, yaw, i = seats[k]; p, h = person(q, crew=q.random() < .10); m.add(p, rotz(np.radians(yaw+q.uniform(-14, 14)))*h, (x, y, .82))
     if part == 0: p, h = person(np.random.default_rng(seed+77), crew=True); m.add(p, rotz(0)*h, (-l/2+.75, 0, .95)); rb(m, (-l/2+.5, -.45, .88), (-l/2+.95, .45, .93), 'pine', .01)       # coxswain at the tiller
     return m
