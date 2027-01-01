@@ -145,6 +145,7 @@ def dress(m, r, ax, at, n, a, b, zb, ht):                              # panels,
         for u in np.arange(np.ceil((a+.08)/.9)*.9, b-.05, .9):
             if any(p < u < q for p, q in keep): continue               # a bulkhead door runs here
             z0 = z(u); vbox(m, ax, at, n, u, .012, z0, z0+ht, .09, s['w']); vbox(m, ax, at+n*.08, n, u, .07, z0, z0+ht, .012, s['w'])
+GLAZED = (68.58-2.53-198*FT, 68.58-2.53)                                # 198 ft abreast windows each side (registration certificate), from one bay behind the front of the house
 SLIDES = {}                                                             # (room, bulkhead) -> stretches of wall before which a bulkhead door runs
 WINS = []                                                               # inside of the deckhouse windows: room, wall axis, wall position, side the room lies on, place along the wall, height
 PORTS = []                                                              # (x, v above floor, rx, rz, round, deck, side)
@@ -273,7 +274,9 @@ def structure():
                     if d == 'A' and r['x0'] > 0 and not solid: pass
                     rail(m, hull_line(d, r['x0'], r['x1']-(2.6 if t == 'bridge' else 0), sg), solid=solid)      # the wing cabs bring their own breast
                     if d == 'A':
-                        for x in np.linspace(r['x0'], r['x1'], max(1, round((r['x1']-r['x0'])/2.8))+1)[:-1]: y = sg*(float(bw(d, x))-.1); m.cyl((x, y, float(fl(x))), (x, y, float(fl(x))+2.8), .055, 'paint_white', 10)
+                        for x in np.linspace(r['x0'], r['x1'], max(1, round((r['x1']-r['x0'])/2.8))+1)[:-1]:
+                            if GLAZED[0]-.2 < x < GLAZED[1]+.2: continue      # the frames of the glazed part carry the deck there
+                            y = sg*(float(bw(d, x))-.1); m.cyl((x, y, float(fl(x))), (x, y, float(fl(x))+2.8), .055, 'paint_white', 10)
                 else: lining(m, r, sg, top if ht < 90 else 3)
                 continue
             if ax == 'x':
@@ -304,6 +307,7 @@ def structure():
                 H = top if (t, side) != ('squash_court', 'x1') else float(zf('F', at)-zf('G', at))
                 if outdoor: h_ = HOUSE.get(q['type'], .9 if q['type'] == 'hatch' else 2.62); H = h_ if d == 'BOAT' else min(top, h_) if q['type'] == 'hatch' else top      # on the boat deck right up to the roof
                 if outdoor and d not in ('BOAT', 'A') and q['type'] not in SOLID and column(r)[1] and column(q)[1]: H = house+.215      # up to the roof of a house that stands in the open
+                if outdoor and d not in ('BOAT', 'A') and (up := column(q)[2]) and IDX[up] == IDX[d]+1: H = min(H, float(zf(up, at if ax == 'x' else a)-zf(d, at if ax == 'x' else a))-.01)      # no higher than the house itself
                 if t == 'bridge': H = 2.75                               # up to the roof of the bridge
                 mats = s['w'] if not outdoor else ('coaming' if q['type'] == 'hatch' else 'steel_rw')
                 ops = [(e['y' if ax == 'x' else 'x']-e['w']/2, e['y' if ax == 'x' else 'x']+e['w']/2, 99 if e['kind'] == 'open' else dh(e), e) for e in DOORS[r['id']] if e['axis'] == ax and abs((e['x'] if ax == 'x' else e['y'])-at) < .03 and q is not None and q['id'] in (e['a'], e['b'])]
@@ -349,6 +353,34 @@ def structure():
                     cur = max(cur, o[1])
                 if q is None and not outdoor:                          # outer skin of a deckhouse without a deck beside it
                     zt = H+.25; wallq(m, ax, at, -n, a, b, *((float(fl(at))-CEIL, float(fl(at))+zt) if ax == 'x' else (lambda x: fl(x)-CEIL, lambda x: fl(x)+zt)), 'steel_white', .02)
+def glazing():                                                         # forward half of the promenade on A deck shut in by a screen with drop windows
+    x0, x1 = GLAZED; n = round((x1-x0)/(9*FT)); w = (x1-x0)/n; S = 'steel_white'; K = 'teak'; c_ = (w*.25, w*.75); hw, v0, v1 = .50, 1.125, 2.165; low = 0
+    for sg in (-1, 1):
+        for i in range(n+1):
+            a, b = x0+i*w, x0+min(i+1, n)*w; E = [A([x, sg*(float(bw('A', x))-.06), float(zf('A', x))]) for x in (a, b if b > a else a+.1)]; d = (E[1]-E[0])/(E[1][0]-E[0][0]); nn = norm(A([-d[1], 1, 0])*(1 if sg > 0 else -1)); top = float(zf('BOAT', a)-zf('A', a)); ht = top-CEIL+.02; m = ch(a+.01, 'A'); gl = ch(a+.01, 'A', '_glass')
+            P = lambda u, o, v: E[0]+d*u+nn*o+A([0, 0, v])             # along the side, outwards, up
+            def B(u0, u1, o0, o1, v0_, v1_, mt, m=m):
+                p = [[[P(u, o, v) for v in (v0_, v1_)] for o in (o0, o1)] for u in (u0, u1)]; q = lambda *k: [p[a_][b_][c] for a_, b_, c in k]; f = 1 if sg > 0 else -1
+                m.quads([X[::f] for X in (q((0,0,0),(0,1,0),(1,1,0),(1,0,0)), q((0,0,1),(1,0,1),(1,1,1),(0,1,1)), q((0,0,0),(1,0,0),(1,0,1),(0,0,1)), q((0,1,0),(0,1,1),(1,1,1),(1,1,0)), q((0,0,0),(0,0,1),(0,1,1),(0,1,0)), q((1,0,0),(1,1,0),(1,1,1),(1,0,1)))], mt)
+            B(-.007, .007, -.150, -.02, 0, ht, S); B(-.045, .045, -.162, -.150, 0, ht, S); B(-.05, .05, .018, .030, 1.06, top, S)      # web frame, cover strip outside
+            if i == n: continue
+            U = [0, c_[0]-hw, c_[0]+hw, c_[1]-hw, c_[1]+hw, w]; V = [1.03, v0, v1, top]
+            for j in range(5):
+                for k in range(3):
+                    if j in (1, 3) and k == 1: continue
+                    B(U[j], U[j+1], -.02, .02, V[k], V[k+1], S)
+            B(w/2-.005, w/2+.005, -.085, -.02, 0, ht, S); B(w/2-.03, w/2+.03, -.094, -.085, 0, ht, S); B(0, w, -.10, -.02, ht-.09, ht, S); B(0, w, .02, .045, top-.10, top+.01, S)
+            for j, c in enumerate(c_):
+                down = (i*7+j*3+(sg > 0)*5) % 11 == 0; low += down; dz = -(v1-v0)+.055 if down else 0.
+                for lo, hi, z0, z1 in ((c-hw-.065, c-hw+.008, v0-.03, v1+.065), (c+hw-.008, c+hw+.065, v0-.03, v1+.065), (c-hw-.085, c+hw+.085, v1-.008, v1+.075)): B(lo, hi, -.044, -.02, z0, z1, K)
+                B(c-hw-.095, c+hw+.095, -.105, -.02, v0-.050, v0-.012, K); B(c-hw-.05, c+hw+.05, -.05, -.02, v0-.115, v0-.050, K)
+                for lo, hi, z0, z1 in ((c-hw-.035, c-hw, v0-.035, v1+.035), (c+hw, c+hw+.035, v0-.035, v1+.035), (c-hw, c+hw, v1, v1+.035)): B(lo, hi, .02, .032, z0, z1, S)
+                B(c-hw-.05, c+hw+.05, .02, .055, v0-.045, v0-.010, S)
+                for lo, hi, z0, z1 in ((c-hw, c-hw+.055, v0, v1), (c+hw-.055, c+hw, v0, v1), (c-hw+.055, c+hw-.055, v0, v0+.07), (c-hw+.055, c+hw-.055, v1-.055, v1)):
+                    if z1+dz > v0: B(lo, hi, -.014, .014, max(z0+dz, v0-.01), z1+dz, K)
+                if not down: B(c-hw+.05, c+hw-.05, -.003, .003, v0+.065, v1-.05, 'crystal', gl)
+                g = P(c+.0, -.022, .93); m.lathe if 0 else m.cyl(g, g-nn*.014, .038, 'brass', 20); m.cyl(g, g-nn*.040, .009, 'brass', 10); q = g-nn*.036; r_ = A([d[0], d[1], 0])*(.085 if not down else -.085); m.tube([q, q+r_], .007, 'brass', 8); m.cyl(q+r_, q+r_-nn*.050, .011, K, 10)      # winder
+    print('promenade screen:', 2*n, 'bays,', 4*n, 'windows,', low, 'let down')
 def corners():                                                          # posts that close the hollow of the walls at outward corners
     n_ = 0
     for r in R:
@@ -412,8 +444,10 @@ def doors():
     return res
 # ---- shell --------------------------------------------------------------------------------------------------------------
 def shell():
-    m = Mesh(); bl = lambda v: np.clip((v-2)/(ZD['G']-2), 0, 1); f = lambda u, v: (u, half(u, v+sheer(u)*bl(v)), v+sheer(u)*bl(v)); a_ = lambda ft: (425-ft)*FT
-    ends = (hx[0], hx[-1]); segs = [(ends[0], ends[1], [0, .15, .35, .6, .9, 1.3, 1.8, 2.5, 3.2, 4, 5, 6, 7.2, ZD['G']])]; Z = ZD
+    m = Mesh(); bl = lambda v: np.clip((v-2)/(ZD['G']-2), 0, 1); f0 = lambda u, v: (u, half(u, v+sheer(u)*bl(v)), v+sheer(u)*bl(v)); a_ = lambda ft: (425-ft)*FT
+    ends = (hx[0], hx[-1]); BU = np.unique(np.round(np.concatenate([np.arange(np.ceil(hx[0]), hx[-1], 1.), hx]), 5))      # fixed stations with straight plates between them: strakes with different divisions meet without cracks
+    def f(u, v): u, v = np.broadcast_arrays(A(u, float), A(v, float)); i = np.clip(np.searchsorted(BU, u, 'right')-1, 0, len(BU)-2); t = (u-BU[i])/(BU[i+1]-BU[i]); a, b = f0(BU[i], v), f0(BU[i+1], v); return u, a[1]*(1-t)+b[1]*t, a[2]*(1-t)+b[2]*t
+    segs = [(ends[0], ends[1], [0, .15, .35, .6, .9, 1.3, 1.8, 2.5, 3.2, 4, 5, 6, 7.2, ZD['G']])]; Z = ZD
     for lo, hi in (('G', 'F'), ('F', 'E'), ('E', 'D'), ('D', 'C')):
         ps = [p for p in PORTS if p[5] == lo]; v = [Z[lo], Z[hi]]
         segs.append((ends[0], ends[1], v+([Z[lo]+ps[0][1]+k*max(p[3] for p in ps)*1.3 for k in (-1, 1)] if ps else [])+([Z['C']-.42, Z['C']-.24] if hi == 'C' else []), lo))
@@ -428,13 +462,18 @@ def shell():
         for i, (v0, v1) in enumerate(zip(vs, vs[1:])):
             for sgn in (-1, 1):
                 ps = [p for p in PORTS if len(sg) > 3 and p[5] == sg[3] and p[6] == sgn and x0 < p[0] < x1 and v0 < Z[sg[3]]+p[1] < v1]; hw = lambda p: p[2]*1.3
-                us = [u for u in np.unique(np.concatenate([np.arange(x0, x1, 1.), [x1], hx[(hx > x0) & (hx < x1)]])) if all(abs(u-p[0]) > hw(p)*1.02 for p in ps)]+[p[0]+k*hw(p) for p in ps for k in (-1, 1)]
+                us = [u for u in np.unique(np.concatenate([[x0, x1], BU[(BU > x0) & (BU < x1)]])) if all(abs(u-p[0]) > hw(p)*1.02 for p in ps)]+[p[0]+k*hw(p) for p in ps for k in (-1, 1)]
                 mat = 'hull_side' if v1 <= C-.42+1e-6 else 'gold' if v1 <= C-.24+1e-6 else 'hull_side' if v1 <= C+1e-6 else 'hull_white'; g = Mesh()
                 holes_grid(us, [v0, v1], [(p[0], Z[sg[3]]+p[1], p[2], p[3], p[4]) for p in ps], lambda u, v: (f(u, v)[0], sgn*f(u, v)[1], f(u, v)[2]), g, mat, flip=sgn > 0, uv=lambda u, v: np.stack([u*sgn, -v], -1))
                 P, N, U, M = g.arrays(); k = np.abs(P[..., 1]).max(1) > 2e-3; m.tris(P[k], mat, N[k], U[k])
     zz = np.arange(8., float(ZD['B']+sheer(-138.))-.02, .3); X_ = np.linspace(-141, -124, 681); tip = [X_[np.argmax(half(X_, z) > .02)] for z in zz]                     # plating lap on the centre line of the counter
     for i in range(len(zz)-1): zc = float(ZD['C']+sheer(tip[i])); m.tube([(tip[i]-.02, 0, zz[i]), (tip[i+1]-.02, 0, zz[i+1])], .06, 'hull_white' if zz[i] > zc else 'hull_side', 8)
     x = np.arange(hx[0], hx[-1], 1.5); w = half(x, 0); L, H = np.stack([x, -w, w*0], 1), np.stack([x, w, w*0], 1); k = w[:-1]+w[1:] > .02; m.quads(np.stack([L[:-1], L[1:], H[1:], H[:-1]], 1)[k][:, ::-1], 'hull_side')
+    for xe, e, lo, hi in ((a_(188), 1, 'B', 'A'), (a_(645), -1, 'B', 'A'), (a_(178), 1, 'C', 'B'), (a_(127), -1, 'C', 'B'), (a_(735), -1, 'C', 'B'), (a_(774), 1, 'C', 'B')):      # bars that close the corners between the sides and the ends of the houses
+        z = np.linspace(float(zf(lo, xe))-.02, float(zf(hi, xe))+.02, 9); y = half(xe, z)
+        for sgn in (-1, 1):
+            C_ = [(xe-e*.05, y+.012), (xe+e*.052, y+.012), (xe+e*.066, y-.002), (xe+e*.066, y-.10), (xe-e*.05, y-.10)]; L = [np.stack([np.full(9, px), sgn*py, z], 1) for px, py in C_]
+            for p0, p1 in zip(L, L[1:]+L[:1]): Q = np.stack([p0[:-1], p1[:-1], p1[1:], p0[1:]], 1); m.quads(Q if sgn*e < 0 else Q[:, ::-1], 'hull_white')
     for a, b in ((a_(178), a_(127)), (a_(774), a_(735))):             # inside of the well-deck bulwarks
         for sgn in (-1, 1):
             x = xs(a, b, 1.); z = zf('C', x); y = half(x, z+.6); q = lambda o, h: np.stack([x, sgn*(y-o), z+h], 1)
@@ -571,7 +610,7 @@ def balustrade(m, a, b, h=.98):                                        # oak rai
         m.lathe([(0, -.03), (.03, 0), (0, .03)], 'gilt', tuple(c+up*.48), 8)
 if __name__ == '__main__':
     OUTD.mkdir(parents=True, exist_ok=True); [f.unlink() for f in OUTD.glob('st_*.tmesh')]
-    SLIDES.update(sliding()); structure(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); edges(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
+    SLIDES.update(sliding()); structure(); glazing(); print(corners(), 'corner posts'); DR = doors(); CL = stairs(); edges(); import pipes; print(pipes.build(globals()), 'runs of pipes and trunks'); CH['shell'] = shell(); tot = 0; names = []
     rng = np.random.default_rng(1912); ph = rng.uniform(0, 6.28, (6, 2)); fr = rng.uniform(.5, 5, (6, 2))
     jag = lambda P: P[:, 0]-XB+sum(.55/(1+i*.6)*np.sin(fr[i, 0]*P[:, 1]+ph[i, 0])*np.cos(fr[i, 1]*P[:, 2]+ph[i, 1]) for i in range(6))
     for k, m in sorted(CH.items()):
@@ -580,7 +619,7 @@ if __name__ == '__main__':
         for part, sgn in (('bow', 1), ('stern', -1)):
             if (sgn > 0 and X.max() < XB-2) or (sgn < 0 and X.min() > XB+2): continue
             c = m if (X.min() > XB+2 or X.max() < XB-2) else m.clip(lambda P: sgn*jag(P))
-            if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh', nanite=not k.endswith('_ramp'), nocoll=k.endswith(('_tread', '_pipe'))); names.append(n)
+            if c.ntri(): n = f'st_{part}_{k}'; tot += c.write(OUTD/f'{n}.tmesh', nanite=not k.endswith(('_ramp', '_glass')), nocoll=k.endswith(('_tread', '_pipe'))); names.append(n)
     import tear
     for n, c in tear.build(globals(), jag).items(): tot += c.write(OUTD/f'{n}.tmesh', nanite=True, nocoll=True); names.append(n)
     rooms = [dict(id=r['id'], h=round(r.get('ht', 0), 3), out=r['type'] in OUT or r['type'] == 'promenade2', open=bool(r.get('open')), sty=r['s']['k'], wall=r['s']['w']) for r in R]

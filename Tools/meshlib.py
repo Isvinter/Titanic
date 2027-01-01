@@ -164,20 +164,23 @@ def holes_grid(us, vs, holes, fmap, mesh, m, flip=False, seg=16, uv=None):
     """Surface over us x vs. holes: (u, v, ru, rv, round) each strictly inside one cell. fmap(u, v) -> xyz arrays."""
     us, vs = np.unique(np.round(us, 5)), np.unique(np.round(vs, 5)); H = {}
     for h in holes: H[(np.searchsorted(us, h[0])-1, np.searchsorted(vs, h[1])-1)] = h
-    Q = []
+    Q, C = [], []                                                       # C: the cell whose straight edges the outer points of a ring lie on
     for j in range(len(vs)-1):
         for i in range(len(us)-1):
             u0, u1, v0, v1 = us[i], us[i+1], vs[j], vs[j+1]; h = H.get((i, j))
-            if h is None: Q.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)]); continue
+            if h is None: Q.append([(u0, v0), (u1, v0), (u1, v1), (u0, v1)]); C.append((u0, u1, v0, v1, 0)); continue
             cu, cv, ru, rv, rd = h; n = seg if rd else 4; k = np.arange(n+1)
             if rd:
                 a = k/n*2*np.pi-3*np.pi/4; c, s = np.cos(a), np.sin(a); f = 1/np.maximum(abs(c), abs(s)); I = np.stack([cu+ru*c, cv+rv*s], 1)
                 O = np.stack([np.where(c > 0, cu+(u1-cu)*np.clip(c*f, 0, 1), cu+(cu-u0)*np.clip(c*f, -1, 0)), np.where(s > 0, cv+(v1-cv)*np.clip(s*f, 0, 1), cv+(cv-v0)*np.clip(s*f, -1, 0))], 1)
             else: q = A([(-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1)]); I = np.stack([cu+ru*q[:, 0], cv+rv*q[:, 1]], 1); O = A([(u0, v0), (u1, v0), (u1, v1), (u0, v1), (u0, v0)])
-            for t in range(n): Q.append([O[t], O[t+1], I[t+1], I[t]])
+            for t in range(n): Q.append([O[t], O[t+1], I[t+1], I[t]]); C.append((u0, u1, v0, v1, 1))
     Q = A(Q, float)
     if not len(Q): return
-    e = 1e-3; f = lambda u, v: np.stack(fmap(u, v), -1); u, v = Q[..., 0], Q[..., 1]; P = f(u, v); N = norm(np.cross(f(u+e, v)-f(u-e, v), f(u, v+e)-f(u, v-e)))
+    e = 1e-3; f = lambda u, v: np.stack(fmap(u, v), -1); u, v = Q[..., 0], Q[..., 1]; P = f(u, v); C = A(C, float); k = np.where(C[:, 4] > 0)[0]
+    if len(k):                                                          # no cracks towards the neighbouring cells
+        a, b, c, d = (C[k, i][:, None] for i in range(4)); o = np.ones((len(k), 2)); s, t = ((u[k, :2]-a)/(b-a))[..., None], ((v[k, :2]-c)/(d-c))[..., None]; P[k, :2] = (f(a*o, c*o)*(1-s)+f(b*o, c*o)*s)*(1-t)+(f(a*o, d*o)*(1-s)+f(b*o, d*o)*s)*t
+    N = norm(np.cross(f(u+e, v)-f(u-e, v), f(u, v+e)-f(u, v-e)))
     U = np.stack([u, -v], -1) if uv is None else uv(u, v)
     if flip: o = [0, 3, 2, 1]; P, N, U = P[:, o], -N[:, o], U[:, o]           # keeps the diagonal, so that mirrored halves meet on the centre line
     mesh.quads(P, m, N, U)
