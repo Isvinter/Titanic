@@ -87,7 +87,7 @@ void ATitanicGameMode::Explore(const FString& File)
 		for (const TArray<FExplorer::FMove>& M : R) for (const FExplorer::FMove& m : M) if (m.Kind) Falls.Add(m.P); else Add(m.P, NextF);
 		for (const FVector& P : Front) for (int32 i = 0; i < S->Ladders.Num(); ++i)
 		{
-			const FShipLadder& L = S->Ladders[i]; const double Feet = P.Z - 88; if (FMath::Min(FVector::Dist2D(P, L.Pos), FMath::Min(FVector2D::Distance(FVector2D(P), L.Exit), FVector2D::Distance(FVector2D(P), L.Foot))) > 110) continue; FVector Q;
+			const FShipLadder& L = S->Ladders[i]; const double Feet = P.Z - 88; if (FMath::Min(FVector2D::Distance(FVector2D(P), L.At(Feet)), FMath::Min(FVector2D::Distance(FVector2D(P), L.Exit), FVector2D::Distance(FVector2D(P), L.Foot))) > 110) continue; FVector Q;
 			if (FMath::Abs(Feet - L.Z0) < 40 && !Bot[i]) { Bot[i] = 1; if (X.Land(FVector(L.Exit, L.Z1 + 100), 60, Q)) Add(Q, NextF); else Log += FString::Printf(TEXT("ladder %d top blocked %s\n"), i, *(L.Pos / 100).ToString()); }
 			if (FMath::Abs(Feet - L.Z1) < 40 && !Top[i]) { Top[i] = 1; if (X.Land(FVector(L.Foot, L.Z0 + 100), 60, Q)) Add(Q, NextF); else Log += FString::Printf(TEXT("ladder %d foot blocked %s foot %s\n"), i, *(L.Pos / 100).ToString(), *(L.Foot / 100).ToString()); }
 		}

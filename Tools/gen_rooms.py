@@ -12,8 +12,6 @@ def L(d, *r, n=9): return dict(d=d, r=r, n=n)                     # strip filled
 DECKS = {k: [] for k in ORDER}
 def S(deck, x0, x1, *strips): DECKS[deck].append((x0, x1, strips))
 def full(deck, x0, x1, t): S(deck, x0, x1, (-H, H, t))
-def sym(o, c, mid, od, mt, ot2=None):                             # outer strips, corridors o..c on both sides, middle
-    return [(-H, -o, od), (-o, -c, 'corr'), *mid, (c, o, 'corr'), (c + o - c, H, ot2 or od)]
 # ---- boat deck
 dk = lambda h, *m: [(-H, -h, 'deck'), *m, (h, H, 'deck')]
 full('BOAT', 185, 200, 'bridge'); S('BOAT', 200, 221, *dk(15, (-15, 15, L(None, (200, 211, 'wheelhouse'))), *[(a, b, L(None, (211, 221, t))) for a, b, t in ((-15, -5, 'chart_room'), (-5, 5, 'navigating_room'), (5, 15, 'officer'))]))
@@ -259,8 +257,10 @@ def simnode(r, names):
     return best
 if __name__ == '__main__':
     R = build(); D = doors(R); g_, c_ = (next(r for r in R if r['type'] == t) for t in ('squash_gallery', 'squash_court')); D.append(dict(a=g_['id'], b=c_['id'], deck='F', axis='x', x=163, y=0, w=19., kind='open', bulkhead=None)); TY = {r['id']: r['type'] for r in R}
-    for e in D:                                                        # the outer way from the bridge to the boats passes clear of the foremost davits
-        if {TY[e['a']], TY[e['b']]} == {'bridge', 'deck'} and abs(e['y']) > 34: e['y'] = float(np.sign(e['y'])*31.)
+    way = {}                                                           # the boat deck runs on past the officers' house to the bridge: one wide opening a side, no doors
+    for e in D:
+        if {TY[e['a']], TY[e['b']]} == {'bridge', 'deck'}: way.setdefault(e['y'] > 0, []).append(e)
+    for s_, E_ in way.items(): D = [e for e in D if not any(e is q for q in E_[1:])]; E_[0].update(y=30.3 if s_ else -30.3, w=29., kind='open')
     T, bad = stairs(R); err = list(bad); area = 0
     for i, a in enumerate(R):
         for b in R[i+1:]:

@@ -35,7 +35,8 @@ private:
 	struct FSpin { UStaticMeshComponent* C; FVector Base; FQuat Turn; int32 Kind; };
 	struct FThrow { UStaticMeshComponent* Crank, *Rod, *Cross, *VRod, *VTop; FVector Base; FQuat Turn; double X, XV, Phase; };
 	struct FFunnel { UStaticMeshComponent* C; int32 PartIdx; FVector Home, Base; FQuat Q = FQuat::Identity; FVector W = FVector::ZeroVector, V = FVector::ZeroVector; int32 Phase = 0; };   // 0 stands, 1 topples about its foot, 2 lies on the deck and slides, 3 in the sea, 4 gone
-	struct FLamp { FVector Pos; float Lumen; FLinearColor Color; float Radius; int32 Room, PartIdx; };
+	struct FLamp { FVector Pos; float Lumen; FLinearColor Color; float Radius; int32 Room, PartIdx; bool bFire = false; };
+	struct FFire { UInstancedStaticMeshComponent* Ism; int32 Index, Room, PartIdx; FTransform Home; bool bOut = false; };
 	struct FBoat { UStaticMeshComponent* C; int32 No; FVector P; double Side, T; int32 PartIdx; FVector Foot[2]; UStaticMeshComponent* Arm[2], *Fall[2], *Block[2]; TArray<UStaticMeshComponent*> Crowd, Oars; TArray<FVector> Lock; int32 Aboard = 0; bool bOpen = false; double Hang = 0; };
 	UStaticMesh* Mesh(const FString& Name); UStaticMeshComponent* AddMesh(UStaticMesh*, int32 PartIdx, const FTransform&, bool bCollide = true);
 	UPROPERTY() TArray<UStaticMeshComponent*> Torn;            // ragged plating at the break
@@ -45,5 +46,5 @@ private:
 	FVector ViewPoint() const;
 	UPROPERTY() TObjectPtr<UShipSim> Sim; UPROPERTY() TMap<FString, TObjectPtr<UStaticMesh>> Meshes; UPROPERTY() TObjectPtr<UProceduralMeshComponent> Water; UPROPERTY() TObjectPtr<UMaterialParameterCollection> MPC;
 	UPROPERTY() TArray<TObjectPtr<UPointLightComponent>> LightPool;
-	TArray<FDoorLeaf> Leaves; TArray<FLoose> Loose; TArray<FLamp> Lamps; TArray<FBoat> Boats; TArray<FThrow> Throws; TArray<FSpin> Spins; double SpinAngle[3] = { 0, 0, 0 }, DynamoRpm = 325; double CrankAngle = 0; bool bPosed = false; TMap<int32, int32> LampSlot; TArray<int32> SlotLamp; int32 LooseCursor = 0; float LastPower = -1; double LampClock = 0, WaterClock = 0;
+	TArray<FDoorLeaf> Leaves; TArray<FLoose> Loose; TArray<FLamp> Lamps; TArray<FFire> Fires; bool Drowned(const FVector& P, int32 Room, int32 PartIdx) const; TArray<FBoat> Boats; TArray<FThrow> Throws; TArray<FSpin> Spins; double SpinAngle[3] = { 0, 0, 0 }, DynamoRpm = 325; double CrankAngle = 0; bool bPosed = false; TMap<int32, int32> LampSlot; TArray<int32> SlotLamp; int32 LooseCursor = 0; float LastPower = -1; double LampClock = 0, WaterClock = 0;
 };
