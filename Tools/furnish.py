@@ -214,11 +214,11 @@ def drapes(s, n):                                                      # curtain
             if y > 1.3: put(('curtains' if n == 'curtains_l' else n) if big else 'curtains_l', x, sg*y, zt, -90*sg)
 def scuttles(R):                                                       # the brass fittings of all round ports, set square to the plating
     for r in R:
-        if r['type'] in ('dining1', 'reception'): continue
+        cased = [t for t in AT.get('win_dining', []) if r['type'] in ('dining1', 'reception')]      # leaded windows stand before most of the ports there
         for sg, k in ((-1, 'hullP'), (1, 'hullS')):
             for p in ports(r) if r.get(k) else ():
                 x = p[0]; z = Z[r['deck']]+float(G_sheer(x))+p[1]; y = float(half(x, z)); e = .05
-                if not p[4] or y <= 1.2: continue
+                if not p[4] or y <= 1.2 or any(abs(t[0]-x) < 1. and t[1]*sg > 0 and abs(t[2]-z) < 2 for t in cased): continue
                 n = np.array([-(half(x+e, z)-half(x-e, z))/(2*e), 1, -(half(x, z+e)-half(x, z-e))/(2*e)], float); n /= np.linalg.norm(n); C = np.array([x, y-.24, z])-n*.006; h = int(abs(x*17.3+y*5.1+z*11)) % 23; free = r['type'] in ('cab3', 'crew', 'crew_dorm', 'crew_mess', 'hall3', 'open_space3', 'smoke3', 'galley', 'crew_galley', 'pantry2')
                 put(f'scuttle{round(p[2]*100)}'+('_open' if h < 2 and free else '_ajar' if h < 4 and free else ''), C[0], sg*C[1], C[2], np.degrees(np.arctan2(-sg*n[1], -n[0])), float(np.degrees(np.arcsin(-n[2]))))
 def panes(s): return [({('x', 1): 'A', ('x', -1): 'F', ('y', 1): 'P', ('y', -1): 'S'}[ax, n], at, n, u, z) for ax, at, n, u, z in s.r['wins']]
@@ -297,8 +297,17 @@ def columns(s, n, h, dx=5.5, dy=5.0):
     nx, ny = max(1, int(s.L/dx)), max(2, int(s.W/dy)//2*2)
     for i in range(nx):
         for j in range(ny): x, y = s.cx+(i-(nx-1)/2)*dx, s.cy+(j-(ny-1)/2)*dy; bx = (x-.25, y-.25, x+.25, y+.25); s.free(bx) and (s.occ.append(bx), put(n, x, y, s.z(x), s=round((h+.02)/(2.6 if n != 'pillar' else 2.3), 3)))
+def shell_doors(s):                                                    # gangway doors in the ship's side, before anything else takes the place
+    import gangway
+    for d, x in gangway.PLACES:
+        if s.r['deck'] != d or not s.r['x0'] < x < s.r['x1']: continue
+        for sg, k in ((-1, 'hullP'), (1, 'hullS')):
+            if not s.r[k] or (X := gangway.spot(s.r, x, ports)) is None: continue
+            z = s.z(X); e = .05; lean = float(half(X, z+1.9)-half(X, z+.1))/1.8; y = float(min(half(X+a, z+.05) for a in (-.9, 0, .9)))-(.235 if s.r['sty'] != 's' else .345); pitch = float(np.degrees(np.arctan(lean))); yaw = 90 if sg < 0 else -90; first = s.r['sty'] == 'p'; turn = -sg*float(np.degrees(np.arctan((half(X+.9, z+1)-half(X-.9, z+1))/1.8)))*-1
+            put('shell_door1' if first else 'shell_door', X, sg*y, z, yaw+turn, pitch); first and put('entry_gate', X, sg*(y-.27), z, yaw+turn)
+            s.occ.append((X-1.05, *sorted((sg*(y-1.5), sg*(y+.3)))[:1], X+1.05, max(sg*(y-1.5), sg*(y+.3)))); s.solid.append((X-1.02, min(sg*(y-.32), sg*(y+.3)), X+1.02, max(sg*(y-.32), sg*(y+.3)))); s.dw.append(('y', X, sg*y, 1.10, 'open'))
 def furnish(s):
-    t, w, q = s.r['type'], s.wall, s.q; A_ = s.L*s.W; h = s.r['h']
+    t, w, q = s.r['type'], s.wall, s.q; A_ = s.L*s.W; h = s.r['h']; shell_doors(s)
     if t in ('cab1', 'suite', 'captain'): cabin(s, 1); t == 'captain' and w('bathtub')
     elif t in ('cab2', 'engineer'): cabin(s, 2)
     elif t == 'officer': officer(s)
@@ -400,7 +409,7 @@ def outside(lamps):
     for no, f, sg, kind in BOATS:
         l = 7.7 if kind == 'cutter' else 9.14; x = ft(f); y = sg*12.45; boats.append(dict(no=no, x=r3(x), y=r3(y), z=r3(zb(x)+.35), side=sg, t=LAUNCH[no], mesh=kind, dv=[[r3(x+s*(l/2-.6)), r3(zb(x+s*(l/2-.6)))] for s in (-1, 1)])); [put('davit', x+s*(l/2-.6), sg*12.2, zb(x), 0 if sg > 0 else 180) for s in (-1, 1)]
     for sg in (-1, 1): put('collapsible', ft(228), sg*4.4, zb(ft(228))+rf+.05, 0)
-    for a, b, h in ((232, 5.2, rf), (258, 5.2, rf), (352, 7.4, 0), (380, 7.4, 0), (478, 6.0, 0), (502, 6.0, 0), (395, 5, 1), (470, 5, 1), (420, 9, 1), (450, 9, 1), (530, 7, 1), (555, 7, 1), (590, 6, 1), (635, 6, 1), (655, 5, 0)):
+    for a, b, h in ((249, 5.9, rf), (258, 5.2, rf), (352, 7.4, 0), (380, 7.4, 0), (478, 6.0, 0), (502, 6.0, 0), (395, 5, 1), (470, 5, 1), (420, 9, 1), (450, 9, 1), (530, 7, 1), (555, 7, 1), (590, 6, 1), (635, 6, 1), (655, 5, 0)):
         for sg in (-1, 1): put('cowl_big' if h == 0 else 'cowl', ft(a), sg*b, zb(ft(a))+(rf if sg > 0 and a in (352, 380) else h), 0 if (a//2) % 2 else 180)      # to starboard on the roof of the gymnasium
     for f, l, a in ((405, 1, 0), (432, 1, 0), (458, 1, 0), (535, 1, 0), (586, 1, 0), (633.5, 1, 90)): put('skylight', ft(f), 0, zb(ft(f))+l, a)      # clear of the funnel casings
     for f, y in ((372, 4.6), (350, -4.6), (500, 8.5), (508, -8.5)): put('ventbox', ft(f), y, zb(ft(f))+(rf if f < 400 else 0))
@@ -423,7 +432,7 @@ def outside(lamps):
     bx = ft(828); bz = cz('B', bx)-.03; put('docking_bridge', bx, 0, bz); [put(n, bx+dx, y, bz+2.5, yaw) for n, dx, y, yaw in (('wheel', .05, 0, 180), ('binnacle', .72, 0, 0), ('telegraph', .55, -1.9, 90), ('telegraph', .55, 1.9, 90), ('bridge_phone', .80, -3.1, 180))]
     put('flagstaff', ft(878), 0, cz('B', ft(878))); put('flagstaff', ft(4), 0, cz('B', ft(4)))
     for sg, n in ((-1, 'prop_wing_p'), (1, 'prop_wing_s')): put('bossing' if sg > 0 else 'bossing_p', -119.5, sg*5.7, 3.9); put(n, -120.6, sg*5.7, 3.9)
-    put('prop_center', -123.2, 0, 3.6); put('rudder', -126.2, 0, .5)
+    put('prop_center', -126.75, 0, 3.6); put('rudder', -129.75, 0, .5)      # in its aperture before the rudder post; the stock stands on the after perpendicular
     X += [[r3(fx-24*.155+.9), 0, r3(cz('B', fx)+24.2), 900, 60]]; deck_gear(cz)
     return boats, X
 def deck_gear(cz):

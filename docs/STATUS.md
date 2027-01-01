@@ -31,6 +31,10 @@
 - **Bullaugen**: 654 runde Fenster mit Messingflansch, Scharnier und Flügelmuttern (`scuttles.py`), 38 davon stehen offen oder angelehnt. Innenrahmen und Laibungen aller Fenster waren bis dahin verkehrt herum und deshalb unsichtbar.
 - **Wasserdichte Türen**: 19 Schiebeschotte laufen auf Schienen vor dem Schott, mit Getriebe und Welle zum Deck darüber; 11 Fallschotte auf dem Tankdeck hängen in Führungen. Die 22 Schotte zwischen schmalen Gängen und zwei im Tunnel verschwinden weiter in einer Tasche in der Wand.
 - **Treppen**: Haupttreppen mit Brüstung um die Podeste und Täfelung darunter, zweite Klasse mit gedrechselten Geländern und Pfosten, die das Podest tragen; an jeder Öffnung ist die Dicke des Decks zu sehen.
+- **Außenhaut**: Steven und Heck folgen jetzt auf jeder Höhe dem Profil, statt zu stufen; die mittlere Schraube dreht im Schraubenfenster vor dem Rudersteven. Name und Heimathafen, Tiefgangsmarken, Buganker in ihren Klüsen (`marks.py`). Buchstabenhöhe 18 und 12 Zoll nach Forumsangaben zum Takelriss; Schriftschnitt, genaue Lage und arabische statt römischer Ziffern sind angenommen.
+- **Promenade auf dem A-Deck**: vorn auf 198 Fuß je Seite mit Fenstern geschlossen, wie es die Vermessungsurkunde der Titanic angibt (nach Mark Chirnside); zwei Fenster je Feld, ihre Größe und die Kurbeln sind angenommen. Einige stehen offen.
+- **Gangway-Türen**: drei Paar Pforten in der Bordwand, in der ersten und zweiten Klasse hinter schmiedeeisernen Gittern (`gangway.py`). Zahl und Lage richten sich nach dem Raumplan, nicht nach einer Aufnahme des Schiffs; sie lassen sich nicht öffnen.
+- **Prüflicht**: `Tools/shots.sh liste.txt -sun=-130` beleuchtet das Schiff von außen wie bei Tag. Im Spiel bleibt es Nacht.
 - **Musik und Stimmen**: Die Kapelle spielt den Donauwalzer, zuletzt „Näher, mein Gott, zu dir“ (Melodie Bethany; welche Weise es wirklich war, ist umstritten). Beides ist aus eigenen synthetischen Streichern gesetzt (`Tools/gen_music.py`). In der Nähe von Menschen ist leises Reden ohne verständliche Worte zu hören, ein stürzender Schornstein schlägt hörbar ins Wasser.
 - **Spielgerüst**: zehn Rollen, Freischaltung, Anzeige, Atem und Wärme, Speicherstand.
 
@@ -40,11 +44,12 @@
 | Simulationskern (`test.sh`) | kein Fehler |
 | Türen (`walk.sh`) | 1294 von 1294 passierbar |
 | Treppen und Leitern (`walk.sh`) | 148 von 148 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
-| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 29 158 Stücke, keines ragt durch die Bordwand |
+| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 29 156 Stücke, keines ragt durch die Bordwand |
+| Wände, Böden und Rohre gegen die Außenhaut (`outside.py`) | 4 Dreiecke stehen bis 5 mm vor, der Rest liegt dahinter; vorher stachen am Bug ganze Wandstreifen durch |
 | Gegenstände ineinander (`clash.py`) | 162 Paare überdecken sich zu mehr als 12 %, meist Karaffe am Waschtisch, Vorhang vor dem Bullauge, Trennwände von Waschkabinen und Kohlen im Haufen |
 | Fehlende Flächen (`holes.py`, 400 000 Blicke aus Augenhöhe) | 0,4 % treffen eine Rückseite; die häufigsten Stellen sind im Bild geprüft und geschlossen |
-| Räume zu Fuß (`explore.sh`) | 1316 von 1318 erreichbar; eine Kabine auf dem G-Deck und ein Lagerraum ganz achtern auf dem F-Deck sind unter der schrägen Bordwand zu eng |
-| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,9 bis 13,8 ms je Bild mit voll beleuchteten Spiegelungen (zwei Läufe, ein 3D-Bildschirmschoner lief auf derselben Karte mit) |
+| Räume zu Fuß (`explore.sh`) | 1317 von 1318 erreichbar; einer ist unter der schrägen Bordwand zu eng |
+| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,9 bis 13,8 ms je Bild, nach dem Umbau der Außenhaut an sechs Orten 10,8 bis 13,2 ms, mit voll beleuchteten Spiegelungen (zwei Läufe, ein 3D-Bildschirmschoner lief auf derselben Karte mit) |
 | `setup.sh` in frischem Klon samt allen Downloads (34 Texturen, 16 Gemälde), Stand `fd98b3f`, seither nicht wiederholt; Unreal war bereits installiert | 12 min 43 s, 972 von 972 Meshes importiert, danach startet das Spiel (zwei Testbilder) |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
