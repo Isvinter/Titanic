@@ -74,8 +74,42 @@ def breakwater(w=17.):                                                  # plated
             for off, fl in ((-.006, 1), (.006, -1)): T_ = [p+e*off for p in W]; sg = fl*s; m.tris([[T_[0], T_[i], T_[i+1]][::1 if sg > 0 else -1] for i in range(1, 4)], C)
             a_, b_ = Q(u, .10, .66), Q(u, h, .10); G = [[p-e*.045, p+e*.045] for p in (a_, b_)]; m.grid(G, C); m.grid(G, C, flip=True); nn = np.cross(b_-a_, e); nn = nn if nn[2] > 0 else -nn; zz = lin(.06, .94, 8); [heads(m, [a_+(b_-a_)*v+e*c for v in zz], [nn]*8, C, .012, .009) for c in (-.028, .028)]; rb(m, tuple(Q(u, 0, .34)-[.05, .05, .0]-[.0, .0, .004]), tuple(Q(u, 0, .34)+[.05, .05, .012]), C, .003)
     m.tube([(-.12*z, 0, z) for z in lin(-.05, 1.32, 4)], .055, C, 14); return m
+def cable(l=9.):                                                       # stud-link anchor cable of 3 3/8 inch iron, every link lying at right angles to the next
+    m = Mesh(); R = .043; a, b = .215, .112; p = 2*(a-R); n = int(l/p); q = r_(4); t = lin(0, 2*PI, 29)[:-1]; c, s = np.cos(t), np.sin(t)
+    for i in range(n):
+        g = Mesh(); g.tube(np.column_stack([a*np.sign(c)*abs(c)**.80, b*np.sign(s)*abs(s)**.72, 0*t]), R*(1+.10*abs(c)**6), 'iron', 10, closed=True); g.tube([(0, y, 0) for y in (-b+.02, -b+.05, 0, b-.05, b-.02)], [.034, .026, .021, .026, .034], 'iron', 10)
+        w = (PI/4 if i % 2 else -PI/4)+q.uniform(-.09, .09); m.add(g, rotx(w)@roty(q.uniform(-.03, .03)), ((i-(n-1)/2)*p, 0, b*abs(np.sin(w))+R+.001))
+    return m
+def collapsible(l=8.36, w=2.44):                                       # Engelhardt boat: clinker built float, canvas bulwark folded down under its rail, thwarts, stays and oars lashed on the sole
+    m = Mesh(); n, K = 57, 6; u = .55*np.sin(lin(-PI/2, PI/2, n))+.45*lin(-1, 1, n); hw = lambda u: (w/2)*(1-abs(u)**2.7)**.62; top = lambda u: .43+.17*abs(u)**2.6; W = 'hull_white'; q_ = r_(8)
+    P = lambda t, o=0.: np.column_stack([u*l/2*(1-.055*(1-t)**2), (hw(u)+o)*np.sin(t*PI/2)**.62, .02+.10*abs(u)**4*(1-t)+(top(u)-.02)*(1-np.cos(t*PI/2))**1.15-o*.35*(1-t)]); fl = lambda G, s: A(G)*[1, s, 1]
+    for s in (-1, 1):
+        for i in range(K): a, b = .04+.96*i/K, .04+.96*(i+1)/K; m.grid(fl([P(a, .017), P((a+b)/2, .009), P(b)], s), W, flip=s > 0); i and m.grid(fl([P(a), P(a, .017)], s), W, flip=s > 0)
+        m.grid(fl([P(.0)*[1, 0, 1], P(.045, .017)], s), W, flip=s > 0); m.tube(fl(P(1)+[0, .008, -.012], s), .030, 'teak', 9); m.tube(fl(P(.80, .022), s), .016, 'teak', 7)
+    k = P(0)[:, [0, 2]]; m.tube([(x, 0, z-.012) for x, z in k], .034, 'teak', 9); [m.tube([(s*l/2*(1-.055*(1-t)**2)+s*.004, 0, .12+(top(1)-.06)*t) for t in lin(0, 1, 7)], .034, 'teak', 9) for s in (-1, 1)]
+    for y in np.arange(-1.12, 1.13, .14):                               # planked sole over the kapok and cork
+        v = (max(0., 1-(min(abs(y)+.07, 1.2)/(w/2))**(1/.62)))**(1/2.7)*l/2-.05; m.box((-v, y-.067, .36), (v, y+.067, .395+q_.uniform(0, .004)), 'pine')
+    t = lin(0, 2*PI, 161)[:-1]; E = lambda o, z: np.column_stack([(l/2-o*1.6)*np.sign(np.cos(t))*abs(np.cos(t))**.86, 0*t, 0*t])+np.column_stack([0*t, np.sign(np.sin(t))*np.maximum(0, hw(np.clip((l/2-o*1.6)*abs(np.cos(t))**.86/(l/2), 0, 1))-o), top(abs(np.cos(t))**.86)+z])
+    for o, z, r, f in ((.075, .025, .046, 17), (.10, .085, .040, 23), (.065, .125, .034, 29)): m.tube(E(o, z)+np.column_stack([0*t, .007*np.sin(f*t), .006*np.cos(f*1.0*t+1)]), r*(1+.13*np.sin(f*t)+.08*np.sin(2.0*f*t+1)), 'canvas', 9, closed=True)      # folds of the bulwark
+    e = E(.085, .175); m.tube(e, .027, 'teak', 9, closed=True)
+    for i in range(5, 160, 10):                                         # lashings round canvas and rail
+        c = e[i]+[0, 0, -.068]; r = norm(A([0, np.sign(e[i][1]+1e-9), 0]) if abs(e[i][0]) < l/2-.35 else A([np.sign(e[i][0]), 0, 0])); m.tube([c+r*.078*np.cos(a)+A([0, 0, 1])*.108*np.sin(a) for a in lin(0, 2*PI, 15)[:-1]], .007, 'rope', 5, closed=True)
+    for x in (-2.5, -1.25, 0., 1.25, 2.5):                                # thwarts folded flat with their hinged legs; steel stays of the bulwark
+        b = hw(x/(l/2))-.20; rb(m, (x-.13, -b, .402), (x+.13, b, .430), 'oak', .006); [rb(m, (x+e-.016, s*.52-.20, .430), (x+e+.016, s*.52+.20, .438), 'steel_dark', .002) for s in (-1, 1) for e in (-.085, .085)]; [m.cyl((x-.11, s*.72, .440), (x+.11, s*.72, .440), .008, 'steel_dark', 8) for s in (-1, 1)]
+    for x in np.arange(-3.1, 3.2, .62):
+        for s in (-1, 1): b = hw(x/(l/2))-.17; g = Mesh(); g.box((-.23, -.013, 0), (.23, .013, .007), 'steel_dark'); g.cyl((-.21, 0, .007), (-.21, 0, .016), .012, 'steel', 8); g.cyl((.21, 0, .007), (.21, 0, .016), .012, 'steel', 8); m.add(g, rotz(s*.20), (x+.05, s*(b-.03), .432))
+    for k in range(4):                                                  # two pairs of oars and a boat-hook under three lashings
+        y = -.20+.10*k; d = 1 if k % 2 else -1; m.tube([(-d*2.25, y, .462), (d*1.35, y, .462)], .023, 'pine', 10); g = Mesh(); g.tube([(0, 0, 0), (.14, 0, 0), (.50, 0, 0), (.86, 0, 0), (.90, 0, 0)], [.022, .026, .020, .012, .004], 'pine', 8); rb(g, (.10, -.055, -.007), (.88, .055, .007), 'pine', .005); m.add(g, rotz(0 if d > 0 else PI), (d*1.33, y, .462))
+    m.tube([(-1.9, .24, .458), (2.05, .24, .458)], .018, 'oak', 9); m.tube([(2.05, .24, .458), (2.16, .24, .458), (2.22, .20, .458), (2.17, .165, .458)], [.016, .013, .010, .005], 'iron', 7); [m.tube([(x, -.27, .434), (x, -.25, .488), (x, 0, .494), (x, .26, .486), (x, .29, .434)], .008, 'rope', 6) for x in (-1.6, .1, 1.65)]
+    for s in (-1, 1):                                                   # grab lines with corks, rowlock plates, ring bolts
+        X = lin(-3.5, 3.5, 11); Y = lambda x: s*(hw(x/(l/2))+.045); z = lambda x: float(top(x/(l/2)))-.055
+        for x0, x1 in zip(X, X[1:]): xm = (x0+x1)/2; m.tube([(x0, Y(x0), z(x0)), (x0*.75+x1*.25, Y(x0*.75+x1*.25)+s*.006, z(x0)-.12), (xm, Y(xm)+s*.008, z(xm)-.15), (x0*.25+x1*.75, Y(x0*.25+x1*.75)+s*.006, z(x1)-.12), (x1, Y(x1), z(x1))], .009, 'rope', 6, caps=False); m.cyl((xm-.05, Y(xm)+s*.010, z(xm)-.150), (xm+.05, Y(xm)+s*.010, z(xm)-.150), .024, 'cork', 9)
+        [m.tube([(x+.0, Y(x)-s*.02, z(x)+.014), (x, Y(x)+s*.006, z(x)+.010), (x, Y(x)+s*.004, z(x)-.012)], .008, 'iron', 6) for x in X]
+        x = s*(l/2-.55); m.cyl((x, 0, .395), (x, 0, .47), .016, 'iron', 8); m.tube([(x+.045*np.cos(a), 0, .505+.045*np.sin(a)) for a in lin(0, 2*PI, 15)[:-1]], .010, 'iron', 7, closed=True)
+    from deckgear import rope; a = lin(0, 2*PI*3.6, 90); rope(m, np.column_stack([-3.05+(.25-.012*a/PI/2)*np.cos(a), (.25-.012*a/PI/2)*np.sin(a), .415+.021*(a/(2*PI))]), .011)      # painter coiled at the stern
+    return m
 FUNNELS = {'funnel': 245, 'funnel2': 366, 'funnel3': 490, 'funnel4': 611}      # feet from the bow
-LIB = dict(**{n: ((lambda f=f: funnel((425-f)*.3048)), 0, 0, (0, 0), 1) for n, f in FUNNELS.items()}, funnel_base=(funnel_base, 0, 0, (0, 0), 1), breakwater=(breakwater, 0, 0, (0, 0), 1))
+LIB = dict(**{n: ((lambda f=f: funnel((425-f)*.3048)), 0, 0, (0, 0), 1) for n, f in FUNNELS.items()}, funnel_base=(funnel_base, 0, 0, (0, 0), 1), breakwater=(breakwater, 0, 0, (0, 0), 1), chain=(cable, 0, 0, (0, 0), 1), collapsible=(collapsible, 0, 0, (0, 0), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for k, v in LIB.items(): T = v[0]().arrays()[0]; assert np.isfinite(T).all(), k; print(f'{k:15s}{len(T):7d} tris lo {T.reshape(-1, 3).min(0).round(3)} hi {T.reshape(-1, 3).max(0).round(3)} foot {v[3]}')

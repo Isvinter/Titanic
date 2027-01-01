@@ -93,7 +93,7 @@ void ATitanicEvents::Tick(float Dt)
 	if (T > 9180 && !Rafts.Num() && (T < End + 1500)) for (int32 i = 0; i < 2; ++i)
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Gen/SM_collapsible.SM_collapsible"))); C->SetCollisionProfileName(TEXT("BlockAllDynamic")); C->RegisterComponent();
-		C->SetWorldLocationAndRotation(Sim->SeaOrigin() + Sim->SeaFrame().RotateVector(FVector(i ? -1500 : 2500, i ? 3400 : -3800, -20)), Sim->SeaFrame() * FQuat(FVector::UpVector, i * 2.1)); Rafts.Add(C);
+		C->SetWorldLocationAndRotation(Sim->SeaOrigin() + Sim->SeaFrame().RotateVector(FVector(i ? -1500 : 2500, i ? 3400 : -3800, i ? -20 : 32)), Sim->SeaFrame() * FQuat(FVector::UpVector, i * 2.1) * FQuat(FVector::ForwardVector, i ? 0. : UE_DOUBLE_PI)); Rafts.Add(C);
 	}
 	if (Rafts.Num()) for (UStaticMeshComponent* C : Rafts) C->SetWorldTransform(C->GetComponentTransform() * Sim->SeaDrift);
 }

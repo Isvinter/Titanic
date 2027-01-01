@@ -11,7 +11,7 @@ class TITANIC_API ATitanicEvents : public AActor
 public:
 	ATitanicEvents(); virtual void BeginPlay() override; virtual void Tick(float Dt) override;
 	void Play(const TCHAR* Name, float Volume = 1, const FVector* At = nullptr, float Pitch = 1);
-	/** Overturned collapsibles drift where the ship went down; true if one is within reach. */
+	/** Collapsibles A (awash) and B (keel up) drift where the ship went down; true if one is within reach. */
 	bool RaftAt(const FVector& P) const;
 private:
 	USoundBase* Sound(const FString& Name); void Loop(const TCHAR* Name, float Volume, float Dt, const FVector* At = nullptr); void Steps(ATitanicCharacter*); void Ice(); void Rocket(float Dt); bool Passed(double T) const { return Last < T && Now >= T; }
