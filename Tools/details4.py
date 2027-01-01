@@ -25,8 +25,8 @@ def fruit_stand():
     for k in range(34): a = r.uniform(-.5, .5); t = r.uniform(0, 1); m.lathe([(.0115*np.sin(u), -.0115*np.cos(u)) for u in np.linspace(0, PI, 6)], 'wool_navy', (.13+.03*t+.008*r.random(), .05*a, .19-.10*t+.01*r.random()), 8)
     return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
-LIB = dict(win_dining=(F(window, deep=.30), 0, 0, (.20, 2.05), 0), win_smoke=(F(window, 1.5, 1.42, 2, (1, 2), 'mahogany', False), 0, 0, (.20, 1.75), 0), win_smoke2=(F(window, 1.5, 1.42, 2, (2, 1), 'mahogany', False), 0, 0, (.20, 1.75), 0),
-    win_light=(F(window, 1.5, 1.42, 2, (3,), 'oak', True), 0, 0, (.20, 1.75), 0), win_lounge2=(F(window, 2.1, 1.46, 3, (3,), 'walnut', True, deep=.30), 0, 0, (.20, 2.35), 0), fruit_stand=(fruit_stand, 2.2, .003, (.34, .32), 1))
+LIB = dict(win_dining=(F(window, deep=.16), 0, 0, (.20, 2.05), 0), win_smoke=(F(window, 1.5, 1.42, 2, (1, 2), 'mahogany', False), 0, 0, (.20, 1.75), 0), win_smoke2=(F(window, 1.5, 1.42, 2, (2, 1), 'mahogany', False), 0, 0, (.20, 1.75), 0),
+    win_light=(F(window, 1.5, 1.42, 2, (3,), 'oak', True), 0, 0, (.20, 1.75), 0), win_lounge2=(F(window, 2.1, 1.46, 3, (3,), 'walnut', True, deep=.16), 0, 0, (.20, 2.35), 0), fruit_stand=(fruit_stand, 2.2, .003, (.34, .32), 1))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, *r) in LIB.items(): P = f().arrays()[0]; V = P.reshape(-1, 3); print(f'{n:14s} {len(P):6d} tris lo {V.min(0).round(2)} hi {V.max(0).round(2)} foot {r[2]}', '' if np.isfinite(V).all() else 'NAN')

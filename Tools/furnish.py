@@ -204,7 +204,7 @@ def drapes(s, n):                                                      # curtain
     for sg, k in ((-1, 'hullP'), (1, 'hullS')):
         if not s.r[k]: continue
         for p in ports(s.r):
-            x, z = p[0], s.z(p[0]); zt = z+min(p[1]+p[3]+.10, s.r['h']-.10); y = float(half(x, zt))-.27; big = p[2] > .3
+            x, z = p[0], s.z(p[0]); zt = z+min(p[1]+p[3]+.10, s.r['h']-.10); y = float(min(half(x, zt)-.27, half(x, zt-.65)-.13)); big = p[2] > .3
             if y > 1.3: put(('curtains' if n == 'curtains_l' else n) if big else 'curtains_l', x, sg*y, zt, -90*sg)
 def panes(s): return [({('x', 1): 'A', ('x', -1): 'F', ('y', 1): 'P', ('y', -1): 'S'}[ax, n], at, n, u, z) for ax, at, n, u, z in s.r['wins']]
 def window_curtains(s, n, only=None):
@@ -287,7 +287,7 @@ def furnish(s):
     elif t == 'reception':
         columns(s, 'column', h, 5.2, 5.2); [w('sofa', k, 'mid') for k in 'PSPS']; w('piano', 'FA', 'mid') and (s.on('flowers', -.15, .5), band(s)); [w('kentia', k, 'any') for k in 'PSAFPS']; seating(s, 'wicker', 'table_wicker', 3.1, 3.0); s.hang('pic12', 'AF', 1.2); s.hang('wall_clock', 'FA', 2.0)
     elif t == 'dining1': columns(s, 'column', h, 5.6, 5.4); [w('sideboard', k, 'mid') for k in 'AAFF']; w('piano', 'AF') and s.on('flowers', -.15, .5); [w('kentia2', k, 'any') for k in 'AFAF']; dining(s, 'table_dining', 'chair_leather', 3.0, 2.75, 1.9, ('flowers', 'cooler', 'flowers', 'bottle')); s.hang('wall_clock', 'FA', 2.2)
-    elif t == 'restaurant': columns(s, 'column_oak', h, 5, 6); [w('sideboard', k, 'mid') for k in 'AP']; [w('kentia', k, 'any') for k in 'AFPS']; dining(s, 'table_dining4', 'chair_mah', 2.4, 2.5, 1.3, ('table_lamp',)); [s.hang(f'pic{i}', k, 1.2, 'any') for i, k in ((5, 'A'), (2, 'F'), (4, 'P'))]
+    elif t == 'restaurant': columns(s, 'column_oak', h, 5, 6); [w('sideboard', k, 'mid') for k in 'AF']; [w('kentia', k, 'any') for k in 'AFPS']; dining(s, 'table_dining4', 'chair_mah', 2.4, 2.5, 1.3, ('table_lamp',)); [s.hang(f'pic{i}', k, 1.2, 'any') for i, k in ((5, 'A'), (2, 'F'), (4, 'P'))]
     elif t == 'cafe_parisien': [w(('ivy', 'ivy2', 'ivy3')[i % 3], k, 'any') for i, k in enumerate('PSAFPSPSPS')]; s.grid('table_cafe', 2.4, 2.2, lambda x, y: [s.at('wicker', x+.85*c, y, 180 if c > 0 else 0, jitter=8) for c in (-1, 1)], .3, on=('flowers', 'tea_tray', 'glasses')); [w('kentia2', k, 'any') for k in 'AFAF']
     elif t == 'dining2': columns(s, 'column_oak', h, 6, 6); w('piano', 'AF', 'mid'); w('sideboard', 'AF'); dining(s, 'table_dining', 'chair_leather', 2.9, 2.6, 1.9, ('carafe', 'flowers', 'carafe')); s.hang('wall_clock', 'FA', 2.2); [s.hang(f'pic{i}', 'AF', 1.3, 'any') for i in (1, 3)]
     elif t == 'dining3': columns(s, 'pillar', h, 6, 5); s.grid('table_long', 2.75, 3.3, lambda x, y: (s.on('mess'), [[s.at('chair_3rd', x+sg*.68, y+dy, 180 if sg > 0 else 0, jitter=5) for dy in (-.85, 0, .85)] for sg in (-1, 1)]), .55); [s.hang(n, 'AF', 1.15, 'any') for n in ('pic10', 'pic11', 'pic15', 'pic0')]; w('sideboard', 'AF', 'any') and s.on('urn', 0, -.5); s.hang('wall_clock', 'FA', 1.75)
@@ -339,7 +339,7 @@ def furnish(s):
         else: [w('shelf', k) for k in 'PSAF']; loose(s, 'crate', min(7, int(A_/6))); loose(s, 'rope_coil', 1); loose(s, 'laundry', 1); s.hang('broom', 'AFPS', 0, 'any', gap=.3); loose(s, 'barrel', min(6, int(A_/7))); loose(s, 'sack', 2)
     elif t == 'windlass': s.at('capstan_gear', 116.4, 0, 0) or print('windlass: no room for the capstan gear'); [w('hawser_reel', k, 'any', pad=.1) for k in 'PSPS']; w('paint_pots', 'PS', 'any'); s.hang('fire_buckets', 'APS', 1.5, 'any'); [s.at('chain_pipe', ft(38), y, 0) for y in (-1.6, 1.6)]; loose(s, 'barrel', 3); loose(s, 'rope_coil', 6); w('workbench', 'A', 'any') and s.on('lantern', 0, .3); s.hang('oilskin', 'A', 1.7, 'any')
     elif t.startswith('boiler_room'):
-        n = int(t[-1]); ys = {6: (-8.4, -2.85, 2.85, 8.4)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx if n > 1 else s.x0+3.2
+        n = int(t[-1]); ys = {6: (-8.4, -2.85, 2.85, 8.4), 5: (-9.9, -4.95, 0, 4.95, 9.9)}.get(n, (-10.45, -5.6, 0, 5.6, 10.45)); b = 'boiler' if n > 1 else 'boiler1'; xb = s.cx-(.8 if n == 5 else 0) if n > 1 else s.x0+3.2      # room 5 narrows forward: its boilers stand closer together and a little further aft
         for i, y in enumerate(ys): turn = 180*(i % 2) if n > 1 else 0; z = s.z(xb); wd = float(half(xb, z+1.2)); (abs(y)+2.5 < wd+.6) and (s.at(b, xb, y, turn, force=True, fp=(7.3 if n > 1 else 4.3, 4.85)), put('furnace_fire' if n > 1 else 'furnace_fire1', xb, y, z, turn), [put('uptake', xb+e, y, z+4.4, 0 if e > 0 else 180) for e in ((-2.5, 2.5) if n > 1 else (2.0,))])
         for sg, xw in ((-1, s.x0), (1, s.x1)):                         # stokehold plates at each end: coal, tools, men's barrows
             xa, xc = sorted((xw, xb+sg*(3.9 if n > 1 else 2.6)))
@@ -494,12 +494,13 @@ def belongings(s):                                                     # fourth 
     def row(n, z, step, walls='PS', deep=False):
         for k in walls:
             lo, hi = (s.x0, s.x1) if k in 'PS' else (s.y0, s.y1); m = max(1, int((hi-lo-.6)/step)); [s.hang(n, k, z, (lo+hi)/2+(i-(m-1)/2)*step, tol=.35, deep=deep) for i in range(m)]
+    def cased(n, z, every=1): [s.hang(n, k, z, p[0], tol=.06, deep=True) for i, p in enumerate(ports(s.r)) if i % every == 0 for k in 'PS' if s.r['hull'+k]]      # leaded windows in deep cases, each before a porthole
     def glaze(*N):                                                     # leaded lights before the windows of the deckhouse
         window_curtains(s, 'curtains_g', [w for i, w in enumerate(panes(s)) if not s.hang(N[i % len(N)], w[0], w[4]-s.z(w[3] if w[0] in 'PS' else w[1])-.03, w[3], tol=.12, deep=True, gap=.05)])
     if s.r['sty'] in 'pn' and t not in ('lounge', 'reading_room', 'restaurant', 'smoking_room', 'cafe_parisien', 'verandah', 'gymnasium', 'wheelhouse', 'chart_room', 'navigating_room') and not s.r['out']: window_curtains(s, ('curtains', 'curtains_g')[s.r['id'] % 2] if s.r['sty'] == 'p' else 'curtains')
-    if t in ('dining1', 'reception'): row('win_dining', .98, 3.0, deep=True); row('sconce', 1.75, 3.2, 'AF')
+    if t in ('dining1', 'reception'): cased('win_dining', .98); row('sconce', 1.75, 3.2, 'AF')
     elif t in ('lounge', 'reading_room'): glaze('win_light'); t == 'lounge' and row('win_light', .98, 2.4, 'AF'); row('sconce', 1.75, 2.9, 'PSAF')
-    elif t == 'restaurant': row('win_lounge2', .84, 3.0, 'P', deep=True); glaze('win_light'); row('sconce', 1.7, 2.9, 'AF')
+    elif t == 'restaurant': cased('win_lounge2', .84, 2); glaze('win_light'); row('sconce', 1.7, 2.9, 'AF')
     elif t == 'smoking_room': glaze('win_smoke', 'win_smoke2'); row('win_smoke', 1.0, 2.6, 'AF'); row('sconce', 1.75, 1.7, 'PSAF')
     elif t in ('grand_stair', 'aft_grand_stair', 'restaurant_reception', 'maids_saloon', 'library2', 'smoke2', 'dining2'): row('sconce', 1.75, 2.9, 'PSAF')
     elif t in ('suite', 'captain'): row('sconce', 1.62, 2.4, 'AF')
