@@ -29,11 +29,11 @@
 | Treppen und Leitern (`walk.sh`) | 150 von 150 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
 | Räume zu Fuß (`explore.sh`) | 1275 von 1278 erreichbar; zwei Kabinen auf dem G-Deck und ein Lagerraum ganz achtern auf dem F-Deck sind unter der schrägen Bordwand zu eng |
 | Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 8,6 bis 11,0 ms je Bild mit voll beleuchteten Spiegelungen |
-| `setup.sh` in frischem Klon (Texturen vorab kopiert; Stand PR 5, seither nicht wiederholt) | 3 min 17 s, danach startet das Spiel |
+| `setup.sh` in frischem Klon samt allen Downloads (34 Texturen, 16 Gemälde), Stand `fd98b3f`; Unreal war bereits installiert | 12 min 43 s, 972 von 972 Meshes importiert, danach startet das Spiel (zwei Testbilder) |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
 
-**Nicht geprüft:** Einen ganzen Durchgang hat noch niemand gespielt; ein erster kurzer Spieltest führte zu den Korrekturen an Treppen und Leitern. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige samt Hinweisen (Tür, Leiter, Boot) ist nur auf Testbildern geprüft; die Klänge laden und laufen, abgehört hat sie niemand. Der Download der Texturen durch `setup.sh` wurde im Klontest übersprungen.
+**Nicht geprüft:** Einen ganzen Durchgang hat noch niemand gespielt; ein erster kurzer Spieltest führte zu den Korrekturen an Treppen und Leitern. Steuerungsgefühl, Schwierigkeit und Klangmischung sind ungetestet; die Anzeige samt Hinweisen (Tür, Leiter, Boot) ist nur auf Testbildern geprüft; die Klänge laden und laufen, abgehört hat sie niemand. `setup.sh` lief bisher nur auf diesem einen Rechner.
 
 ## Bekannte Schwächen
 - Startabstürze: Der Trace-Thread der Engine stürzte selten beim Start ab (1 von 36 Starts); alle Startskripte schalten ihn jetzt aus, danach 32 von 32 Starts mit leerem Shader-Cache ohne Fehler. Einmal stürzte außerdem der NVIDIA-Treiber beim ersten Bild ab; das ließ sich nicht nachstellen, die Ursache ist offen.
