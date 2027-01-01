@@ -22,7 +22,7 @@ def apple(m, c, r, mat): t = np.linspace(0, PI, 9); m.lathe([(r*np.sin(a)*(1+.12
 def fruit_stand():
     m = Mesh(); m.lathe([(0, 0), (.07, 0), (.072, .008), (.02, .03), (.012, .08), (.02, .12), (.10, .135), (.155, .165), (.152, .172), (.09, .145), (0, .14)], 'silver', n=28); r = q_(7); P = [(.085*np.cos(a), .085*np.sin(a), .185) for a in np.arange(6)*PI/3]+[(.04*np.cos(a), .04*np.sin(a), .235) for a in (0.3, 2.4, 4.5)]
     for k, p in enumerate(P): apple(m, p, .036+.004*r.random(), ('paint_red', 'enamel_green', 'gold')[k % 3])
-    for k in range(34): a = r.uniform(-.5, .5); t = r.uniform(0, 1); m.lathe([(.0115*np.sin(u), -.0115*np.cos(u)) for u in np.linspace(0, PI, 6)], 'velvet_green' if 0 else 'wool_navy', (.13+.03*t+.008*r.random(), .05*a, .19-.10*t+.01*r.random()), 8)
+    for k in range(34): a = r.uniform(-.5, .5); t = r.uniform(0, 1); m.lathe([(.0115*np.sin(u), -.0115*np.cos(u)) for u in np.linspace(0, PI, 6)], 'wool_navy', (.13+.03*t+.008*r.random(), .05*a, .19-.10*t+.01*r.random()), 8)
     return m
 F = lambda f, *a, **k: (lambda: f(*a, **k))
 LIB = dict(win_dining=(F(window, deep=.30), 0, 0, (.20, 2.05), 0), win_smoke=(F(window, 1.5, 1.42, 2, (1, 2), 'mahogany', False), 0, 0, (.20, 1.75), 0), win_smoke2=(F(window, 1.5, 1.42, 2, (2, 1), 'mahogany', False), 0, 0, (.20, 1.75), 0),

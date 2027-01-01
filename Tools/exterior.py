@@ -31,15 +31,6 @@ def lifeboat(l=9.14, w=2.77, d=1.22, cover=True):
         for s in (-1, 1): m.tube([(-2.6, s*.5, .92), (2.6, s*.55, .92)], .03, 'pine', 8); rb(m, (2.2, s*.55-.09, .91), (3.1, s*.55+.09, .94), 'pine', .008)
     a = np.linspace(-l/2+.3, l/2-.3, 13); [m.tube([(x0, s*(w/2*(1-abs(x0/(l/2))**3.2)**.75+.03), .85), ((x0+x1)/2, s*(w/2*(1-abs((x0+x1)/l)**3.2)**.75+.06), .62), (x1, s*(w/2*(1-abs(x1/(l/2))**3.2)**.75+.03), .85)], .009, 'rope', 5, caps=False) for x0, x1 in zip(a, a[1:]) for s in (-1, 1)]; return m
 def chain(l=9.): m = Mesh(); n = int(l/.42); [m.tube([(x+.28*np.cos(t), (.17*np.sin(t) if i % 2 else 0), .12+(0 if i % 2 else .17*np.sin(t))+.08) for t in np.linspace(0, 2*PI, 17)], .06, 'hull_black', 8, closed=True) for i, x in enumerate(np.linspace(-l/2, l/2, n))]; return m
-def propeller(R=3.58, n=3, sgn=1):
-    m = Mesh(); g = Mesh(); g.lathe([(0, -1.0), (.35, -.9), (.62, -.5), (.66, .5), (.4, .9)], 'bronze', n=28); m.add(g, roty(PI/2))
-    for i in range(n):
-        th = 2*PI*i/n; r = np.linspace(.12, 1, 18); w = .34*np.sin(np.clip(r*1.02, 0, 1)**.9*PI*.93+.15)*R*(1 if n == 3 else .8); pit = np.arctan2(R*1.55, 2*PI*r*R)*1.0
-        for s, f in ((1, False), (-1, True)):
-            G = []
-            for q in np.linspace(-1, 1, 11): c = w*q; t = .055*(1-q*q)*(1.15-r)*s*R*.6; a = th+sgn*c*np.cos(pit)/(r*R); G.append(np.stack([-c*np.sin(pit)+t, r*R*np.cos(a), r*R*np.sin(a)], 1))
-            m.grid(G, 'bronze', flip=f != (sgn < 0)); m.grid(G, 'bronze', flip=f == (sgn < 0))
-    return m
 def dome(w=8.0, l=9.0, h=1.9, low=.24):                                        # wrought-iron and glass dome over the forward stair, seen from inside and outside
     m = Mesh(); a = np.linspace(0, 2*PI, 65); sq = lambda t, p=.55: np.sign(t)*abs(t)**p; el = lambda k, z: [(l/2*k*sq(np.cos(t)), w/2*k*sq(np.sin(t)), z) for t in a]; K = [(np.cos(q), h*np.sin(q)) for q in np.linspace(0, PI/2*.97, 10)]
     m.grid([el(k, z) for k, z in K], 'dome_out', closed=True); m.grid([el(k*.995, z-.02) for k, z in K], 'dome_glass', flip=True, closed=True)
@@ -47,7 +38,7 @@ def dome(w=8.0, l=9.0, h=1.9, low=.24):                                        #
     for k, z in K[::2]: m.tube(A(el(k*.996, z-.01)), .024, 'gilt', 6, closed=True)
     m.grid([el(1.04, -.05), el(1.04, 0), el(1.0, .06)], 'hull_white', closed=True); m.grid([el(1.0, -low), el(1.0, 0)], 'panel_white', flip=True, closed=True); m.tube(A(el(1.0, -low))[:-1], .07, 'gilt', 8, closed=True); [m.tube([A(el(k*.99, z-.02)[i])*[1, 1, 1] for k, z, i in ((K[1][0], K[1][1], i0), (K[2][0], K[2][1], i0+1), (K[3][0], K[3][1], i0+2), (K[4][0], K[4][1], i0+1), (K[4][0], K[4][1], i0+3), (K[3][0], K[3][1], i0+2), (K[2][0], K[2][1], i0+3), (K[1][0], K[1][1], i0+4))], .013, 'gilt', 5) for i0 in range(0, 64, 4)]; m.tube(A(el(1.0, .0)), .09, 'gilt', 10, closed=True); m.lathe([(0, 0), (.03, .1), (.03, .9), (.0, .92)], 'gilt', (0, 0, h-1.15), 10); [m.lathe([(0, -.12), (.05, -.08), (.06, 0), (.03, .05)], 'lamp', (.45*r*np.cos(t), .45*r*np.sin(t), h-1.2+.15*r), 10) for r in (1, 1.7) for t in np.linspace(0, 2*PI, int(7*r), endpoint=False)]; [m.tube([(0, 0, h-1.0), (.25*r*np.cos(t), .25*r*np.sin(t), h-1.25), (.45*r*np.cos(t), .45*r*np.sin(t), h-1.15+.15*r)], .012, 'gilt', 6) for r in (1, 1.7) for t in np.linspace(0, 2*PI, int(7*r), endpoint=False)]; return m
 def clock():                                                           # 'Honour and Glory crowning Time': carved panel with clock and two figures in high relief (details6). Back at -x
-    m = Mesh(); rb(m, (-.12, -1.35, 0), (0, 1.35, 2.35), 'oak', .02); rb(m, (-.02, -1.45, 2.3), (.12, 1.45, 2.5), 'oak', .03); [rb(m, (-.02, s*1.25-.14, 0), (.1, s*1.25+.14, 2.3), 'oak', .02) for s in (-1, 1)]; m.lathe([(.36, 0), (.40, .02), (.38, .06), (.30, .07)], 'gilt', n=40) if 0 else None; g = Mesh(); g.lathe([(.30, .05), (.37, .07), (.40, .03), (.40, 0)], 'gilt', n=40); m.add(g, roty(PI/2), (0, 0, 1.45)); __import__('details').clock_dial(m, (.05, 0, 1.45), .305)
+    m = Mesh(); rb(m, (-.12, -1.35, 0), (0, 1.35, 2.35), 'oak', .02); rb(m, (-.02, -1.45, 2.3), (.12, 1.45, 2.5), 'oak', .03); [rb(m, (-.02, s*1.25-.14, 0), (.1, s*1.25+.14, 2.3), 'oak', .02) for s in (-1, 1)]; g = Mesh(); g.lathe([(.30, .05), (.37, .07), (.40, .03), (.40, 0)], 'gilt', n=40); m.add(g, roty(PI/2), (0, 0, 1.45)); __import__('details').clock_dial(m, (.05, 0, 1.45), .305)
     for k in range(26):                                                # laurel round the dial
         a = -PI/2+(k+.5)*2*PI/26; sg = 1 if np.cos(a) > 0 else -1; y, z = .455*np.cos(a), 1.45+.455*np.sin(a); t = a+sg*PI/2*.8; [m.tube([(.03, y, z), (.055, y+.045*np.cos(t+e), z+.045*np.sin(t+e)), (.045, y+.095*np.cos(t+e), z+.095*np.sin(t+e))], [.006, .017, .003], 'oak', 6) for e in (-.45, .45)]
     m.add(__import__('details6').garland(), None, (0, 0, .92))
@@ -64,7 +55,7 @@ def breakwater(w=17.):                                                 # plated 
         m.tube([P(0, H(0), .01), P(1, H(1), .01)], .035, 'hull_white', 8); m.tube([P(1, -.05, .01), P(1, H(1), .01)], .03, 'hull_white', 8); m.tube([P(0, .02, .03), P(1, .02, .03)], .03, 'hull_white', 6)
         for t in np.linspace(.08, .95, 8): a, b, c = P(t, 0, .02), P(t, 0, .62), P(t, H(t)-.12, .02); m.quads([[a, b, c, c], [c, c, b, a]], 'hull_white'); m.tube([b, c], .018, 'hull_white', 6)
     return m
-LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('funnel', funnel, 1), ('funnel_base', funnel_base, 0), ('boat', lambda: D6().lifeboat(), 1), ('boat_open', lambda: D6().lifeboat(cover=False), 1), ('cutter', lambda: D6().lifeboat(7.67, 2.18, .91), 1), ('cutter_open', lambda: D6().lifeboat(7.67, 2.18, .91, False), 1), ('collapsible', lambda: lifeboat(8.36, 2.44, .55), 1), ('chain', chain, 1), ('prop_wing_p', lambda: propeller(3.58, 3, 1), 1), ('prop_wing_s', lambda: propeller(3.58, 3, -1), 1), ('prop_center', lambda: propeller(2.6, 4, 1), 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 6.2, 1.5, 1.32), 1), ('clock', clock, 1), ('aerial', aerial, 0), ('breakwater', breakwater, 1))}
+LIB = {n: (f, 0, 0, (0, 0), c) for n, f, c in (('funnel', funnel, 1), ('funnel_base', funnel_base, 0), ('boat', lambda: D6().lifeboat(), 1), ('boat_open', lambda: D6().lifeboat(cover=False), 1), ('cutter', lambda: D6().lifeboat(7.67, 2.18, .91), 1), ('cutter_open', lambda: D6().lifeboat(7.67, 2.18, .91, False), 1), ('collapsible', lambda: lifeboat(8.36, 2.44, .55), 1), ('chain', chain, 1), ('dome', dome, 1), ('dome_aft', lambda: dome(6.5, 6.2, 1.5, 1.32), 1), ('clock', clock, 1), ('aerial', aerial, 0), ('breakwater', breakwater, 1))}
 if __name__ == '__main__':
     import pathlib, sys
     O = pathlib.Path(__file__).resolve().parent.parent/'build/mesh'; mats = set(); tot = 0

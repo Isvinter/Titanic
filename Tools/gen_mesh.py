@@ -202,7 +202,6 @@ def rail(m, P, h=1.07, solid=False, teak=True):                        # P: poly
         d = norm(np.gradient(P, axis=0)) if len(P) > 2 else np.repeat(norm(P[1]-P[0])[None], 2, 0); nn = np.stack([-d[:, 1], d[:, 0], d[:, 2]*0], 1)*.02
         for o, f in ((nn, 1), (-nn, -1)): a, b = P+o, P+o+up*(h-.03); Q = np.stack([a[:-1], a[1:], b[1:], b[:-1]], 1); m.quads(Q[:, ::-f], 'steel_white')
 def hull_line(d, x0, x1, sgn, off=.06): x = xs(x0, x1, 1.5); return np.stack([x, sgn*(bw(d, x)-off), zf(d, x)], 1)
-RAILGAP = [(-e['y1'] if 0 else e) for e in ()]
 def structure():
     for r in R:
         t, d, s = r['type'], r['deck'], r['s']; cx = (r['x0']+r['x1'])/2; m = ch(cx, d); fl = lambda x, d=d: zf(d, x)

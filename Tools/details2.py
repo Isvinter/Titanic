@@ -40,18 +40,6 @@ def cask_row():
         c = Mesh(); c.lathe(prof, 'oak', n=22); [c.lathe([(a, b), (a+.008, b+.02), (a2, b+.05)], 'iron', n=22) for a, b, a2 in ((.292, .05, .305), (.338, .24, .343), (.347, .60, .338), (.303, .80, .292))]; m.add(c, roty(PI/2), (x, y, z))
     for x in (-1.0, .05): [cask(x, y, .37) for y in (-1.1, -.37, .37, 1.1)]; [cask(x, y, .99) for y in (-.74, 0, .74)]
     [rb(m, (x-.05, -1.55, 0), (x+.05, 1.55, .10), 'pine') for x in (-.8, -.3, .25, .75)]; [slab(m, [(x-.05, s*1.44, .02), (x+.05, s*1.44, .02), (x+.05, s*1.6, .02), (x-.05, s*1.6, .02)][::s], [(x-.05, s*1.5, .3), (x+.05, s*1.5, .3), (x+.05, s*1.6, .3), (x-.05, s*1.6, .3)][::s], 'pine') for x in (-.8, .75) for s in (-1, 1)]; m.col = [(-1.02, -1.5, 0, 1.0, 1.5, .72), (-1.02, -1.1, .72, 1.0, 1.1, 1.32)]; return m
-def _bale(m, x, y, z, a, b, h, r):                                     # pressed bale: bulging between its iron bands
-    U = np.linspace(-a/2, a/2, 25); bulge = lambda u: .012+.022*abs(np.cos(PI*(u/a*3))); c = [(-1, -1), (-.9, -1), (0, -1.03), (.9, -1), (1, -1), (1, -.9), (1.03, 0), (1, .9), (1, 1), (.9, 1), (0, 1.03), (-.9, 1), (-1, 1), (-1, .9), (-1.03, 0), (-1, -.9), (-1, -1)]
-    G = [[(x+u, y+p*(b/2-.03+bulge(u)), z+h/2+q*(h/2-.03+bulge(u))) for p, q in c] for u in U]; m.grid(G, 'canvas', closed=True)
-    for u, s in ((U[0], -1), (U[-1], 1)): cushion(m, (x+u-.03, y-b/2+.02, z+.02), (x+u+.03, y+b/2-.02, z+h-.02), 'canvas')
-    [m.tube([(x+u, y+p*(b/2-.012), z+h/2+q*(h/2-.012)) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .009, 'iron', 5, closed=True) for u in (-a/3*.5*1.0-a/6*0, a/6)]
-def bales(sd=2):
-    m = Mesh(); r = q_(sd)
-    for k, z in enumerate((0, .56, 1.12)):
-        for i, x in enumerate((-.55, .55)):
-            for y in ((-.8, 0, .8) if k < 2 else (-.4, .4)):
-                a, b = 1.04, .74; e = r.uniform(-.02, .02); _bale(m, x, y+e, z, a, b, .55, r); LB.stick(m, (x+np.sign(x)*(a/2+.032), y+e, z+.28), (np.sign(x), 0, 0), .50, ('cotton', 'number', 'southampton', 'cotton')[int(i*3+k+y*2.6) % 4])
-    m.col = [(-1.07, -1.2, 0, 1.07, 1.2, 1.12), (-1.07, -.8, 1.12, 1.07, .8, 1.7)]; return m
 # ---- halls
 # ---- Turkish bath
 # ---- hospital
@@ -63,7 +51,7 @@ def plate_rack(): m = Mesh(); [rb(m, (0, s*.68-.015, 0), (.28, s*.68+.015, .75),
 # ---- offices, post, crew
 # ---- personal things
 def wine(): m = Mesh(); m.lathe([(0, 0), (.032, .001), (.006, .008), (.005, .075), (.022, .092), (.034, .125), (.033, .165), (.0315, .165), (.032, .126), (.02, .096), (0, .09)], 'crystal', n=16); return m
-LIB = dict(wtd_panel=(wtd_panel, 0, 0, (.15, .62), 0), crate_stack=(crate_stack, 0, 0, (2.3, 2.7), 1), crate_stack2=(L(crate_stack, 5, 1.7, 2.1, 1.5), 0, 0, (1.8, 2.2), 1), cask_row=(cask_row, 0, 0, (2.05, 3.2), 1), bales=(bales, 0, 0, (2.2, 2.5), 1), hosp_bed=(hosp_bed, 0, 0, (2.02, .9), 1), plate_rack=(plate_rack, 0, 0, (.32, 1.46), 0))
+LIB = dict(wtd_panel=(wtd_panel, 0, 0, (.15, .62), 0), crate_stack=(crate_stack, 0, 0, (2.3, 2.7), 1), crate_stack2=(L(crate_stack, 5, 1.7, 2.1, 1.5), 0, 0, (1.8, 2.2), 1), cask_row=(cask_row, 0, 0, (2.05, 3.2), 1), hosp_bed=(hosp_bed, 0, 0, (2.02, .9), 1), plate_rack=(plate_rack, 0, 0, (.32, 1.46), 0))
 if __name__ == '__main__' and '--check' not in __import__('sys').argv: __import__('props').write(LIB)
 elif __name__ == '__main__':
     for n, (f, mass, vol, fp, col) in LIB.items():
