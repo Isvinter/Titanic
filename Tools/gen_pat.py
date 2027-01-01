@@ -1,7 +1,7 @@
 """Pattern textures of our own design for linoleum, carpets, wallpaper, silk and moulded ceilings -> Assets/gen/<name>_{c,n,r}.png. All tileable. SIZES: metres per tile (read by ue_materials.py)."""
 SIZES = dict(lino_hall2=.92, lino_smoke=1.1, lino_dining2=.76, axm_green=1.3, axm_red=1.3, axm_rose=1.15, paper_rose=.46, paper_green=.44, paper_blue=.44, paper_gold=.36, damask_red=.7, damask_green=.7, damask_gold=.7, ceil_orn=1.5, strapwork=1.2, lino_red=.6, lino_green=.6, lino_blue=.6, lino_corr=.8)
 if __name__ == '__main__':
-    import pathlib; import numpy as np; from PIL import Image; from scipy.ndimage import gaussian_filter as gf
+    import pathlib; import numpy as np; from PIL import Image, ImageDraw; from scipy.ndimage import gaussian_filter as gf
     O = pathlib.Path(__file__).resolve().parent.parent/'Assets/gen'; O.mkdir(parents=True, exist_ok=True); M = 1024; rng = np.random.default_rng(21); C = lambda *a: np.array(a, float)
     y, x = np.mgrid[0:M, 0:M]/M; fx = lambda ox, oy: (((x-ox+.5) % 1)-.5, ((y-oy+.5) % 1)-.5); pi = np.pi
     def noise(s): a = gf(rng.standard_normal((M, M)), s, mode='wrap'); return a/a.std()
@@ -40,17 +40,49 @@ if __name__ == '__main__':
         weave = np.sin(x*M*pi/2)*np.sin(y*M*pi/2)*.0002; save(n, gf(c, (1.1, 1.1, 0), mode='wrap')*(1+.05*rng.standard_normal((M, M, 1))), gf(h, 2, mode='wrap')+weave+gf(rng.standard_normal((M, M)), 1.2, mode='wrap')*.0011, .92, .07)
     carpet('axm_green', C(.075, .13, .085), C(.055, .10, .07), C(.42, .34, .16), C(.15, .21, .10), C(.40, .13, .11), C(.50, .40, .20)); carpet('axm_red', C(.24, .035, .035), C(.19, .025, .03), C(.42, .31, .14), C(.10, .12, .07), C(.44, .17, .12), C(.50, .38, .18)); carpet('axm_rose', C(.42, .22, .19), C(.36, .17, .155), C(.55, .46, .28), C(.27, .27, .16), C(.55, .36, .30), C(.60, .52, .32))
     # wallpaper and silk: palmettes in an ogee net, tone on tone, or stripes with garlands
-    def palm(ox, oy, s):
-        r, a, X, Y = polar(ox, oy); th = np.arctan2(X, -Y); R = s*(.55+.45*np.cos(th*.5)**2)*(.76+.24*abs(np.cos(4.5*th))); m = on(r-R, .004)*on(abs(th)-2.6, .05); cut = on(abs(np.sin(4.5*th+pi/2))*r-.006, .004)*on(.25*s-r); core = on(r-.16*s, .004); scr = np.maximum(*[on(abs(np.hypot(X-e*s*.42, Y-s*.62)-s*.23)-.010, .004) for e in (-1, 1)]); stem = on(np.maximum(abs(X)-.008, -(Y)*(Y < 0)), .004)*on(Y-s*1.0, .004)*(Y > 0); return np.clip(m*(1-cut)+core+scr+stem, 0, 1)
+    class Pen:                                                         # mask drawn with closed curves, twice the size, wrapped round the tile
+        def __init__(s): s.im = Image.new('L', (2*M, 2*M)); s.d = ImageDraw.Draw(s.im)
+        def poly(s, P, v=255):
+            P = np.asarray(P, float); lo, hi = np.floor(P.min(0)).astype(int), np.floor(P.max(0)).astype(int)
+            for i in range(lo[0], hi[0]+1):
+                for j in range(lo[1], hi[1]+1): s.d.polygon([tuple(q) for q in (P-[i, j])*2*M], fill=v)
+        def path(s, p, a_, L, c, n=48): t = np.linspace(0, 1, n); g = a_+c*t; d = np.stack([np.cos(g), np.sin(g)], 1)*L/(n-1); return t, np.vstack([p, p+np.cumsum(d[:-1], 0)]), np.stack([-np.sin(g), np.cos(g)], 1)
+        def leaf(s, p, a_, L, w, c=0., teeth=0, v=255, vein=0, full=.72):      # from p in direction a_, bending by c; notched edge; rib left out
+            t, P, N_ = s.path(np.asarray(p, float), a_, L, c); W_ = w*np.sin(pi*t**full)**.85; W_ = W_*(1-.34*((t*teeth) % 1)**2*(t < .93)) if teeth else W_; s.poly(np.vstack([P+N_*W_[:, None], (P-N_*W_[:, None])[::-1]]), v)
+            if vein is not None: k = (t > .04) & (t < .86); V_ = (.055*w+.0006)*(1-t[k])**.5; s.poly(np.vstack([P[k]+N_[k]*V_[:, None], (P[k]-N_[k]*V_[:, None])[::-1]]), vein)
+        def line(s, P, w, v=255): P = np.asarray(P, float); g = np.gradient(P, axis=0); g /= np.linalg.norm(g, axis=1, keepdims=True)+1e-9; N_ = np.stack([-g[:, 1], g[:, 0]], 1)*w/2; s.poly(np.vstack([P+N_, (P-N_)[::-1]]), v)
+        def disc(s, p, r, v=255, e=1.): t = np.linspace(0, 2*pi, 40); s.poly(np.stack([p[0]+r*np.cos(t), p[1]+r*e*np.sin(t)], 1), v)
+        def mask(s): return np.asarray(s.im.resize((M, M), Image.LANCZOS))/255.
+    def acanthus():                                                    # upright bunch of notched leaves round a pomegranate, scrolls below
+        P = Pen(); up = -pi/2
+        for ox, oy in ((0, 0), (.5, .5)):
+            o = np.array([ox, oy+.02])
+            K = 1.22; J = lambda u, v: o+np.array([u, v-.02])*K
+            for e in (-1, 1):
+                P.leaf(J(0, .13), pi/2-e*1.15, .27*K, .022*K, e*3.5); P.leaf(J(0, .12), pi/2-e*1.75, .20*K, .019*K, e*3.0); P.leaf(J(0, .15), pi/2-e*.45, .17*K, .018*K, -e*1.3, 4)
+                for a_, L, w, c in ((1.28, .185, .028, 1.1), (.93, .235, .034, .85), (.60, .275, .038, .62), (.28, .305, .038, .42)): P.leaf(J(e*.012, .115), up+e*a_, L*K, w*K, e*c, 4, full=.62)
+            P.leaf(J(0, .12), up, .345*K, .046*K, 0, 5, full=.62); P.leaf(J(0, .14), pi/2, .17*K, .015*K)
+            P.disc(J(0, .045), .062*K, 0, 1.18); P.disc(J(0, .045), .052*K, 255, 1.20); [P.disc(J(i*.019+(j % 2)*.0095, .045+j*.0165), .0052*K, 0) for i in range(-2, 2+1) for j in range(-3, 4) if np.hypot((i*.019+(j % 2)*.0095)/.046, j*.0165/.055) < .93]
+            [P.leaf(J(0, -.012), up+k*.42, .050*K, .010*K, 0, 0, 255, None) for k in (-1, 0, 1)]
+        return P.mask()
+    AC = acanthus()
     def damask(n, a_, b_, r0, r1, net=.05):
-        m = np.maximum(palm(0, 0, .30), palm(.5, .5, .30)); f = trellis(.45); m = np.maximum(m, on(abs(f)-net, .03)); m = np.maximum(m, on(abs(abs(f)-.22)-.018, .02)*.7); c = lay(np.ones((M, M, 3))*a_, m, b_); thr = np.sin(y*M*pi/2)*.00004; save(n, c, gf(m, 1.2, mode='wrap')*.0003+thr, r0+(r1-r0)*m, .025)
+        m = AC.copy(); f = trellis(.45); free = np.clip(1-gf(AC, 7, mode='wrap')*5, 0, 1); m = np.maximum(m, on(abs(f)-net, .03)*free); m = np.maximum(m, on(abs(abs(f)-.17)-.014, .02)*.7*free); c = lay(np.ones((M, M, 3))*a_, m, b_); thr = np.sin(y*M*pi/2)*.00004; save(n, c, gf(m, 1.2, mode='wrap')*.0003+thr, r0+(r1-r0)*m, .025)
     damask('paper_green', C(.40, .46, .34), C(.52, .57, .44), .75, .55); damask('paper_blue', C(.40, .47, .54), C(.60, .64, .66), .75, .55); damask('damask_red', C(.30, .045, .045), C(.40, .075, .06), .62, .36); damask('damask_green', C(.10, .19, .12), C(.17, .29, .18), .62, .36); damask('damask_gold', C(.48, .36, .17), C(.62, .50, .27), .6, .34)
     for n, g, s1, s2, k in (('paper_rose', C(.72, .66, .56), C(.66, .52, .46), C(.55, .22, .20), 1), ('paper_gold', C(.70, .62, .46), C(.62, .51, .31), C(.50, .36, .16), 0)):
         t = (x*4) % 1; c = np.ones((M, M, 3))*g; c = lay(c, on(abs(t-.5)-.25, .01), s1); c = lay(c, on(abs(abs(t-.5)-.29)-.012, .01), s2*1.1)
+        G_, D_, L_, H_ = Pen(), Pen(), Pen(), Pen(); yy = np.linspace(-.1, 1.1, 260)      # leaves and stalk; rose dark, middle, light
         for i in range(4):
-            for j in range(2):
-                ox, oy = i/4, (j/2+(i % 2)*.25) % 1; r, a, X, Y = polar(ox, oy); c = lay(c, on(r-.034*(.8+.2*np.cos(5*a)), .003), s2); c = lay(c, on(r-.012, .003), g)
-                for e in (-1, 1): c = lay(c, on(np.hypot((X-e*.03)/1.0, (Y+.055)/2.2)-.013, .003), C(.26, .32, .17) if k else s2*.8); c = lay(c, on(np.hypot((X-e*.022)/1.0, (Y-.06)/2.4)-.010, .003), C(.26, .32, .17) if k else s2*.8)
+            sh = (i % 2)*.125; bx = lambda v: i/4+.017*np.sin(4*pi*(v+sh)); G_.line(np.stack([bx(yy), yy], 1), .0032)
+            for j in range(16):
+                v = j/16+.012; e = 1 if j % 2 else -1; near = abs(((v+sh)*4-.5+.5) % 1-.5) < .17; G_.leaf((bx(v), v), -pi/2+e*1.0, .030 if near else .043, .0085, -e*.7, 0); G_.leaf((bx(v), v+.012), -pi/2-e*.8, .026, .0055, e*.9, 0)
+            for j in range(4):
+                v = (j+.5)/4-sh; q = np.array([bx(v), v]); u0 = j*1.3+i
+                for k in range(5): t_ = u0+k*2*pi/5; D_.disc(q+.0125*np.array([np.cos(t_), np.sin(t_)]), .0118)
+                for k in range(5): t_ = u0+.6+k*2*pi/5; L_.disc(q+.0085*np.array([np.cos(t_), np.sin(t_)]), .0092); L_.line(q+np.stack([.0175*np.cos(t_+np.linspace(-.5, .5, 9)), .0175*np.sin(t_+np.linspace(-.5, .5, 9))], 1), .0016, 0)
+                for k in range(3): t_ = u0+k*2*pi/3; H_.disc(q+.0042*np.array([np.cos(t_), np.sin(t_)]), .0058)
+                w_ = np.linspace(.4, 3.4*pi, 40); D2 = np.stack([q[0]+.0008*w_*np.cos(w_), q[1]+.0008*w_*np.sin(w_)], 1); H_.line(D2, .0016, 0)
+        leafc = C(.30, .36, .20) if k else s2*.82; c = lay(c, G_.mask(), leafc); c = lay(c, D_.mask(), s2*.80); c = lay(c, L_.mask()*.9, s2*.55+g*.45); c = lay(c, H_.mask()*.85, s2*.30+g*.72)
         save(n, c, None, .7, .02)
     # moulded plaster: circles and quatrefoils in relief for the saloon ceilings; strapwork for the oak rooms
     h = np.zeros((M, M)); bead = lambda d, w, H: H*np.sqrt(np.clip(1-(d/w)**2, 0, 1))

@@ -39,6 +39,12 @@ def milkyway(w=2048, h=1024):                                          # surface
     n1, n2, n3 = noise(40, 1.6), noise(80, 1.3), noise(160, 1.1); cloud = .55*n1+.35*n2+.22*n3; band = np.exp(-(np.abs(b+1)/(7.5+5*np.exp(-(l/32)**2)+1.5*n1))**1.35)
     along = .30+.95*np.exp(-(l/38)**2)+.52*np.exp(-((l-76)/20)**2)+.18*np.exp(-((l+75)/22)**2)+.10*np.exp(-((np.abs(l)-180)/40)**2); rift = np.exp(-((b-2.2-.03*l)/(2.6+.8*n2))**2)*np.clip(1-np.abs(l-28)/62, 0, 1)**.5
     return np.clip(band*along*(1+.38*cloud)*(1-.72*np.clip(rift*(1+.5*n2), 0, 1)), 0, 1.6)/1.6
+def starmap(V, mag, w=4096, h=2048):                                   # the brighter stars spread on the equatorial sphere, for their images in the sea; root of a quarter of the brightness
+    I = np.zeros((h, w)); ra, de = radec(V)
+    for a, d, m in zip(ra, de, mag):
+        if m > 4.6: continue
+        x, y = a/360*w, (90-d)/180*h; sy = .85; sx = min(sy/max(np.cos(D(d)), .02), w/8); X = np.arange(int(x-4*sx), int(x+4*sx)+2); Y = np.arange(max(0, int(y-5)), min(h, int(y+6))); np.add.at(I, np.ix_(Y, X % w), 10**(-.4*(m-1)*.62)*np.exp(-((Y+.5-y)/sy)[:, None]**2/2-((X+.5-x)/sx)[None]**2/2))
+    return np.sqrt(np.clip(I/4, 0, 1))
 def catalogue(): S = np.load(ROOT/'Data/stars.npz')['stars'].astype(float); P = planets(); V = np.concatenate([unit(S[:, 0], S[:, 1]), [p[0] for p in P.values()]]); return precess(V), np.r_[S[:, 2], [p[1] for p in P.values()]], np.r_[S[:, 3], [dict(Mars=1.5, Jupiter=.8, Saturn=1.0).get(n, .8) for n in P]], [None]*len(S)+list(P)
 if __name__ == '__main__':
     V, mag, bv, names = catalogue()
@@ -50,4 +56,4 @@ if __name__ == '__main__':
     U = np.stack([np.stack([2*k+a, 2*c+b], -1) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))], 1); m = Mesh(); m.quads(Q, 'stars', N=-V, U=U)      # corner of the disc in the fractions, magnitude and colour in the whole parts
     a, d = np.linspace(0, 360, 97), np.linspace(-90, 90, 49); G = unit(*np.meshgrid(a, d))*[1, -1, 1]*(R+400); m.grid(G, 'milkyway', np.stack(np.meshgrid(a/360, .5-d/180), -1)); m.write(ROOT/'build/mesh/env_stars.tmesh', nanite=False, nocoll=True)
     from PIL import Image
-    I = milkyway(); Image.fromarray((np.sqrt(I)*255).astype('u1')).save(ROOT/'Assets/gen/milkyway.png'); print(f'{len(V)} stars, sidereal time at the impact {sidereal():.3f} deg')
+    I = milkyway(); Image.fromarray((np.sqrt(I)*255).astype('u1')).save(ROOT/'Assets/gen/milkyway.png'); Image.fromarray((starmap(catalogue()[0], mag)*255).astype('u1')).save(ROOT/'Assets/gen/starmap.png'); print(f'{len(V)} stars, sidereal time at the impact {sidereal():.3f} deg')

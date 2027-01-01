@@ -54,6 +54,7 @@ void ATitanicSea::Tick(float Dt)
 	Berg->SetRelativeLocationAndRotation(FRotator(0, -Swing, 0).RotateVector(FVector(Bx * 100, By * 100, 0)), FRotator(0, -Swing, 0)); Berg->SetVisibility(FMath::Abs(Bx) < 9000);
 	if (SeaMat)
 	{
+		const FQuat W = Firmament->GetComponentQuat(); SeaMat->SetVectorParameterValue(TEXT("StarX"), FLinearColor(W.GetAxisX())); SeaMat->SetVectorParameterValue(TEXT("StarY"), FLinearColor(W.GetAxisY())); SeaMat->SetVectorParameterValue(TEXT("StarZ"), FLinearColor(W.GetAxisZ())); SeaMat->SetVectorParameterValue(TEXT("StarU"), FLinearColor(GetActorQuat().GetUpVector()));
 		SeaMat->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(Run, 2400.))); SeaMat->SetVectorParameterValue(TEXT("Origin"), FLinearColor(Sim->SeaOrigin()));
 		const FTransform O = Sim->PartTransform(Sim->RefPart ^ 1).Inverse(); const FMatrix M = O.ToMatrixNoScale(); SeaMat->SetScalarParameterValue(TEXT("Broken"), Sim->IsBroken() ? 1.f : 0.f); SeaMat->SetScalarParameterValue(TEXT("Ref"), Sim->RefPart ? -1.f : 1.f);
 		for (int32 i = 0; i < 3; ++i) SeaMat->SetVectorParameterValue(*FString::Printf(TEXT("Other%d"), i), FLinearColor(M.M[0][i], M.M[1][i], M.M[2][i], M.M[3][i]));

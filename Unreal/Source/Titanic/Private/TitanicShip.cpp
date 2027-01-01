@@ -2,6 +2,7 @@
 #include "PhysicalMaterials/PhysicalMaterial.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Dom/JsonObject.h"
 #include "Engine/StaticMesh.h"
@@ -289,6 +290,13 @@ void ATitanicShip::BuildLamps()
 	{
 		UPointLightComponent* C = NewObject<UPointLightComponent>(this); C->SetupAttachment(Part[0]); C->SetMobility(EComponentMobility::Movable); C->SetIntensityUnits(ELightUnits::Lumens); C->SetIntensity(0); C->SetSourceRadius(5); C->SetSoftSourceRadius(6); C->SetVisibility(false); C->RegisterComponent(); LightPool.Add(C); SlotLamp.Add(-1);
 	}
+	TMap<FIntVector, TArray<int32>> Groups; for (int32 i = 0; i < Lamps.Num(); ++i) if (const FLamp& L = Lamps[i]; !L.bFire && Sim->Rooms.IsValidIndex(L.Room) && Sim->Rooms[L.Room].bOut) Groups.FindOrAdd(FIntVector(FMath::FloorToInt(L.Pos.X / 1200), FMath::RoundToInt(L.Pos.Y / 900), FMath::RoundToInt(L.Pos.Z / 300) * 2 + L.PartIdx)).Add(i);
+	for (const auto& G : Groups)
+	{
+		FVector M = FVector::ZeroVector; for (int32 i : G.Value) M += Lamps[i].Pos / G.Value.Num(); const FLamp& L = Lamps[G.Value[0]];
+		USpotLightComponent* C = NewObject<USpotLightComponent>(this); C->SetOuterConeAngle(80); C->SetInnerConeAngle(50); C->SetRelativeRotation(FRotator(-90, 0, 0)); C->SetupAttachment(Part[L.PartIdx]);      // down only: without shadows it would shine through the deck above
+	 C->SetMobility(EComponentMobility::Movable); C->SetIntensityUnits(ELightUnits::Lumens); C->SetIntensity(0); C->SetCastShadows(false); C->SetSourceRadius(40); C->SetSoftSourceRadius(60); C->SetAttenuationRadius(950); C->SetLightColor(L.Color); C->SetRelativeLocation(M - FVector(0, 0, 40)); C->SetVisibility(false); C->RegisterComponent(); FarPool.Add(C); FarLights.Add({ C, G.Value });
+	}
 }
 bool ATitanicShip::Drowned(const FVector& P, int32 Room, int32 PartIdx) const
 {
@@ -322,6 +330,12 @@ void ATitanicShip::TickLamps(float Dt)
 			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.bFire ? L.Lumen : L.Lumen * P); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
 		}
 		for (int32 s : Free) if (LightPool[s]->IsVisible()) LightPool[s]->SetVisibility(false);
+		const int32 Here = Sim->FindRoom(View); const bool bOutside = !Sim->Rooms.IsValidIndex(Here) || Sim->Rooms[Here].bOut;
+		for (FFar& F : FarLights)
+		{
+			float Sum = 0; if (bOutside) for (int32 i : F.Lamps) if (!LampSlot.Contains(i) && !Drowned(Lamps[i].Pos, Lamps[i].Room, Lamps[i].PartIdx)) Sum += Lamps[i].Lumen * P;
+			if (F.C->IsVisible() != (Sum > 1)) F.C->SetVisibility(Sum > 1); if (Sum > 1) { F.C->SetIntensity(Sum * .4f); F.C->SetLightColor(FMath::Lerp(Lamps[F.Lamps[0]].Color * FLinearColor(1, .55f, .3f), Lamps[F.Lamps[0]].Color, FMath::Clamp(P, 0.f, 1.f))); }
+		}
 		LastPower = -1; for (auto& K : Night) if (const bool bOut = Dark(K.Key); bOut != K.Value.bOut) { K.Value.bOut = bOut; for (const FFixture& F : Fixtures) if (F.Room == K.Key) F.Ism->SetCustomDataValue(F.Index, 0, bOut ? 1 : 0, true); for (const FLoose& L : Loose) if (L.bLamp && L.Body && Sim->FindRoom(L.Body->GetComponentLocation()) == K.Key) Unlit(L.Body, bOut); }
 		for (FFire& F : Fires) if (const bool bOut = Drowned(F.Home.GetLocation() + FVector(0, 0, 150), F.Room, F.PartIdx); bOut != F.bOut)      // water over the grates puts the fires out
 		{

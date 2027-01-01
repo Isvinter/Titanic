@@ -36,6 +36,7 @@ CAB1 = [S1, S1, S1]+[st(f'paper_{n}', 'panel_white', f, 'ceil_white', 'p') for n
 SUITE = [st('damask_red', 'mahogany', 'axm_red', 'ceil_orn', 'p'), st('damask_green', 'oak', 'axm_green', 'strapwork', 'p'), st('damask_gold', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('oak', 'oak', 'axm_green', 'strapwork', 'p'), st('panel_white', 'panel_white', 'axm_rose', 'ceil_orn', 'p'), st('paper_blue', 'panel_white', 'carpet_blue', 'ceil_white', 'p'), st('walnut', 'walnut', 'axm_red', 'ceil_white', 'p')]
 for r in R: BY[r['deck']].append(r); r['s'] = CAB1[r['id']*5 % len(CAB1)] if r['type'] == 'cab1' else {**S2, 'f': ('lino_red', 'lino_green', 'lino_red', 'lino_blue')[r['id']*7 % 4]} if r['type'] == 'cab2' else SUITE[r['id']*3 % len(SUITE)] if r['type'] == 'suite' else STY.get(r['type']) or CORR.get(r['deck'], SC)
 for r in R:
+    if (r['type'], r['deck']) == ('aft_grand_stair', 'B'): r['s'] = st('panel_white', 'panel_white', 'lino_tile', 'ceil_orn', 'p')      # waiting room of the restaurant: Georgian, painted white
     if r['type'] == 'corr':
         near = [q for q in BY[r['deck']] if q['type'] not in ('corr',) and q['type'] not in SOLID and abs((q['x0']+q['x1'])/2-(r['x0']+r['x1'])/2) < (q['x1']-q['x0']+r['x1']-r['x0'])/2 and min(abs(q['y0']-r['y1']), abs(q['y1']-r['y0'])) < .1]
         c = collections.Counter(q['type'] for q in near).most_common(1); r['s'] = {'cab1': S1, 'suite': S1, 'cab2': S2, 'engineer': S2, 'officer': S2, 'cab3': S3, 'crew': SC}.get(c[0][0] if c else '', r['s'])
@@ -262,7 +263,7 @@ def structure():
             for x in np.linspace(r['x0'], r['x1'], round((r['x1']-r['x0'])/2.6)+1)[1:-1]:
                 z = float(fl(x))+ht; V = [(v[1]-v[3]/2-.1, v[2]-v[4]/2-.1, v[1]+v[3]/2+.1, v[2]+v[4]/2+.1) for v in DOMES.values() if v[0] == d]
                 for p in rect_minus((x-.1, max(r['y0'], -float(bw(d, x))+.25), x+.1, min(r['y1'], float(bw(d, x))-.25)), CUT[ORDER[min(9, IDX[d]+1)]]+V):
-                    if p[2]-p[0] > .19: m.box((p[0], p[1], z-.12), (p[2], p[3], z), s['c'], '+z')
+                    if p[2]-p[0] > .19: m.box((p[0], p[1], z-.12), (p[2], p[3], z), 'oak' if t in ('grand_stair', 'aft_grand_stair') and s['w'] == 'oak' else s['c'], '+z')
         # walls
         for side in ('x0', 'x1', 'y0', 'y1'):
             ax, at, lo, hi, n = side_line(r, side); N = neigh(r, side); hullside = (side == 'y0' and r['hullP']) or (side == 'y1' and r['hullS'])
@@ -609,8 +610,15 @@ def grand(m, s, zl, zh):                                               # central
     for i in range(n):
         x = x0+st_*i; fl = max(0, .5-i*.17); m.box((x, -cw-fl, zl if low else max(zl-.02, zl+rr*i-.18)), (x+st_+.02, cw+fl, zl+rr*(i+1)-.02), 'oak'); m.box((x-.025, -cw-fl, zl+rr*(i+1)-.03), (x+st_, cw+fl, zl+rr*(i+1)), 'lino_tile')
     m = full; m.box((xm, y0, zm-.2), (x1, y1, zm), 'oak'); m.box((xm+.01, y0+.02, zm), (x1-.02, y1-.02, zm+.01), 'lino_tile')
+    up_ = next((t for t in D['stairs'] if t['name'] == s['name'] and t['lo'] == s['hi']), None); clockwall = (s['name'], s['lo']) == ('grand_fwd', 'A')
+    if not clockwall:                                                  # below it the landings stand against a panelled bulkhead with an oil painting; the lifts are behind
+        zt = (zh+float(zf(up_['hi'], (x0+x1)/2)))/2-.2 if up_ else zh+.98; ya, yb = y0-.06, y1+.06; m.box((x1-.03, ya, zl), (x1+.04, yb, zt), 'oak')
+        for a, b in ((ya, -1.02), (1.02, yb)): wainscot(m, 'x', x1-.03, -1, a, b, zm, zt)
+        V = lambda u, w_, lo, hi, t: vbox(m, 'x', x1-.03, -1, u, w_, lo, hi, t, 'oak'); V(0, 2.04, zm, zm+.15, .030); V(0, 2.04, zm+.15, zm+.17, .022); V(0, 2.04, zt-.11, zt, .030); V(0, 2.04, zt-.03, zt, .055)
+        for e in (-1, 1): V(e*.96, .12, zm+.17, zt-.11, .034); V(e*.96, .15, zt-.19, zt-.11, .045); V(e*.96, .15, zm+.17, zm+.25, .045)      # pilasters beside the canvas
+        wainscot(m, 'x', x1+.04, 1, ya, yb, zl, zh-.30); (not up_ or (s['name'], s['hi']) == ('grand_fwd', 'A')) and wainscot(m, 'x', x1+.04, 1, ya, yb, zh, zt); up_ or m.box((x1-.07, ya, zt), (x1+.08, yb, zt+.04), 'oak')
     for sg in (-1, 1):                                                 # the landing is railed in; on A deck the clock panel stands in the middle of its back
-        c = 1.50 if (s['name'], s['lo']) == ('grand_fwd', 'A') else 0.; balustrade(m, (x1-.06, sg*c, zm), (x1-.06, sg*(y1-.05), zm)); balustrade(m, (xm, sg*(y1-.05), zm), (x1-.06, sg*(y1-.05), zm)); newel(m, (x1-.09, sg*(y1-.09), zm), 1.0)
+        c = 1.50; clockwall and balustrade(m, (x1-.06, sg*c, zm), (x1-.06, sg*(y1-.05), zm)); balustrade(m, (xm, sg*(y1-.05), zm), (x1-.06, sg*(y1-.05), zm)); newel(m, (x1-.09, sg*(y1-.09), zm), 1.0)
     if low:                                                            # the space under the landing is panelled in on the lowest deck
         for ax, at, n, a, b in (('x', xm+.05, -1, y0+.05, -cw-.02), ('x', xm+.05, -1, cw+.02, y1-.05), ('x', x1-.05, 1, y0+.05, y1-.05), ('y', y0+.05, -1, xm+.05, x1-.05), ('y', y1-.05, 1, xm+.05, x1-.05)): wainscot(m, ax, at, n, a, b, zl, zm-.2)
     n2 = int(round((zh-zm)/.17)); r2 = (zh-zm)/n2; s2 = (xm-x0)/n2
@@ -621,7 +629,7 @@ def grand(m, s, zl, zh):                                               # central
         m = full
         for y, za, zb, xa, xb in ((sg*(cw+.06), zl, zm, x0, xm), (sg*(cw+.12), zm, zh, xm, x0), (sg*(y1-.05), zm, zh, xm, x0)): balustrade(m, (xa, y, za), (xb, y, zb))
         yo = sg*(y1+.06); z = zh; balustrade(ch((x0+x1)/2, s['hi'], '_stair'), (x0, yo, z), (x1, yo, z), 1.0)
-    mm = ch((x0+x1)/2, s['hi'], '_stair'); balustrade(mm, (x1+.06, y0-.06, zh), (x1+.06, y1+.06, zh), 1.0); (None if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else balustrade(mm, (x0-.02, -cw-.05, zh), (x0-.02, cw+.05, zh), 1.0)); newel(m, (x0+.2, -cw-.4, zl)); newel(m, (x0+.2, cw+.4, zl))
+    mm = ch((x0+x1)/2, s['hi'], '_stair'); clockwall and balustrade(mm, (x1+.06, y0-.06, zh), (x1+.06, y1+.06, zh), 1.0); (None if any(t['name'] == s['name'] and t['lo'] == s['hi'] for t in D['stairs']) else balustrade(mm, (x0-.02, -cw-.05, zh), (x0-.02, cw+.05, zh), 1.0)); newel(m, (x0+.2, -cw-.4, zl)); newel(m, (x0+.2, cw+.4, zl))
 def wainscot(m, ax, at, n, a, b, z0, z1, mat='oak'):                    # low wall of framed panels with skirting and cornice
     wallq(m, ax, at, n, a, b, *((z0, z1) if ax == 'x' else (lambda x: np.full_like(x, z0), lambda x: np.full_like(x, z1))), mat, 0); c = max(1, round((b-a)/.62)); w = (b-a)/c; V = lambda u, w_, lo, hi, t: vbox(m, ax, at, n, u, w_, lo, hi, t, mat)
     V((a+b)/2, b-a+.04, z0, z0+.15, .030); V((a+b)/2, b-a+.02, z0+.15, z0+.17, .022); V((a+b)/2, b-a+.04, z1-.11, z1, .030); V((a+b)/2, b-a+.08, z1-.03, z1, .055)
