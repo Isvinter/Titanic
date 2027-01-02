@@ -26,6 +26,8 @@ Tools/test.sh                                              # Simulationskern und
 Tools/walk.sh                                              # Kapsel durch alle Türen, Läufer von Tür zu Tür über alle Treppen und Leitern, auf und ab
 Tools/explore.sh                                           # läuft das ganze Schiff zu Fuß ab: welche Räume sind erreichbar, was steht im Weg
 Tools/look.sh 1 cab1@C#5 lounge smoking_room               # Bilder von Räumen (Minute, Raum@Deck#Nummer) nach build/look1.jpg, look2.jpg
+python3 Tools/faces.py 20 12 && EXTRA=-folklook Tools/look.sh 20   # Gesichter aus Gesprächsabstand, alle sehen in die Kamera
+python3 Tools/folkclash.py                                 # wer steckt in Möbeln, Treppen oder Wänden?
 python3 Tools/gallery.py bell camel steering_engine        # Kontaktabzug einzelner Gegenstände nach build/gallery/sheet.jpg
 python3 Tools/empty.py                                     # Räume mit wenig Einrichtung
 python3 Tools/cells.py 91                                  # begehbare Zellen um einen Raum, nach explore.sh

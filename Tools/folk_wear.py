@@ -172,8 +172,9 @@ class Person:
         if mat[:5] == 'hair_':
             Y, F, U = finer(Y, F, U); bf = folk.base()[2][folk.base()[4] == 'body'][:, ::-1]; u, i = np.unique(bf, return_inverse=True); tr = BVHTree.FromPolygons(s.X1[u].tolist(), i.reshape(-1, 4).tolist())
             for j, p in enumerate(Y):                                   # nowhere under the scalp
-                q, n, _, d = tr.find_nearest(Vector(p), .03)
+                q, n, _, d = tr.find_nearest(Vector(p), .08)
                 if q is not None and (Vector(p)-q).dot(n) < .0016: Y[j] = A(q)+A(n)*.0016
+                if q is not None and mat[5:10] == 'short' and d > .018: Y[j] = A(q)+(A(p)-A(q))*(.018+(d-.018)*.4)/d      # combed down with pomade, as men wore it
             N = fs.quad_normals(Y, F[:, ::-1])
         s.m.quads(Y[F][:, ::-1], mat, N[F][:, ::-1], U[:, ::-1])
         if both: s.m.quads(Y[F], mat, -N[F], U)

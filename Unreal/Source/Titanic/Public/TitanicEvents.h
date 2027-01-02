@@ -17,7 +17,8 @@ public:
 	bool RaftAt(const FVector& P) const;
 	UPROPERTY() TObjectPtr<class ATitanicAir> Air;
 private:
-	USoundBase* Sound(const FString& Name); void Loop(const TCHAR* Name, float Volume, float Dt, const FVector* At = nullptr); void Steps(ATitanicCharacter*); void Ice(); void Rocket(float Dt); bool Passed(double T) const { return Last < T && Now >= T; }
+	UPROPERTY() TArray<TObjectPtr<class UStaticMeshComponent>> IceOnDeck;
+	USoundBase* Sound(const FString& Name); void Loop(const TCHAR* Name, float Volume, float Dt, const FVector* At = nullptr); void Steps(ATitanicCharacter*); void Ice(bool bLying); void Rocket(float Dt); bool Passed(double T) const { return Last < T && Now >= T; }
 	UPROPERTY() TMap<FString, TObjectPtr<USoundBase>> Sounds; UPROPERTY() TMap<FString, TObjectPtr<UAudioComponent>> Loops; UPROPERTY() TObjectPtr<UPointLightComponent> Flash; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Stars; UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Rafts; UPROPERTY() TObjectPtr<UShipSim> Sim;
 	TArray<FVector> StarV; double Last = -1e9, Now = -1e9, Burst = -1, Creak = 5, Stride = 0; bool bUnder = false, bBroke = false; float RushPhase = 0; int32 Fallen = 0, Plunged = 0;
 };
