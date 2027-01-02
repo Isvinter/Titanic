@@ -3,7 +3,8 @@ trim(s): one room; doors(R): numbers, louvres, switches and mats at the doors; d
 import numpy as np
 import furnish as f
 from passages import RAILS, RUN
-CAB = {'cab1', 'cab2', 'cab3', 'suite', 'captain', 'officer', 'engineer', 'bath'}; PASS = {'corr', 'scotland_road'}
+CAB = {'cab1', 'cab2', 'cab3', 'suite', 'captain', 'officer', 'engineer', 'bath'}; PASS = {'corr', 'scotland_road'}; BULKY = {'hamper', 'bedroll', 'bedroll2', 'bedroll3', 'bedroll4', 'kitbag', 'kitbag2', 'singer', 'hand_truck', 'hand_truck2', 'bottle_crate', 'bottle_crate2', 'veg_tub', 'veg_tub2', 'hall_chair', 'torchere', 'sweeper'}      # stand in the way even in big rooms
+f.VAR.update(bedroll=('bedroll', 'bedroll2', 'bedroll3', 'bedroll4'), kitbag=('kitbag', 'kitbag2'), bottle_crate=('bottle_crate', 'bottle_crate2'), falls_coil=('falls_coil', 'falls_coil2')); f.BASE.update({v: k for k in ('bedroll', 'kitbag', 'bottle_crate') for v in f.VAR[k]})
 slope = lambda x: float(f.G_sheer(x+.5)-f.G_sheer(x-.5))
 def lie(n, x, y, z, yaw):                                              # put something long so that it follows the sheer
     k, a = slope(x), np.radians(yaw); return f.put(n, x, y, z, yaw, float(np.degrees(np.arctan(k*np.cos(a)))) if abs(k) > .0015 else 0, float(np.degrees(np.arctan(k*np.sin(a)))) if abs(k) > .0015 else 0)
@@ -77,9 +78,10 @@ def trim(s):
     elif t in ('hall3', 'open_space3', 'general3', 'smoke3', 'dining3', 'spiral_hall'):
         big = A_ > 90; [any_('notice_board', 1.05) for _ in range(1+big)]; any_('belt_rack', h-1.0) if h > 2.4 and A_ > 40 else 0; ceiling_duct(s, 2 if big else 1); [any_(n, z) for n, z in ((drop(1), 0), ('valve_wall', 0), ('junction2', h-.97), ('gong', min(1.7, h-.6)), ('fire_alarm', 1.42), (drop(2), 0), (f'trunk_{H}' if f'trunk_{H}' in f.LIB else None, 0), ('register', .17))[:8 if A_ > 40 else 4]]
         if t in ('hall3', 'open_space3', 'spiral_hall') and A_ > 30:    # emigrants waiting with all they own
-            for i in range(int(min(9, A_/22))): s.near(('hamper', 'bedroll', 'kitbag', 'hamper', 'trunk', 'bedroll', 'sack', 'kitbag', 'singer')[i], s.x0+P()*L, s.y0+P()*W, spread=1.5)
-            for _ in range(1+big*2):                                     # a family's heap of luggage out in the room, by a bench or a pillar
-                x, y = s.x0+1+P()*(L-2), s.y0+1+P()*(W-2); [s.at(n, x+a, y+b, 90*q.integers(4), jitter=16) for n, a, b in (('hamper', 0, 0), ('bedroll', .62, .1), ('suitcase', -.55, .25), ('kitbag', .2, .72), ('carpetbag', -.3, -.6), ('birdcage', .55, -.55))[:3+q.integers(4)]]
+            for i in range(int(min(9, A_/22))): s.near(('hamper', 'bedroll', 'kitbag', 'hamper', 'trunk', 'bedroll', 'sack', 'kitbag', 'singer')[i], s.x0+P()*L, s.y0+P()*W, spread=1.5, pad=.35)
+            for _ in range(6+big*12):                                    # a family's heap of luggage out in the room, by a bench or a pillar
+                x, y = s.x0+1+P()*(L-2), s.y0+1+P()*(W-2); s.free((x-1.1, y-1.2, x+1.1, y+1.2)) and [s.at(n, x+a, y+b, 90*q.integers(4), jitter=16) for n, a, b in (('hamper', 0, 0), ('bedroll', .62, .1), ('suitcase', -.55, .25), ('kitbag', .2, .72), ('carpetbag', -.3, -.6), ('birdcage', .55, -.55))[:3+q.integers(4)]]
+            [s.near(n, s.x0+P()*L, s.y0+P()*W, spread=1.5, pad=.2) for n in ('birdcage', 'singer') if P() < .6]
         t == 'dining3' and some(('bottle_crate', 'hall_chair'), 1)
     elif t in ('lav', 'bath', 'hall_baths', 'swimming_bath', 'turkish_shampoo', 'linen'): [any_(n, z, p=p) for n, z, p in ((drop(1), 0, .9), (drop(2), 0, .6), ('valve_wall2', 0, .5 if t != 'linen' else 0))]; t != 'linen' and [f.put('floor_drain', x, y, s.z(x)+.002) for x, y in ((s.cx+L*.2, s.cy),) if A_ > 5]; t == 'bath' and (any_('bell_push', 1.15), any_('wall_shelf', 1.3, p=.6)); t == 'lav' and any_('cleaning_rack', 1.55, p=.35)
     elif t in ('galley', 'galley3', 'crew_galley', 'pantry', 'pantry2'): [any_(n, z) for n, z in ((drop(1), 0), ('valve_wall', 0), ('junction', h-.97), ('cleaning_rack', 1.55), ('notice_board2' if A_ > 200 else None, 1.05), ('call_board' if 'pantry' in t else None, 1.36))]; A_ > 100 and ceiling_duct(s, 2); some(('bottle_crate', 'veg_tub', 'veg_tub2') if 'galley' in t else ('bottle_crate', 'bottle_crate2', 'hamper'), 1+int(A_ > 150)*2); [f.put('floor_drain', x, s.cy+(1.2 if i % 2 else -1.2), s.z(x)+.002) for i, x in enumerate(np.arange(s.x0+2, s.x1-1, 4.5)) if s.free((x-.1, s.cy-1.3, x+.1, s.cy+1.3))]
@@ -123,8 +125,8 @@ def doors(R):
             if r['type'] in CAB and not q['out'] and (q['type'] in PASS or q['type'].startswith('hall') or 'stair' in q['type']):
                 if r['id'] in N and r['id'] not in seen:
                     t = N[r['id']]; seen.add(r['id']); at('num_plate', .0625, 2.096); cnt += 1; w = .0205 if len(t) > 3 else .0225; [at('no_'+c, .0625, 2.096, -(i-(len(t)-1)/2)*w) for i, c in enumerate(t)]
-                if q['sty'] in 'pn' and q['h'] > 2.41: at('transom2' if r['type'] == 'suite' or r['type'] == 'cab1' and r['deck'] in 'BC' else 'transom', .041, 2.150)
-            if q['out'] and not r['out'] and r['type'] in ('grand_stair', 'hall2', 'aft_grand_stair', 'corr', 'smoke3', 'general3', 'hall3', 'gymnasium'):      # mat inside the doors to the open decks
+                if q['sty'] in 'pn' and q['h'] > 2.41 and r['type'] in ('cab1', 'cab2', 'cab3', 'suite'): at('transom2' if r['type'] == 'suite' or r['type'] == 'cab1' and r['deck'] in 'BC' else 'transom', .041, 2.150)
+            if q['out'] and not r['out'] and r['type'] in ('grand_stair', 'hall2', 'aft_grand_stair', 'smoke3', 'general3', 'hall3', 'gymnasium'):      # mat inside the doors to the open decks
                 x, y = e['x']-np.cos(u)*.55, e['y']-np.sin(u)*.55; f.FLOOR.append(f.put(('door_mat', 'door_mat2', 'door_mat3')[cnt % 3], x, y, z+.003, yaw))
     print('numbered cabins:', cnt, 'of', len(N))
 def switches(s):                                                       # by every door of a lighted room, on the side away from the hinge if there is room
@@ -151,7 +153,7 @@ def decks(cz, edge, gear, busy, boats):
         # forecastle, poop and the two wells
         for i, x in enumerate((125.5, 122.6, 116.4, 112.6, 105.6, 101.5, 96.6, 93.5, -108.6, -113.8, -117.6, -124.6, -131.2, -134.5)): tries(('gooseneck', 'cleat', 'flemish', 'gooseneck')[i % 4], 'B', x, sg*(edge('B', x)-1.0), 0, (0, .5, -.5, 1, -1), (0, -.5, -1), pad=.06)
         for n, x, y in (('fenders', 113.5, 4.6), ('hawser_reel', 114.5, 2.3), ('hydrant', 101.8, 7.6), ('bucket_rack', 97.3, 9.2), ('rope_coil', 93.3, 6.6), ('strongback', 102.0, 4.2), ('hawser_reel', -116.0, 6.2), ('fenders', -126.5, 6.4), ('hydrant', -113.6, 6.6), ('bucket_rack', -117.4, 10.0), ('ladder_roll', -109.0, 5.6), ('hawser_reel', -131.0, 3.2)): tries(n, 'B', x, sg*y, (180 if sg < 0 else 0) if n != 'bucket_rack' else 270 if sg > 0 else 90, (0, .7, -.7, 1.4, -1.4, 2.1, -2.1), (0, sg*.6, -sg*.6, sg*1.2), pad=.10)
-        for n, x, y, yaw in (('spars', 82.3, 10.6, 0), ('cargo_net', 84.6, 6.4, 20), ('rope_coil', 86.0, 8.6, 0), ('gooseneck', 77.0, 11.0, 0), ('gooseneck', 86.9, 11.0, 0), ('bollard', 88.6, 10.8, 0), ('winch', 84.9, 4.4, 180), ('hydrant', 78.2, 10.2, 0), ('winch', -95.7, 2.6, 0), ('strongback', -101.9, 11.0, 0), ('gooseneck', -96.5, 11.4, 0), ('mushroom', -99.9, 10.2, 0), ('bollard', -104.8, 10.6, 0), ('rope_coil', -95.6, 9.9, 0), ('cargo_net', -100.9, 5.6, 10), ('hydrant', -99.4, 11.2, 0)): any(free(n, 'C', x+a, sg*(y+b), yaw, .10) for a in (0, .5, -.5, 1, -1) for b in (0, -.5, .5)) or print('no room on the well deck for', n, x, sg)
+        for n, x, y, yaw in (('winch', 83.6, 6.6, 180), ('winch', -100.5, 5.0, 0), ('spars', 82.3, 10.6, 0), ('cargo_net', 84.6, 6.4, 20), ('rope_coil', 86.0, 8.6, 0), ('gooseneck', 77.0, 11.0, 0), ('gooseneck', 86.9, 11.0, 0), ('bollard', 88.6, 10.8, 0), ('hydrant', 78.2, 10.2, 0), ('strongback', -101.9, 11.0, 0), ('gooseneck', -96.5, 11.4, 0), ('mushroom', -99.9, 10.2, 0), ('bollard', -104.8, 10.6, 0), ('rope_coil', -95.6, 9.9, 0), ('cargo_net', -100.9, 9.6, 10), ('hydrant', -99.4, 11.2, 0)): any(free(n, 'C', x+a, sg*(y+b), yaw, .10) for a in (0, .5, -.5, 1, -1, 1.5, -1.5, 2.2, -2.2) for b in (0, -.5, .5, 1, -1, 1.6, 2.4)) or print('no room on the well deck for', n, x, sg)
     for sg in (-1, 1): tries('sounding_machine', 'BOAT', 66.6, sg*12.6, 90 if sg > 0 else 270, (0, .5, -.5, 1, -1), (0, -sg*.5, -sg*1)); tries('cleat', 'B', -137, sg*2.5)
 def roofs(cz, R):
     """Tanks, ducts and pipes on the roofs of the deckhouses."""
