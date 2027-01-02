@@ -2,14 +2,14 @@
 import unreal, pathlib, glob, os, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EAL, MEL, AT = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.AssetToolsHelpers.get_asset_tools(); X = unreal
-def tex(path, name, srgb, normal=False, mask=False):
+def tex(path, name, srgb, normal=False, mask=False, hdr=False):
     dst = f'/Game/Tex/{name}'
     f = ROOT/f'Unreal/Content/Tex/{name}.uasset'; stale = f.exists() and pathlib.Path(path).exists() and pathlib.Path(path).stat().st_mtime > f.stat().st_mtime
     if stale or not EAL.does_asset_exist(dst):
         t = X.AssetImportTask(); t.filename = str(path); t.destination_path = '/Game/Tex'; t.destination_name = name; t.automated = True; t.replace_existing = True; t.save = False; AT.import_asset_tasks([t])
     a = EAL.load_asset(dst)
     if a is None: X.log_error(f'TEX MISSING {path}'); return None
-    a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', X.TextureCompressionSettings.TC_NORMALMAP if normal else X.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP if mask else X.TextureCompressionSettings.TC_DEFAULT if srgb else X.TextureCompressionSettings.TC_MASKS); 
+    a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', X.TextureCompressionSettings.TC_NORMALMAP if normal else X.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP if mask else X.TextureCompressionSettings.TC_HDR if hdr else X.TextureCompressionSettings.TC_DEFAULT if srgb else X.TextureCompressionSettings.TC_MASKS); 
     if mask: a.set_editor_property('mip_gen_settings', X.TextureMipGenSettings.TMGS_NO_MIPMAPS); a.set_editor_property('address_x', X.TextureAddress.TA_CLAMP); a.set_editor_property('address_y', X.TextureAddress.TA_CLAMP); a.set_editor_property('filter', X.TextureFilter.TF_NEAREST)
     EAL.save_loaded_asset(a, True); return a
 def ambient(n):
@@ -37,8 +37,10 @@ class B:                                                               # small g
         if uv: MEL.connect_material_expressions(uv[0], uv[1], k, 'UVs')
         return k
     def texo(s, t): return s.e('TextureObject', texture=t)
-    def custom(s, code, out, **ins):
-        n = s.e('Custom', code=code, output_type=out); L = []
+    def custom(s, code, out, more=(), **ins):                       # more: further outputs (name, type)
+        n = s.e('Custom', code=code, output_type=out); L = []; M = []
+        for a, t in more: o = X.CustomOutput(); o.set_editor_property('output_name', a); o.set_editor_property('output_type', t); M.append(o)
+        if M: n.set_editor_property('additional_outputs', M)
         for i in ins: c = X.CustomInput(); c.set_editor_property('input_name', i); L.append(c)
         n.set_editor_property('inputs', L)
         for i, v in ins.items():
@@ -107,7 +109,7 @@ inst('MI_hull_side', EAL.load_asset('/Game/Mat/M_Hull'))
 # ---- people: cloth, skin, hair and eyes that breathe, shift their weight and turn the head. Per figure (custom primitive data): neck joint xyz and head yaw; nod, phase, sway, breath
 import ast
 MATS = ast.literal_eval(next(l for l in open(ROOT/'Tools/folk_cast.py') if l.startswith('MATS = '))[7:].split('#')[0].strip())      # no numpy in here
-FT = ROOT/'Assets/gen/folk'; LIFE = 'float3 d=P-K.xyz; float w=smoothstep(-3,6,d.z)*(1-smoothstep(36,52,length(d)));'
+FT = ROOT/'Assets/gen/folk'; LIFE = 'float3 d=P-K.xyz, hu=normalize(float3(0,0,1)-H.xyz*H.z); float hf=dot(d,H.xyz), ht=-7*smoothstep(-5,3,hf)-4*smoothstep(6.5,9.5,hf), w=smoothstep(ht-4.5,ht,dot(d,hu))*(1-smoothstep(36,52,length(d)));'      # the whole face down to the chin turns as one, the twist lies in the throat; H: where the head faces
 GAIT = '''float4 O=0; float A=frac(G.w)/.99;                                  // G: step frequency, phase, height above which the cloth hangs free of the legs, hip height + amplitude
 if(A>.004){
 struct S{ float2 rot(float2 r,float a){float s,c;sincos(a,s,c);return float2(r.x*c-r.y*s,r.x*s+r.y*c);}
@@ -122,32 +124,34 @@ float u=max(P.z-H,0),y=-.07*A*sin(ph)*smoothstep(0,35,u)*(1-smoothstep(38,56,u))
 return O;'''
 def gait(b, lp): g = b.e('VectorParameter', parameter_name='Gait', default_value=X.LinearColor(0, 0, 0, 0), use_custom_primitive_data=True, primitive_data_index=8); return b.custom(GAIT, F4, P=lp, G=(g, 'RGBA'), T=b.e('Time'))
 def alive(b, n=None):                                                  # world position offset; the shading normal turns with the head
-    k, l = [b.e('VectorParameter', parameter_name=a, default_value=X.LinearColor(*v), use_custom_primitive_data=True, primitive_data_index=i) for a, v, i in (('Neck', (0, 0, 150, 0), 0), ('Live', (0, 0, 1, 1), 4))]
+    k, l, hd = [b.e('VectorParameter', parameter_name=a, default_value=X.LinearColor(*v), use_custom_primitive_data=True, primitive_data_index=i) for a, v, i in (('Neck', (0, 0, 150, 0), 0), ('Live', (0, 0, 1, 1), 4), ('Head', (1, 0, 0, 0), 12))]
     vn = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_LOCAL); MEL.connect_material_expressions(b.e('VertexNormalWS'), '', vn, ''); lp = b.e('LocalPosition'); g = gait(b, lp)
     o = b.custom(LIFE+"""float a=K.w*w, e=L.x*w, s, c; float3 r=d; sincos(e,s,c); r=float3(r.x*c+r.z*s,r.y,-r.x*s+r.z*c); sincos(a,s,c); r=float3(r.x*c-r.y*s,r.x*s+r.y*c,r.z); float3 o=r-d;
-float t=T+L.y, h=saturate(P.z/170); h*=h; o.y+=h*L.z*1.1*sin(t*.53); o.x+=h*L.z*.7*sin(t*.37+1.7); return o+W.xyz+N*(L.w*.32*exp(-pow((d.z+26)/13,2))*(.5+.5*sin(t*1.45)));""", F3, P=lp, N=vn, K=(k, 'RGBA'), L=(l, 'RGBA'), T=b.e('Time'), W=g)
+float t=T+L.y, sw=saturate(P.z/170); sw*=sw; o.y+=sw*L.z*1.1*sin(t*.53); o.x+=sw*L.z*.7*sin(t*.37+1.7); return o+W.xyz+N*(L.w*.32*exp(-pow((d.z+26)/13,2))*(.5+.5*sin(t*1.45)));""", F3, P=lp, N=vn, K=(k, 'RGBA'), H=(hd, 'RGB'), L=(l, 'RGBA'), T=b.e('Time'), W=g)
     w = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_WORLD); MEL.connect_material_expressions(o, '', w, ''); b.out(w, 'WORLD_POSITION_OFFSET')
     u = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_WORLD); MEL.connect_material_expressions(b.e('Constant3Vector', constant=X.LinearColor(0, 0, 1, 0)), '', u, '')
     v = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_WORLD); MEL.connect_material_expressions(b.e('Constant3Vector', constant=X.LinearColor(0, -1, 0, 0)), '', v, '')
     tw = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_TANGENT, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_WORLD); n = n or b.e('Constant3Vector', constant=X.LinearColor(0, 0, 1, 0)); MEL.connect_material_expressions(n, '', tw, '')
-    r = b.custom(LIFE+'float s, c; sincos(K.w*w,s,c); float3 a=normalize(U); N=N*c+cross(a,N)*s+a*dot(a,N)*(1-c); sincos(W.w,s,c); a=normalize(Y); return normalize(N*c+cross(a,N)*s+a*dot(a,N)*(1-c));', F3, P=lp, K=(k, 'RGBA'), U=u, Y=v, N=tw, W=g); wt = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_TANGENT); MEL.connect_material_expressions(r, '', wt, ''); b.out(wt, 'NORMAL')
+    r = b.custom(LIFE+'float s, c; sincos(K.w*w,s,c); float3 a=normalize(U); N=N*c+cross(a,N)*s+a*dot(a,N)*(1-c); sincos(W.w,s,c); a=normalize(Y); return normalize(N*c+cross(a,N)*s+a*dot(a,N)*(1-c));', F3, P=lp, K=(k, 'RGBA'), H=(hd, 'RGB'), U=u, Y=v, N=tw, W=g); wt = b.e('Transform', transform_source_type=X.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_WORLD, transform_type=X.MaterialVectorCoordTransform.TRANSFORM_TANGENT); MEL.connect_material_expressions(r, '', wt, ''); b.out(wt, 'NORMAL')
 OPT = dict(used_with_nanite=True, used_with_instanced_static_meshes=True, max_world_position_offset_displacement=60.)
 def folkcloth(name, two_sided=False):
     m = material(name); b = B(m); uv = b.e('TextureCoordinate'); s = b.custom('return UV*S.xy;', F2, UV=uv, S=(b.vec('Tiling', (1, 1, 0, 0)), 'RGB')); c = b.texp('Color', A0[0], SC, (s, '')); n = b.texp('Normal', A0[1], SN, (s, '')); r = b.texp('Rough', A0[2], SM, (s, ''))
     b.out(b.custom('float l=dot(C,float3(.3,.59,.11)); float3 k=saturate(lerp(C,l.xxx,Desat)*Tint*Gain); float f=pow(1-saturate(dot(normalize(N),normalize(V))),3); return k*(1+.9*f*Fuzz);', F3, C=(c, 'RGB'), Desat=b.scalar('Desat', 0), Tint=(b.vec('Tint', (1, 1, 1, 1)), 'RGB'), Gain=b.scalar('Gain', 1), N=b.e('VertexNormalWS'), V=b.e('CameraVectorWS'), Fuzz=b.scalar('Fuzz', 1)), 'BASE_COLOR')
     b.out(b.custom('return saturate(R*M+A);', F1, R=(r, 'R'), M=b.scalar('RoughMul', 1), A=b.scalar('RoughAdd', 0)), 'ROUGHNESS'); b.out(b.scalar('Metal', 0), 'METALLIC'); b.out(b.scalar('Spec', .35), 'SPECULAR'); alive(b, b.custom('return normalize(float3(N.xy*S,N.z));', F3, N=(n, 'RGB'), S=b.scalar('NormalStrength', 1))); b.done(two_sided=two_sided, **OPT); return m
 MFC = folkcloth('M_Folk'); SSP, new = fresh('SSP_Skin', X.SubsurfaceProfile, X.SubsurfaceProfileFactory())
-if new: EAL.save_loaded_asset(SSP, True)
+q = SSP.get_editor_property('settings'); [q.set_editor_property(k, v) for k, v in dict(enable_burley=True, enable_mean_free_path=True, mean_free_path_distance=.35, mean_free_path_color=X.LinearColor(.62, .34, .28, 1), surface_albedo=X.LinearColor(.80, .50, .42, 1), world_unit_scale=.1).items()]; SSP.set_editor_property('settings', q); EAL.save_loaded_asset(SSP, False)      # light creeps some millimetres through skin, not centimetres
 m = material('M_FolkSkin'); b = B(m); uv = b.e('TextureCoordinate'); c = b.texp('Color', tex(FT/'skin_m_young_c.png', 'T_skin_m_young_c', True), SC, (uv, '')); n = b.texp('Normal', tex(FT/'skin_m_young_n.png', 'T_skin_m_young_n', False, True), SN, (uv, ''))
-b.out(b.custom('float l=dot(C,float3(.3,.59,.11)); return saturate(C*Tint);', F3, C=(c, 'RGB'), Tint=(b.vec('Tint', (1, 1, 1, 1)), 'RGB')), 'BASE_COLOR'); b.out(b.custom('float l=dot(C,float3(.3,.59,.11)); return saturate(Ro+.10*(1-l)-.12*saturate(N.z-.985)*8);', F1, C=(c, 'RGB'), N=(n, 'RGB'), Ro=b.scalar('Rough', .46)), 'ROUGHNESS'); b.out(b.scalar('Spec', .42), 'SPECULAR'); b.out(b.scalar('Scatter', .2), 'OPACITY'); alive(b, b.custom('return normalize(float3(N.xy*S,N.z));', F3, N=(n, 'RGB'), S=b.scalar('NormalStrength', .8))); b.done(shading_model=X.MaterialShadingModel.MSM_SUBSURFACE_PROFILE, subsurface_profile=SSP, **OPT); MFS = m
-m = material('M_FolkHair'); b = B(m); uv = b.e('TextureCoordinate'); c = b.texp('Color', tex(FT/'hair_short04.png', 'T_hair_short04', True), SC, (uv, '')); b.out(b.custom('return saturate(Tint*C.r*C.r*3.4);', F3, C=(c, 'RGB'), Tint=(b.vec('Tint', (.10, .055, .028, 1)), 'RGB')), 'BASE_COLOR'); b.out(b.scalar('Rough', .6), 'ROUGHNESS'); b.out(b.scalar('Spec', .25), 'SPECULAR')
+u2 = b.custom('return UV*float2(18,36);', F2, UV=uv); gr = ambient('Leather011'); n2 = b.texp('Pores', gr[1], SN, (u2, '')); r2 = b.texp('PoreRough', gr[2], SM, (u2, ''))      # the grain of fine leather, 4.5 cm to a tile: pores and lines of the skin
+b.out(b.custom('float l=dot(C,float3(.3,.59,.11)); return saturate(lerp(l.xxx,C,Sat)*Tint*(1-.22*saturate((R-.45)*2)));', F3, C=(c, 'RGB'), R=(r2, 'R'), Sat=b.scalar('Sat', 1.18), Tint=(b.vec('Tint', (.93, .87, .83, 1)), 'RGB')), 'BASE_COLOR'); b.out(b.custom('float l=dot(C,float3(.3,.59,.11)); return saturate(Ro+.10*(1-l)-.12*saturate(N.z-.985)*8+.16*(R-.5));', F1, C=(c, 'RGB'), N=(n, 'RGB'), R=(r2, 'R'), Ro=b.scalar('Rough', .46)), 'ROUGHNESS'); b.out(b.scalar('Spec', .42), 'SPECULAR'); b.out(b.scalar('Scatter', .35), 'OPACITY')
+alive(b, b.custom('return normalize(float3(N.xy*S+N2.xy*S2,N.z));', F3, N=(n, 'RGB'), N2=(n2, 'RGB'), S=b.scalar('NormalStrength', 1.3), S2=b.scalar('PoreStrength', .22))); b.done(shading_model=X.MaterialShadingModel.MSM_SUBSURFACE_PROFILE, subsurface_profile=SSP, **OPT); MFS = m
+m = material('M_FolkHair'); b = B(m); uv = b.e('TextureCoordinate'); c = b.texp('Color', tex(FT/'hair_short04.png', 'T_hair_short04', True), SC, (uv, '')); b.out(b.custom('return saturate(Tint*lerp(C.r*C.r*3.4,.75+1.5*C.r,Even));', F3, C=(c, 'RGB'), Even=b.scalar('Even', 0), Tint=(b.vec('Tint', (.10, .055, .028, 1)), 'RGB')), 'BASE_COLOR'); b.out(b.scalar('Rough', .6), 'ROUGHNESS'); b.out(b.scalar('Spec', .25), 'SPECULAR')
 dt = b.e('MaterialFunctionCall', material_function=unreal.load_object(None, '/Engine/Functions/Engine_MaterialFunctions02/Utility/DitherTemporalAA.DitherTemporalAA')); MEL.connect_material_expressions(b.custom('return saturate(A*Cover);', F1, A=(c, 'A'), Cover=b.scalar('Cover', 1.5)), '', dt, 'Alpha Threshold'); b.out(dt, 'OPACITY_MASK'); alive(b); b.done(two_sided=True, blend_mode=X.BlendMode.BLEND_MASKED, opacity_mask_clip_value=.5, **OPT); MFH = m
 m = material('M_FolkPlain'); b = B(m); uv = b.e('TextureCoordinate'); c = b.texp('Color', tex(FT/'eye_blue.png', 'T_eye_blue', True), SC, (uv, '')); b.out(b.custom('float l=dot(C,float3(.3,.59,.11)); return saturate(lerp(C,l.xxx,De)*Tint);', F3, C=(c, 'RGB'), De=b.scalar('Desat', 0), Tint=(b.vec('Tint', (1, 1, 1, 1)), 'RGB')), 'BASE_COLOR'); b.out(b.scalar('Rough', .4), 'ROUGHNESS'); b.out(b.scalar('Spec', .5), 'SPECULAR'); alive(b); b.done(**OPT); MFP = m
 HAIR = dict(dark=(.030, .020, .014), brown=(.085, .047, .025), fair=(.30, .19, .095), red=(.20, .065, .022), grey=(.27, .26, .245), white=(.52, .51, .48))
 for f in sorted(FT.glob('skin_*_c.png')): n = f.name[:-6]; inst('MI_'+n, MFS, dict(Rough=.52 if 'soot' in n else .46), {}, dict(Color=tex(f, 'T_'+n+'_c', True), Normal=tex(FT/(n+'_n.png'), 'T_'+n+'_n', False, True)))
 for h, ti in HAIR.items():
     for f in sorted(FT.glob('hair_*.png')): inst(f'MI_{f.stem}_{h}', MFH, {}, dict(Tint=ti), dict(Color=tex(f, 'T_'+f.stem, True)))
-    for f in sorted(FT.glob('brow_*.png')): inst(f'MI_{f.stem}_{h}', MFH, dict(Cover=2.6, Rough=.7, Spec=.15), dict(Tint=tuple(x*1.3 for x in ti)), dict(Color=tex(f, 'T_'+f.stem, True)))
+    for f in sorted(FT.glob('brow_*.png')): inst(f'MI_{f.stem}_{h}', MFH, dict(Cover=1.05, Rough=.7, Spec=.15, Even=1), dict(Tint=tuple(x*1.15+.006 for x in ti)), dict(Color=tex(f, 'T_'+f.stem, True)))
     k = tex(FT/'hairknot.png', 'T_hairknot', True); inst(f'MI_hairknot_{h}', MFP, dict(Rough=.46, Spec=.35), dict(Tint=tuple(x*(1.7 if h in ('grey', 'white') else 3.0) for x in ti)), dict(Color=k)); inst(f'MI_whisker_{h}', MFP, dict(Rough=.5, Spec=.3), dict(Tint=tuple(x*2.2 for x in ti)), dict(Color=k))
 inst('MI_lash', MFH, dict(Cover=1.0, Rough=.7, Spec=.1), dict(Tint=(.02, .014, .010)), dict(Color=tex(FT/'lash_2.png', 'T_lash_2', True)))
 for f in sorted(FT.glob('eye_*.png')): inst('MI_'+f.stem, MFP, dict(Rough=.07, Desat=.35), dict(Tint=(.72, .70, .68)), dict(Color=tex(f, 'T_'+f.stem, True)))

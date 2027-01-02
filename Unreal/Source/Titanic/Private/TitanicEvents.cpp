@@ -45,14 +45,20 @@ void ATitanicEvents::Steps(ATitanicCharacter* P)
 	const bool bRun = P->GetVelocity().Size() > 300; if (P->Stride - Stride < (bRun ? 125 : 78)) return; Stride = P->Stride; const FString K = P->FeetDepth > .04 ? FString(TEXT("water")) : Floor(P->Room);
 	Play(*FString::Printf(TEXT("step_%s_%d"), *K, FMath::RandRange(0, 3)), bRun ? .55f : .32f, nullptr, FMath::FRandRange(.92f, 1.08f));
 }
-void ATitanicEvents::Ice()
+void ATitanicEvents::Ice(bool bLying)      // bLying: whoever joins later finds it on the deck
 {
+	for (UStaticMeshComponent* C : IceOnDeck) if (C) C->DestroyComponent(); IceOnDeck.Reset();
 	// "Tons of ice" came down on the forward well deck, starboard side.
-	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")); UMaterialInterface* Mt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mat/MI_ice.MI_ice")); if (!M) return; const double Z = 1980 + Sim->Sheer(84) * 100;
-	for (int32 i = 0; i < 46; ++i)
+	auto Mesh = [](const TCHAR* K, int32 i) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/SM_%s%d.SM_%s%d"), K, i, K, i)); }; auto Deck = [this](double X) { return 1980 + Sim->Sheer(X / 100) * 100; };
+	for (int32 i = 0; i < 54; ++i)
 	{
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetMaterial(0, Mt); const FVector S(FMath::FRandRange(.06, .42), FMath::FRandRange(.06, .34), FMath::FRandRange(.05, .28));
-		C->SetWorldTransform(FTransform(FMath::VRand().Rotation(), FVector(FMath::FRandRange(7800., 9000.), FMath::FRandRange(700., 1230.), Z + 350 + FMath::FRand() * 500), S)); C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent(); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetMassOverrideInKg(NAME_None, S.X * S.Y * S.Z * 900, true); C->SetPhysicsLinearVelocity(FVector(-150, -120, 0) + FMath::VRand() * 60);
+		static const float R[] = { .30f, .22f, .15f, .38f }; const int32 k = i % 9 == 0 ? 4 : 1 + i % 3; UStaticMesh* M = Mesh(TEXT("ice_lump"), k); if (!M) return; const double S = FMath::FRandRange(.45, 1.25), X = FMath::FRandRange(7800., 9000.);
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetWorldTransform(FTransform(FMath::VRand().Rotation(), FVector(X, FMath::FRandRange(700., 1230.), Deck(X) + (bLying ? 45 : 350 + FMath::FRand() * 500)), FVector(S)));
+		C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent(); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetMassOverrideInKg(NAME_None, FMath::Max(.4, 2400 * FMath::Cube(R[k - 1] * S)), true); if (!bLying) C->SetPhysicsLinearVelocity(FVector(-150, -120, 0) + FMath::VRand() * 60); IceOnDeck.Add(C);
+	}
+	for (int32 i = 0; i < 9; ++i) if (UStaticMesh* M = Mesh(TEXT("ice_grit"), 1 + i % 2))      // slush and splinters between them
+	{
+		const double X = 7880 + i * 125; UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetWorldTransform(FTransform(FRotator(0, i * 77, 0), FVector(X, FMath::FRandRange(800., 1130.), Deck(X) + .5))); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->RegisterComponent(); IceOnDeck.Add(C);
 	}
 }
 void ATitanicEvents::Rocket(float Dt)
@@ -94,7 +100,7 @@ void ATitanicEvents::Tick(float Dt)
 	double Rush = 0; for (const tsim::Link& L : Sim->Sim.links) if (FMath::Abs(L.flow) > .02 && T > 0) { const double D = FVector::Dist(E, FVector(L.pos.x, L.pos.y, L.pos.z) * 100) / 100; if (D < 45) Rush += FMath::Sqrt(FMath::Abs(L.flow)) / (1 + D * D / 30); } Loop(TEXT("rush_lp"), FMath::Min(1.2, Rush * .8) * (bUnder ? .5 : 1), Dt);
 	if (P->GetCharacterMovement()->IsMovingOnGround()) Steps(P); else Stride = P->Stride;
 	if (Passed(-37)) for (int32 i = 0; i < 1; ++i) Play(TEXT("bell"), .7f, nullptr); if (Passed(-36.2)) Play(TEXT("bell"), .7f); if (Passed(-35.4)) Play(TEXT("bell"), .7f); if (Passed(-24)) { const FVector B(7000, 0, 3000); Play(TEXT("telegraph"), 1, &B); }
-	if (Sim->bHit && Passed(.05)) { Play(TEXT("grind"), Sim->bHeadOn ? 1.3f : float(FMath::Clamp(1.1 - FMath::Abs(E.X - 8500) / 22000, .25, 1.))); if (Sim->bHeadOn) Play(TEXT("break"), 1); Ice(); } if (Sim->bHit && Passed(9)) { const FVector B(0, 0, 200); Play(TEXT("wtdoor"), 1.5f, &B); }
+	if (Sim->bHit && Passed(.05)) { Play(TEXT("grind"), Sim->bHeadOn ? 1.3f : float(FMath::Clamp(1.1 - FMath::Abs(E.X - 8500) / 22000, .25, 1.))); if (Sim->bHeadOn) Play(TEXT("break"), 1); Ice(false); } else if (Sim->bHit && !IceOnDeck.Num() && Now > 1 && Now < 4800) Ice(true); if (Now < 0 && IceOnDeck.Num()) { for (UStaticMeshComponent* C : IceOnDeck) if (C) C->DestroyComponent(); IceOnDeck.Reset(); } if (Sim->bHit && Passed(9)) { const FVector B(0, 0, 200); Play(TEXT("wtdoor"), 1.5f, &B); }
 	if (!bBroke && Sim->IsBroken()) { bBroke = true; if (T - End < 20) Play(TEXT("break"), 1.2f); }
 	if (const ATitanicShip* S = Cast<ATitanicShip>(UGameplayStatics::GetActorOfClass(this, ATitanicShip::StaticClass())); S && S->FunnelsDown != Fallen) { if (S->FunnelsDown > Fallen) Play(TEXT("break"), 1.1f, &S->LastFunnel, .8f); Fallen = S->FunnelsDown; } else if (S && S->Splashes != Plunged) { if (S->Splashes > Plunged) { const FVector M = (S->SplashA + S->SplashB) / 2; Play(TEXT("plunge"), 3.f, &M); } Plunged = S->Splashes; }
 	const double Stress = FMath::Clamp((T - 1500) / 7500, 0., 1.); Creak -= Dt * (.3 + 3 * Stress);

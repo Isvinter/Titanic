@@ -295,7 +295,7 @@ void ATitanicShip::BuildLamps()
 	{
 		FVector M = FVector::ZeroVector; for (int32 i : G.Value) M += Lamps[i].Pos / G.Value.Num(); const FLamp& L = Lamps[G.Value[0]];
 		USpotLightComponent* C = NewObject<USpotLightComponent>(this); C->SetOuterConeAngle(80); C->SetInnerConeAngle(50); C->SetRelativeRotation(FRotator(-90, 0, 0)); C->SetupAttachment(Part[L.PartIdx]);      // down only: without shadows it would shine through the deck above
-	 C->SetMobility(EComponentMobility::Movable); C->SetIntensityUnits(ELightUnits::Lumens); C->SetIntensity(0); C->SetCastShadows(false); C->SetSourceRadius(40); C->SetSoftSourceRadius(60); C->SetAttenuationRadius(950); C->SetLightColor(L.Color); C->SetRelativeLocation(M - FVector(0, 0, 40)); C->SetVisibility(false); C->RegisterComponent(); FarPool.Add(C); FarLights.Add({ C, G.Value });
+	 C->SetMobility(EComponentMobility::Movable); C->SetIntensityUnits(ELightUnits::Lumens); C->SetIntensity(0); C->SetCastShadows(false); C->SetSourceRadius(40); C->SetSoftSourceRadius(60); C->SetAttenuationRadius(950); C->SetLightColor(L.Color); C->SetRelativeLocation(M - FVector(0, 0, 40)); C->SetLightingChannels(true, true, false); C->SetVisibility(false); C->RegisterComponent(); FarPool.Add(C); FarLights.Add({ C, G.Value });
 	}
 }
 bool ATitanicShip::Drowned(const FVector& P, int32 Room, int32 PartIdx) const
@@ -327,7 +327,7 @@ void ATitanicShip::TickLamps(float Dt)
 		for (const auto& K : Q) if (!LampSlot.Contains(K.Value) && Free.Num())
 		{
 			const int32 s = Free.Pop(); const FLamp& L = Lamps[K.Value]; UPointLightComponent* C = LightPool[s]; if (C->GetAttachParent() != Part[L.PartIdx]) C->AttachToComponent(Part[L.PartIdx], FAttachmentTransformRules::KeepRelativeTransform);
-			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.bFire ? L.Lumen : L.Lumen * P); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
+			C->SetRelativeLocation(L.Pos); C->SetAttenuationRadius(L.Radius); C->SetLightColor(L.Color); C->SetIntensity(L.bFire ? L.Lumen : L.Lumen * P); C->SetLightingChannels(true, Sim->Rooms.IsValidIndex(L.Room) && Sim->Rooms[L.Room].bOut, false); C->SetVisibility(true); SlotLamp[s] = K.Value; LampSlot.Add(K.Value, s);
 		}
 		for (int32 s : Free) if (LightPool[s]->IsVisible()) LightPool[s]->SetVisibility(false);
 		const int32 Here = Sim->FindRoom(View); const bool bOutside = !Sim->Rooms.IsValidIndex(Here) || Sim->Rooms[Here].bOut;

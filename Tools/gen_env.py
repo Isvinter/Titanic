@@ -4,7 +4,7 @@ import numpy as np
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from meshlib import *
 ROOT = pathlib.Path(__file__).resolve().parent.parent; O = ROOT/'build/mesh'
 def sea():
-    r = np.concatenate([[0], np.geomspace(4, 24000, 60)]); a = np.linspace(0, 2*np.pi, 97); G = np.stack([r[:, None]*np.cos(a), r[:, None]*np.sin(a), 0*r[:, None]*a], -1); q = np.stack([G[:-1, :-1], G[1:, :-1], G[1:, 1:], G[:-1, 1:]], 2).reshape(-1, 4, 3)
+    r = np.concatenate([[0], np.geomspace(1.5, 24000, 330)]); a = np.linspace(0, 2*np.pi, 513); G = np.stack([r[:, None]*np.cos(a), r[:, None]*np.sin(a), 0*r[:, None]*a], -1); q = np.stack([G[:-1, :-1], G[1:, :-1], G[1:, 1:], G[:-1, 1:]], 2).reshape(-1, 4, 3)
     Mesh().quads(q, 'sea', N=np.tile([0, 0, 1.], (len(q), 1))).write(O/'env_sea.tmesh', nanite=False, nocoll=True)
 def sky():
     t = np.linspace(-.06, np.pi/2, 40); a = np.linspace(0, 2*np.pi, 97); R = 23000; G = np.stack([R*np.cos(t)[:, None]*np.cos(a), R*np.cos(t)[:, None]*np.sin(a), R*np.sin(t)[:, None]*np.ones_like(a)], -1); Mesh().grid(G, 'sky', flip=True).write(O/'env_sky.tmesh', nanite=False, nocoll=True)

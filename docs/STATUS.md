@@ -1,6 +1,6 @@
 # Stand
 ## Was läuft
-- **Rumpf, Raumplan**: 1360 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 32 800 Gegenständen aus 560 Arten, dazu Emailleschilder auf allen Decks, Bilder, Deckspläne und Bleiglasfenster vor den Bullaugen. Friseursalon, Funkraum mit Abstimmer, Magnetdetektor, Induktor und Funkenstrecke, Kommandobrücke mit Steuerhaus, offener Fensterfront und Nocken, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
+- **Rumpf, Raumplan**: 1360 Räume auf zehn Decks aus Werftriss und Shipbuilder-Plänen, mit Innenkabinen und Stichgängen. Eingerichtet mit rund 47 200 Gegenständen aus 773 Arten, dazu Emailleschilder auf allen Decks, Bilder, Deckspläne und Bleiglasfenster vor den Bullaugen. Friseursalon, Funkraum mit Abstimmer, Magnetdetektor, Induktor und Funkenstrecke, Kommandobrücke mit Steuerhaus, offener Fensterfront und Nocken, Toilettenkabinen. Alle Uhren laufen nach Bordzeit. Rundes Heck nach den Plänen von 1911.
 - **Kollision**: Fahrdynamik und Kontakt mit dem Eis ergeben die Leckflächen je Abteilung. Ein anderer Ruderbefehl ergibt andere Schäden, auch einen Fehlschuss oder Frontalstoß.
 - **Flutung**: 83 Knoten im Kern, darunter Verteilung auf Räume durch Türen, Ritzen, Treppen. Türen klemmen ab 0,35 m Druckunterschied.
 - **Untergang**: Bruch nach 155 min, Heck fort nach 159 min (Vorgabe 160 ± 10 %). Schlagseite erst 3,5 Grad nach Steuerbord, ab Minute 60 nach Backbord bis 7 Grad. Das Heck sackt nach dem Bruch zurück, richtet sich auf und legt sich dabei bis 50 Grad nach Backbord; der Bug gleitet aufrecht und schräg in die Tiefe.
@@ -18,13 +18,15 @@
 - **Kessel**: gewellte Flammrohre mit Glut hinter den Feuertüren; die Feuer brennen unabhängig vom Strom und erlöschen erst im Wasser.
 - **Muster**: Linoleum, Teppiche, Tapeten, Seide und Stuckdecken sind eigene Entwürfe im Stil der Zeit (`Tools/gen_pat.py`), keine Kopien der Originale.
 - **Wege**: alle Treppen führen von Tür zu Tür, zu den offenen Decks führen Außentreppen; Leitern enden auf festem Boden. Auch die Achterbrücke und das Krähennest (Leiter im Inneren des Vormasts) sind begehbar.
-- **Wasser**: durchsichtig, Licht und Sicht nehmen mit der Tiefe ab.
+- **Wasser**: durchsichtig, Licht und Sicht nehmen mit der Tiefe ab. Das Meer hat Bugwelle, Wellen längs der Bordwand, Kielwasser und Schaum, solange das Schiff fährt; kleine Wellen werden in der Ferne zu Rauheit, so spiegeln sich Lichter als Bahnen statt als Flecken.
+- **Auge**: Beim Schritt nach draußen oder drinnen ist das Bild nach einer halben Sekunde zu 96 % eingestellt (`eye.py`), vorher dauerte es rund sechs Sekunden.
+- **Feinarbeit an den schlichten Orten** (`passages.py`, `service.py`, `topgear.py`, `pipework.py`, verteilt von `trimmings.py`): Gänge mit Handläufen, Bögen, Läufern, Oberlichtern und Nummern an allen 746 Kabinen; Ventile, Lüftungskanäle, Seesäcke und Körbe bei Mannschaft und dritter Klasse; Ladeluken, Winden, Taue, Tanks und Rohre auf den Decks; Laufstege und Lampen in den Schächten über den Maschinen; Bruchstücke statt Würfel beim Eis. Luken, Bootswinden, Kompasspodest und Lüfter nennt der Shipbuilder von 1911; für die Ausstattung der Gänge liegt keine Beschreibung vor, sie ist im Stil der Zeit angenommen, ebenso die Nummern.
 - **Spiegel**: zeigen den Raum mit richtigem Licht statt aus dem groben Zwischenspeicher; das kostet rund 5 ms je Bild.
 - **Nacht**: Eis auf dem Welldeck, Dampf, acht Raketen, Boote nach historischer Reihenfolge, Licht bis zum Bruch, Klang nach Ort und Wasserstand.
 - **Boote**: Davits schwenken aus, Taljen laufen, Insassen steigen ein, wenn niemand hinsieht, danach wird gerudert.
 - **Bruch**: beide Bruchenden zeigen verbogene Platten, Trägerstümpfe, hängende Kabel und Rohre.
 - **Technik unter Deck**: Rohre, Kabelbahnen, Lüftungskanäle, Kilroy-Anzeiger, Kesselraumtelegrafen, Aschejektoren.
-- **Menschen an Bord**: 60 Figuren in Kleidung von 1912, rund 1 170 Auftritte stehender und sitzender Leute, dazu rund 280 Gehende, mit den Schlafenden bis zu 860 Menschen gleichzeitig. Körper, Gesichter und Haare kommen aus dem CC0-Bestand von MakeHuman; die Kleider fallen im Stofflöser von Blender um die jeweilige Haltung (`Tools/folk*.py`). Wer wann wo ist, folgt den Schilderungen der Nacht (`Tools/gen_folk.py`): Kartenspieler im Rauchsalon, Heizer vor den Feuern, Stewards in den Gängen, Gruppen an den Booten, die Kapelle erst in der Halle, dann auf dem Bootsdeck, am Ende das Gedränge achtern. Niemand ist einer wirklichen Person nachgebildet. Die Leute stehen auch bei Schlagseite lotrecht, atmen, sehen den Spieler an, weichen Wasser und steilem Deck; gegangen wird mit bewegten Beinen und schwingendem Saum im Material, hin und her auf freien Linien (`TitanicFolk.cpp`).
+- **Menschen an Bord**: 60 Figuren in Kleidung von 1912, rund 1 200 Auftritte stehender und sitzender Leute, dazu rund 240 Gehende, mit den Schlafenden bis zu 980 Menschen gleichzeitig. Körper, Gesichter und Haare kommen aus dem CC0-Bestand von MakeHuman; die Kleider fallen im Stofflöser von Blender um die jeweilige Haltung (`Tools/folk*.py`). Wer wann wo ist, folgt den Schilderungen der Nacht (`Tools/gen_folk.py`): Kartenspieler im Rauchsalon, Heizer vor den Feuern, Stewards in den Gängen, Gruppen an den Booten, die Kapelle erst in der Halle, dann auf dem Bootsdeck, am Ende das Gedränge achtern. Niemand ist einer wirklichen Person nachgebildet. Die Leute stehen auch bei Schlagseite lotrecht, atmen, sehen den Spieler an, weichen Wasser und steilem Deck. Dreht jemand den Kopf, dreht sich das ganze Gesicht mit; vorher blieben Mund und Kinn stehen und das Gesicht verzog sich. Jeder Platz wird mit dem wahren Körper gegen Möbel und Schiff geprüft, bevor dort jemand steht, sitzt oder geht (`folkclash.py`); gegangen wird mit bewegten Beinen und schwingendem Saum im Material, hin und her auf freien Linien (`TitanicFolk.cpp`).
 - **Schlafende und dunkle Kabinen**: Um 23.40 Uhr liegen rund 610 Menschen in ihren Betten (`folk_cast.py`, 25 Figuren; die Decke fällt im Stofflöser über den liegenden Körper). In ihren knapp 300 Kabinen ist das Licht aus. Nach Klasse und Lage wachen sie zwischen Minute 2 und 52 auf, dann brennt Licht und die Decke liegt zurückgeschlagen da (`bed_sim.py`, 14 gerechnete Formen). Mit **L** schaltet man das Licht in kleinen Räumen; wer geweckt wird, steht auf. Die Stewardrolle weckt jetzt wirkliche Schläfer.
 - **Sternhimmel jener Nacht**: 8 751 Sterne des Yale-Katalogs am richtigen Ort für 41,8° Nord, 50° West, dazu Planeten und Milchstraße (`gen_stars.py`, `--sky` druckt Azimut und Höhe). Jupiter steht beim Aufprall 6° hoch im Südosten, in den folgenden Stunden geht im Osten die Milchstraße auf. Die Himmelskugel dreht sich mit der Zeit; das Schiff schwingt nach dem Stillstand mit dem Bug nach Norden (Zeitverlauf geschätzt). Die helleren Sterne spiegeln sich im Meer, das Schiff verdeckt ihre Spiegelbilder.
 - **Fenster mit Raumlicht**: Jedes Bullauge kennt seinen Raum: dunkel, solange dort geschlafen wird, sonst verschieden hell oder mit zugezogenem Vorhang; überflutete Räume leuchten unter Wasser, bis die Lampen ausgehen.
@@ -45,12 +47,13 @@
 | Simulationskern (`test.sh`) | kein Fehler |
 | Türen (`walk.sh`) | 1294 von 1294 passierbar |
 | Treppen und Leitern (`walk.sh`) | 148 von 148 Läufen begangen, Treppen in beide Richtungen, Leitern hinauf |
-| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 29 374 Stücke, keines ragt durch die Bordwand |
+| Einrichtung unter dem A-Deck gegen die Außenhaut (`poke.py`) | 39 454 Stücke, keines ragt durch die Bordwand |
 | Wände, Böden und Rohre gegen die Außenhaut (`outside.py`) | 4 Dreiecke stehen bis 5 mm vor, der Rest liegt dahinter; vorher stachen am Bug ganze Wandstreifen durch |
-| Gegenstände ineinander (`clash.py`) | 162 Paare überdecken sich zu mehr als 12 %, meist Karaffe am Waschtisch, Vorhang vor dem Bullauge, Trennwände von Waschkabinen und Kohlen im Haufen |
-| Fehlende Flächen (`holes.py`, 400 000 Blicke aus Augenhöhe) | 0,4 % treffen eine Rückseite; die häufigsten Stellen sind im Bild geprüft und geschlossen |
+| Gegenstände ineinander (`clash.py`) | 420 Paare überdecken sich zu mehr als 12 %, rund 250 davon gewollt (Endstücke an Lüftungskanälen und Läufern), sonst meist Karaffe am Waschtisch, Vorhang vor dem Bullauge, Trennwände von Waschkabinen |
+| Menschen in Gegenständen (`folkclash.py`, 1 441 Leute an 5 352 Stellen) | 7 stecken mit mehr als 90 cm² in etwas, vorher 244 bei einer Grenze von 60 cm²; der größte Fall ist der Funker am Gerätetisch |
+| Fehlende Flächen (`holes.py`, 200 000 Blicke aus Augenhöhe) | 0,3 % treffen eine Rückseite; die häufigsten Stellen sind im Bild geprüft und geschlossen |
 | Räume zu Fuß (`explore.sh`) | 1317 von 1318 erreichbar; einer ist unter der schrägen Bordwand zu eng |
-| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 9,8 bis 14,0 ms je Bild, mit voll beleuchteten Spiegelungen |
+| Bildrate bei 2560x1440 (RTX 5090, ohne Fenster, 10 Orte, Minute 2 und 40) | 10,3 bis 13,9 ms je Bild, mit voll beleuchteten Spiegelungen; im Speisesaal in Minute 40 einmal 16,4 ms, während nebenher fremde Programme liefen |
 | `setup.sh` in frischem Klon samt allen Downloads (34 Texturen, 16 Gemälde), Stand `fd98b3f`, seither nicht wiederholt; Unreal war bereits installiert | 12 min 43 s, 972 von 972 Meshes importiert, danach startet das Spiel (zwei Testbilder) |
 | Rollen, Ziellogik (Teleport) | alle zehn abschließbar |
 | Rollen, Fußweg (Rechnung mit steigendem Wasser) | aus jedem Startraum rechtzeitig lösbar |
@@ -65,6 +68,7 @@
 - Das Kontaktmodell liefert für Vorpiek und Kesselraum 5 kein Leck; diese beiden kleinen Lecks sind gesetzt.
 - Kabinen sind Rechtecke, nicht Kabine für Kabine nach Plan; Kohlenbunker sind keine eigenen Räume.
 - Die Menschen haben feste Haltungen und gehen nur auf geraden Strecken innerhalb eines Raums; sie reden nicht, öffnen keine Türen, steigen keine Treppen und stürzen nicht. Wird es zu nass oder zu steil, verschwinden sie, sobald niemand hinsieht.
+- Aus der Nähe bleiben an manchen Kragen kleine Zacken, Hände an Büchern greifen nicht genau, und Kopftücher liegen vorn etwas ab. Frauen mit Kopftuch drehen den Kopf deshalb nur wenig.
 - Die Fristen der Rollen sind großzügig.
 
 ## Wiederaufnahme

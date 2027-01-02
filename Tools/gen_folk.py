@@ -17,19 +17,27 @@ def box(n):                                                             # bounds
             for _ in range(k): o += 4+struct.unpack_from('<i', b, o)[0]
             nv = struct.unpack_from('<i', b, o)[0]; V = np.frombuffer(b, '<f4', nv*3, o+4).reshape(-1, 3)/100; _b[n] = (V.min(0), V.max(0), V)
     return _b[n]
-ALL = [(n, t) for n, p in L['props'].items() for t in p['at'] if p['mass'] > 0 or p['coll'] or n in ('rail',)]; PX = A([[t[0], t[1], t[2]] for _, t in ALL])
+LOW = {n for n in L['props'] if (b := box(n)) is None or b[1][2]-b[0][2] < .07 and b[1][2] < .1 or n.startswith(('runner', 'door_mat', 'rug', 'carpet'))}            # lies flat: one stands on it
+ALL = [(n, t) for n, p in L['props'].items() for t in p['at'] if n not in LOW]; PX = A([[t[0], t[1], t[2]] for _, t in ALL])
 def solid(r):                                                           # footprints standing on the floor of room r: (x, y, half x, half y, cos, sin)
     i = np.where((PX[:, 0] > r['x0']-1) & (PX[:, 0] < r['x1']+1) & (PX[:, 1] > r['y0']-1) & (PX[:, 1] < r['y1']+1) & (abs(PX[:, 2]-r['z']) < 2.4))[0]; O = []
     for k in i:
         n, t = ALL[k]; b = box(n); z = fz(r, t[0])
-        if b is None or t[2]+b[0][2] > z+1.75 or t[2]+b[1][2] < z+.06: continue
+        if b is None or t[2]+b[0][2] > z+1.95 or t[2]+b[1][2] < z+.06: continue
         a = np.radians(t[3]); c, s = np.cos(a), np.sin(a); m = (b[0]+b[1])/2; O.append((t[0]+m[0]*c-m[1]*s, t[1]+m[0]*s+m[1]*c, (b[1][0]-b[0][0])/2, (b[1][1]-b[0][1])/2, c, s))
     return A(O) if O else np.zeros((0, 6))
+_f = {}
+def fits(n, x, y, z, yaw, lim=60, seat=None):                           # the real body of the figure against fittings and steel: not in a stair, a post or a hat on the chair
+    import folkclash as fc
+    if n not in FI: return True
+    k = (n, round(float(x), 3), round(float(y), 3), round(float(z), 3), round(float(yaw), 1), seat)
+    if k not in _f: _f[k] = max(fc.around(*k[:5], seat).values(), default=0)
+    return _f[k] < lim
 TAKEN = []                                                              # x, y, z, t0, t1, figure
 DOORS = A([[d['x'], d['y'], d['z']] for d in L['doors']]); LAD = A([[l['x'], l['y'], l['z0'], l['z1']] for l in L['ladders']])
 _s = {}
 def gap(r, x, y):                                                       # clear distance to fittings
-    O = _s.setdefault(r['id'], solid(r))
+    O = _s[r['id']] if r['id'] in _s else _s.setdefault(r['id'], solid(r))
     if not len(O): return 9.
     dx, dy = x-O[:, 0], y-O[:, 1]; u = abs(dx*O[:, 4]+dy*O[:, 5])-O[:, 2]; v = abs(-dx*O[:, 5]+dy*O[:, 4])-O[:, 3]; return float((np.hypot(np.maximum(u, 0), np.maximum(v, 0))+np.minimum(np.maximum(u, v), 0)).min())
 @functools.lru_cache(None)
@@ -80,18 +88,21 @@ def seats(r, kinds=None):
         for t in L['props'][n]['at']:
             if r['x0'] < t[0] < r['x1'] and r['y0'] < t[1] < r['y1'] and abs(t[2]-r['z']) < 1.2: O += [(n, t, (i-(k-1)/2)*.62) for i in range(k)]
     return O
-def seat(s, n, t0, t1, **k): kind, t, off = s; a = np.radians(t[3]); b, f, h = perch(kind); dx = max(b+.13, f-(.27 if n.startswith(WOMEN) else .31)) if f-b > .36 else (b+f)/2-.01; dz = float(np.clip(h-.012-.462, -.03, .03)); put(n, t[0]+dx*np.cos(a)-off*np.sin(a), t[1]+dx*np.sin(a)+off*np.cos(a), t[2]+dz, t[3], t0, t1, **k)
+def place(s, n): kind, t, off = s; a = np.radians(t[3]); b, f, h = perch(kind); dx = max(b+.13, f-(.27 if n.startswith(WOMEN) else .31)) if f-b > .36 else (b+f)/2-.01; dz = float(np.clip(h-.012-.462, -.03, .03)); return t[0]+dx*np.cos(a)-off*np.sin(a), t[1]+dx*np.sin(a)+off*np.cos(a), t[2]+dz, t[3]
+def seat(s, n, t0, t1, **k): put(n, *place(s, n), t0, t1, **k)
 def sit(r, pool, n, t0, t1, kinds=None, spread=0):
     S = seats(r, kinds); S = [S[i] for i in q.permutation(len(S))] if S else []; k = 0
     for s in S:
         if k >= n: break
         x, y, z = s[1][:3]; a = np.radians(s[1][3]); px, py = x-s[2]*np.sin(a), y+s[2]*np.cos(a)
         if any(np.hypot(px-b[0], py-b[1]) < .5 and abs(z-b[2]) < 1 and b[3] < t1 and b[4] > t0 for b in TAKEN): continue
-        seat(s, choose(pool, x, y, t0, t1, z), t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); k += 1
+        f_ = choose(pool, x, y, t0, t1, z)
+        if not fits(f_, *place(s, f_), 90, s[0]): continue                # a hat or some needlework lies there, or a table is too near
+        seat(s, f_, t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); k += 1
     return k
 def stand(r, pool, n, t0, t1, area=None, face=None, group=False, spread=0, d=.30, doors=1.0, edge=.35):   # area (x0, x1, y0, y1); face: point to look at, 'out' to the sea, 'wall' back to the nearest wall
     x0, x1, y0, y1 = area or (r['x0'], r['x1'], r['y0'], r['y1']); k = 0; c = None; last = []
-    for _ in range(n*90):
+    for _ in range(n*200):
         if k >= n: break
         if group and c is not None and len(last) < group: a = q.uniform(0, 2*np.pi); x, y = c[0]+q.uniform(.72, .95)*np.cos(a), c[1]+q.uniform(.72, .95)*np.sin(a)
         else: x, y = q.uniform(x0, x1), q.uniform(y0, y1); c = None
@@ -104,7 +115,9 @@ def stand(r, pool, n, t0, t1, area=None, face=None, group=False, spread=0, d=.30
         elif face == 'wall': dd = [(x-r['x0'], 0), (r['x1']-x, 180), (y-r['y0'], 90), (r['y1']-y, 270)]; yaw = min(dd)[1]+q.normal(0, 14)
         elif face is not None: yaw = np.degrees(np.arctan2(face[1]-y, face[0]-x))+q.normal(0, 18)
         else: yaw = q.uniform(0, 360)
-        put(choose(pool, x, y, t0, t1, r['z']), x, y, fz(r, x), yaw, t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); last.append(0); k += 1
+        f_ = choose(pool, x, y, t0, t1, r['z'])
+        if not fits(f_, x, y, fz(r, x), yaw): continue
+        put(f_, x, y, fz(r, x), yaw, t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); last.append(0); k += 1
     return k
 def wall(r, pool, n, t0, t1, spread=0):                                 # along the sides of a passage, back to the wall, so that one gets by
     k = 0; longx = r['x1']-r['x0'] > r['y1']-r['y0']
@@ -114,10 +127,12 @@ def wall(r, pool, n, t0, t1, spread=0):                                 # along 
         if longx: x = q.uniform(r['x0']+.5, r['x1']-.5); y = (r['y0']+e if s < 0 else r['y1']-e); yaw = 90 if s < 0 else 270
         else: y = q.uniform(r['y0']+.5, r['y1']-.5); x = (r['x0']+e if s < 0 else r['x1']-e); yaw = 0 if s < 0 else 180
         if not free(r, x, y, t0, t1, .22, .25, 1.3, .85): continue
-        put(choose(pool, x, y, t0, t1, r['z']), x, y, fz(r, x), yaw+q.normal(0, 12), t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); k += 1
+        f_ = choose(pool, x, y, t0, t1, r['z']); yaw += q.normal(0, 12)
+        if not fits(f_, x, y, fz(r, x), yaw): continue
+        put(f_, x, y, fz(r, x), yaw, t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); k += 1
     return k
 WALK = []
-def pace(r, n, t0, t1, pool, longest=26., shortest=5., tries=160, spread=5, d=.30, between=.60, lane=None, edge=.33):    # n people going up and down in room r along straight clear lines
+def pace(r, n, t0, t1, pool, longest=26., shortest=5., tries=420, spread=5, d=.30, between=.60, lane=None, edge=.33):    # n people going up and down in room r along straight clear lines
     from gen_mesh import XB
     k = 0
     for _ in range(tries):
@@ -130,7 +145,9 @@ def pace(r, n, t0, t1, pool, longest=26., shortest=5., tries=160, spread=5, d=.3
         if (min(xa, xb)-.5 < XB < max(xa, xb)+.5): continue
         m = int(l/.35)+2; P = [at(f) for f in np.linspace(0, 1, m)]
         if not all(free(r, x, y, t0, t1, d, edge, between, 0) for x, y in P): continue
-        n_ = choose(pool, *at(.5), t0, t1, r['z']); Q = [at(f) for f in np.linspace(0, 1, 2+int(l/7))]; way = [round(float(v), 3) for x, y in Q for v in (x, y, fz(r, x))]; v = float(q.uniform(.80, 1.0) if n_.startswith(WOMEN) else q.uniform(.95, 1.3)); ta, tb = t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread)); sw = swap(n_); WALK.append([n_, round(ta, 2), round(tb, 2), round(v, 2), way]+([sw] if sw else [])); k += 1
+        n_ = choose(pool, *at(.5), t0, t1, r['z']); e_ = A(at(1))-A(at(0)); e_ = float(np.degrees(np.arctan2(e_[1], e_[0])))
+        if not all(fits(n_, *at(f), fz(r, at(f)[0]), e_, 90) for f in np.linspace(0, 1, int(l/.5)+2)): continue
+        Q = [at(f) for f in np.linspace(0, 1, 2+int(l/7))]; way = [round(float(v), 3) for x, y in Q for v in (x, y, fz(r, x))]; v = float(q.uniform(.80, 1.0) if n_.startswith(WOMEN) else q.uniform(.95, 1.3)); ta, tb = t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread)); sw = swap(n_); WALK.append([n_, round(ta, 2), round(tb, 2), round(v, 2), way]+([sw] if sw else [])); k += 1
         TAKEN.extend((x, y, fz(r, x), t0-spread, t1+spread, n_) for x, y in P[::2])
     return k
 def lean(r, pool, n, t0, t1, spread=8):                                  # hands on the rail at the ship's side, looking out
@@ -141,7 +158,9 @@ def lean(r, pool, n, t0, t1, spread=8):                                  # hands
         x = q.uniform(r['x0']+.6, r['x1']-.6); s = 1 if (r['y0']+r['y1'])/2 > .5 else -1 if (r['y0']+r['y1'])/2 < -.5 else q.choice([-1, 1]); y = s*(float(bw(r['deck'], x))-.06-.43); z = fz(r, x)
         if not (r['y0']-.1 < y < r['y1']+.1) or gap(r, x, y) < .22 or any(np.hypot(x-a[0], y-a[1]) < .75 and abs(z-a[2]) < 1 and a[3] < t1 and a[4] > t0 for a in TAKEN): continue
         if any(b['side']*s > 0 and abs(x-b['x']) < 6 for b in L['boats']) and r['deck'] == 'BOAT': continue
-        slope = np.degrees(np.arctan2(float(bw(r['deck'], x+.3))-float(bw(r['deck'], x-.3)), .6)); put(str(q.choice(pool)), x, y, z, s*(90-slope), t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); k += 1
+        slope = np.degrees(np.arctan2(float(bw(r['deck'], x+.3))-float(bw(r['deck'], x-.3)), .6)); f_ = str(q.choice(pool))
+        if not fits(f_, x, y, z, s*(90-slope), 300): continue
+        put(f_, x, y, z, s*(90-slope), t0+float(q.uniform(-spread, spread)), t1+float(q.uniform(-spread, spread))); k += 1
     return k
 GENT, GENTS = ['gent_a', 'gent_c', 'gent_d', 'gent_e'], ['gent_b', 'gent_f']; LADY = ['lady_a', 'lady_b', 'lady_d']; COAT = ['coat_a', 'coat_b', 'coat_c', 'coat_d']; FUR = ['fur_a', 'fur_b', 'fur_c', 'fur_d']; POOR = ['poor_b', 'poor_c', 'wife_b', 'wife_c', 'wife_d', 'girl', 'boy']; POORS = ['poor_a', 'poor_e', 'wife_a', 'boy_b']; DECK = COAT+FUR+['girl_b']; STOK = ['stoker_a', 'stoker_b']
 def one(ty, deck=None): return rooms(ty, deck)[0]
@@ -211,7 +230,7 @@ def scenes():
     # ---- the band: lounge, then by the entrance on the boat deck to the end
     r = one('lounge'); p = [t for t in L['props']['piano']['at'] if r['x0'] < t[0] < r['x1'] and abs(t[2]-r['z']) < 1]; c = (p[0][0], p[0][1]) if p else (-3., 5.); stand(r, ['band_a', 'band_b', 'band_c'], 3, 36, 62, area=(c[0]-3, c[0]+3, c[1]-3, c[1]+3), face=((r['x0']+r['x1'])/2, 0))
     r = [r for r in rooms('deck', 'BOAT') if r['x0'] < 30 < r['x1'] and r['y1'] < 0][0]
-    for i, n in enumerate(('band_a', 'band_b', 'band_c')): x = 29.2+1.15*i; put(n, x, -9.15, fz(r, x), 270+(1-i)*14, 64, 153)
+    spot = lambda x, y: [(n, x+1.15*i, y, fz(r, x+1.15*i), 270+(1-i)*14) for i, n in enumerate(('band_a', 'band_b', 'band_c'))]; best = min((spot(29.2+dx, y) for y in (-9.15, -9.6, -8.7) for dx in (0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, 3.2, -3.2, 4, -4)), key=lambda S: sum(not fits(*p, 90) for p in S)); [put(*p, 64, 153) for p in best]      # by the first class entrance, where the benches leave room
     # ---- the boats
     for b in L['boats']:
         y, T = b['side'], b['t']; R_ = [r for r in rooms('deck', 'BOAT') if r['x0']-.01 <= b['x'] <= r['x1']+.01 and (r['y0']+r['y1'])*y > 0]
@@ -257,8 +276,8 @@ HEM = dict(ulster=.34, evening=.80, suit=.80, steward=.86, cook=.78, jersey=.83,
 def legs(n):                                                            # hip joint and hem above the floor: the walking legs need them
     import folk, folk_cast
     c = folk_cast.CAST.get(n)
-    if c is None: return dict(hip=.9, hem=.8)
-    p = folk.Poser(folk.body(c['sex'], c['age'], c.get('weight', 0), c.get('height', 0), c.get('seed', 0), c.get('face', ()))); z = p.V[:13380, 2]; k = np.ptp(z)/1.75; w = c['wear']; h = HEM.get(w, (.36 if c.get('great') else .79*k) if w == 'officer' else (.30 if c['sex'] == 'female' else .42)*k); h = h*k if w in ('evening', 'suit', 'steward', 'cook', 'jersey', 'stoker') else h; return dict(hip=round(float(p.H['upperleg01.R'][2]-z.min()+.02), 3), hem=round(float(h), 3))
+    if c is None: return dict(hip=.9, hem=.8, turn=.85)
+    p = folk.Poser(folk.body(c['sex'], c['age'], c.get('weight', 0), c.get('height', 0), c.get('seed', 0), c.get('face', ()))); z = p.V[:13380, 2]; k = np.ptp(z)/1.75; w = c['wear']; h = HEM.get(w, (.36 if c.get('great') else .79*k) if w == 'officer' else (.30 if c['sex'] == 'female' else .42)*k); h = h*k if w in ('evening', 'suit', 'steward', 'cook', 'jersey', 'stoker') else h; return dict(turn=.28 if c.get('hat') == 'shawl' else .85, hip=round(float(p.H['upperleg01.R'][2]-z.min()+.02), 3), hem=round(float(h), 3))
 if __name__ == '__main__':
     if not FI: print('keine Figuren: Tools/folk.sh braucht Blender'); sys.exit(0)
     scenes(); sleepers(); D = dict(night=NIGHT, figures={n: dict(neck=v['neck'], sit=v['sit'], sleep=v.get('sleep', False), head=v['head'], **legs(n)) for n, v in FI.items()}, at=sorted(OUT, key=lambda a: a[5]), walk=WALK); (R/'Data/folk.json').write_text(json.dumps(D, separators=(',', ':'))); import collections

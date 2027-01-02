@@ -10,6 +10,10 @@ from meshlib import Mesh, rotz, roty, rotx, planar
 OUT = ROOT/'build/folk'; PI = np.pi
 def refine(P, F, n=1):                                                  # Catmull-Clark
     o = fs.mesh_object('r', P, F); m = o.modifiers.new('s', 'SUBSURF'); m.levels = n; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; Q = np.zeros(len(e.vertices)*3); e.vertices.foreach_get('co', Q); G = np.zeros(len(e.loops), int); e.loops.foreach_get('vertex_index', G); d = o.data; bpy.data.objects.remove(o); bpy.data.meshes.remove(d); return Q.reshape(-1, 3), G.reshape(-1, 4)
+def finer(P, F, U):                                                     # the same with texture places: hair without corners in its outline
+    o = fs.mesh_object('h', P, F); me = o.data; ul = me.uv_layers.new(); ul.data.foreach_set('uv', np.concatenate([u[[list(f).index(x) for x in dict.fromkeys(f)]] for f, u in zip(F.tolist(), U)]).ravel()); m = o.modifiers.new('s', 'SUBSURF'); m.levels = 1; m.boundary_smooth = 'PRESERVE_CORNERS'
+    e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; Q = np.zeros(len(e.vertices)*3); e.vertices.foreach_get('co', Q); G = np.zeros(len(e.loops), int); e.loops.foreach_get('vertex_index', G); W = np.zeros(len(e.loops)*2); e.uv_layers[0].data.foreach_get('uv', W); m.subdivision_type = 'SIMPLE'; o.update_tag(); bpy.context.view_layer.update(); e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; S = np.zeros(len(e.vertices)*3); e.vertices.foreach_get('co', S); bpy.data.objects.remove(o); Q, S, G = Q.reshape(-1, 3), S.reshape(-1, 3), G.reshape(-1, 4)
+    E = np.sort(np.concatenate([G[:, [i, (i+1) % 4]] for i in range(4)]), 1); k, c = np.unique(E, axis=0, return_counts=True); rim = np.unique(k[c == 1]); Q = .65*Q+.35*S; Q[rim] = S[rim]; Q = Q+fs.quad_normals(Q, G)*.0012; return Q, G, W.reshape(-1, 4, 2)      # the strips keep their borders, or the scalp would show between them
 class Cloth:                                                            # a draped garment: rest and posed points of the same mesh
     def __init__(s, P0, P1, F, sub=1):
         s.P0, s.F = refine(P0, F, sub) if sub else (P0, F); s.P1 = refine(P1, F, sub)[0] if sub else P1; s.N0, s.N1 = fs.quad_normals(s.P0, s.F), fs.quad_normals(s.P1, s.F); s.T = np.concatenate([s.F[:, [0, 1, 2]], s.F[:, [0, 2, 3]]]); s.tree = BVHTree.FromPolygons(s.P0.tolist(), s.T.tolist())
@@ -164,7 +168,15 @@ class Person:
         P, T, F, FT, I, K = folk.clo(path, s.V); X = P@folk.TO.T; W = np.einsum('ij,ijk->ik', K, s.p.W[I]); W /= np.maximum(W.sum(1, keepdims=True), 1e-6)
         keep = np.ones(len(F), bool)
         if edit: X, keep = edit(X, F)
-        Y = s.skin(X, W); N = fs.quad_normals(Y, F[:, ::-1]); F, FT = F[keep], FT[keep]; k = np.ones(len(F), bool) if alpha is None else alpha(T[FT].mean(1)); F, FT = F[k], FT[k]; U = T[FT].copy(); U[..., 1] = 1-U[..., 1]; s.m.quads(Y[F][:, ::-1], mat, N[F][:, ::-1], U[:, ::-1])
+        Y = s.skin(X, W); N = fs.quad_normals(Y, F[:, ::-1]); F, FT = F[keep], FT[keep]; k = np.ones(len(F), bool) if alpha is None else alpha(T[FT].mean(1)); F, FT = F[k], FT[k]; U = T[FT].copy(); U[..., 1] = 1-U[..., 1];
+        if mat[:5] == 'hair_':
+            Y, F, U = finer(Y, F, U); bf = folk.base()[2][folk.base()[4] == 'body'][:, ::-1]; u, i = np.unique(bf, return_inverse=True); tr = BVHTree.FromPolygons(s.X1[u].tolist(), i.reshape(-1, 4).tolist())
+            for j, p in enumerate(Y):                                   # nowhere under the scalp
+                q, n, _, d = tr.find_nearest(Vector(p), .08)
+                if q is not None and (Vector(p)-q).dot(n) < .0016: Y[j] = A(q)+A(n)*.0016
+                if q is not None and mat[5:10] == 'short' and d > .018: Y[j] = A(q)+(A(p)-A(q))*(.018+(d-.018)*.4)/d      # combed down with pomade, as men wore it
+            N = fs.quad_normals(Y, F[:, ::-1])
+        s.m.quads(Y[F][:, ::-1], mat, N[F][:, ::-1], U[:, ::-1])
         if both: s.m.quads(Y[F], mat, -N[F], U)
         return Y
     def hair(s, hat=False):
@@ -174,10 +186,10 @@ class Person:
         def edit(X, F):
             X = X.copy(); keep = np.ones(len(F), bool); c = X[F].mean(1)
             if kind == 'ponytail01': back = s.hx-s.ha; tail = (X[:, 0] < back-.022) | ((X[:, 2] < s.zh-.10*s.k) & (X[:, 0] < back+.02)); keep = ~tail[F].any(1)
-            if hat: r = np.hypot((X[:, 0]-s.hx)/(s.ha+.006), X[:, 1]/(s.hb+.006)); h = np.clip((X[:, 2]-s.zh+.022)/.016, 0, 1); q = np.where(r > 1, 1+(1/np.maximum(r, 1)-1)*h, 1); X[:, 0] = s.hx+(X[:, 0]-s.hx)*q; X[:, 1] *= q; X[:, 2] = np.where(X[:, 2] > s.top-.004, s.top-.004, X[:, 2]); keep &= X[F][:, :, 2].max(1) < s.top-.012
+            if hat: r = np.hypot((X[:, 0]-s.hx)/(s.ha+.0015), X[:, 1]/(s.hb+.0015)); h = np.clip((X[:, 2]-s.zh+.022)/.016, 0, 1); q = np.where(r > 1, 1+(1/np.maximum(r, 1)-1)*h, 1); X[:, 0] = s.hx+(X[:, 0]-s.hx)*q; X[:, 1] *= q; X[:, 2] = np.where(X[:, 2] > s.top-.004, s.top-.004, X[:, 2]); keep &= X[F][:, :, 2].max(1) < s.top-.012
             return X, keep
         s.part(D/f'{kind}.mhclo', mat, edit)
-        if kind == 'ponytail01' and s.sp['wear'] != 'sleep': s.bun(mat)
+        if kind == 'ponytail01' and s.sp['wear'] != 'sleep' and s.sp.get('hat') != 'shawl': s.bun(mat)      # a shawl hides it
     def bun(s, mat):                                                    # the long hair coiled at the back of the head: a rope of strands wound into a knot
         o = A([s.hx-s.ha-.012, 0, s.zh+.004]); t = np.linspace(0, 1, 90); a = t*2*PI*2.6; r = .040*(1-t)**.8+.006; x = -.012-.026*t**1.5; P = np.stack([o[0]+x, o[1]+r*np.cos(a), o[2]+r*np.sin(a)], 1); R = np.interp(t, [0, .06, .8, 1], [.006, .0165, .015, .006]); q = norm(np.gradient(P, axis=0)); u = norm(np.cross(q, [1, 0, 0])); v = np.cross(q, u); b = np.linspace(0, 2*PI, 15); G = [[P[i]+R[i]*(1+.10*np.sin(5*w+i*.45))*(np.cos(w+i*.10)*u[i]+np.sin(w+i*.10)*v[i]) for w in b] for i in range(len(P))]
         U = np.stack(np.meshgrid(np.linspace(.12, .30, len(b)), np.linspace(.75, .25, len(P))), -1); Y = s.rigid(A(G)); s.m.grid(Y, 'hairknot_'+s.sp.get('haircol', 'brown'), np.stack(np.meshgrid(np.linspace(0, .10, len(b)), np.linspace(0, 1.1, len(P))), -1), closed=True)
@@ -199,19 +211,19 @@ class Person:
         s.belt(c, 'canvas', z0-.20*k, .022, .006)
     def shawl(s, mat, size=1.05, col=()):                               # a square cloth laid over head and shoulders, its front edge at the forehead
         n = 54; H = s.rigid(s.hc); top = s.rigid([[s.hx, 0, s.top]])[0]; x1 = H[0]+s.ha*.72; g = np.linspace(0, 1, n); P = np.stack(np.meshgrid(x1-size*g, size*(g-.5), indexing='ij'), -1).reshape(-1, 2); P = np.concatenate([P, np.full((len(P), 1), top[2]+.016)], 1); I = np.arange(n*n).reshape(n, n); F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4); F = F if quad_up(P, F) else F[:, ::-1]
-        V, T, BF, FT, _ = folk.base(); bf = BF[folk.base()[4] == 'body'][:, ::-1]; u, i = np.unique(bf, return_inverse=True); hp = np.clip((s.X1[u][:, 2]-H[2]+.10)/.05, 0, 1); B = s.X1[u]+fs.quad_normals(s.X1[u], i.reshape(-1, 4))*(.016*hp)[:, None]; pin = np.zeros(len(P)); tr = BVHTree.FromPolygons(B.tolist(), i.reshape(-1, 4).tolist())
+        V, T, BF, FT, _ = folk.base(); bf = BF[folk.base()[4] == 'body'][:, ::-1]; u, i = np.unique(bf, return_inverse=True); hp = np.clip((s.X1[u][:, 2]-H[2]+.10)/.05, 0, 1); B = s.X1[u]+fs.quad_normals(s.X1[u], i.reshape(-1, 4))*(.012*hp)[:, None]; pin = np.zeros(len(P)); tr = BVHTree.FromPolygons(B.tolist(), i.reshape(-1, 4).tolist())
         for j in range(-4, 5):
             a = I[0, n//2+j]; h = tr.ray_cast(Vector((P[a, 0], P[a, 1], top[2]+.3)), Vector((0, 0, -1))); pin[a] = 1
             if h[0] is not None: P[a, 2] = h[0][2]+.007
         for r in range(1, 8): w = 1-r/8; P[I[r], 2] = P[I[r], 2]*(1-w)+P[I[0, n//2], 2]*w
-        f = OUT/f'{s.name}_shawl.npz'; h = repr((len(P), [round(float(v), 2) for v in (*H, *top, size, s.X1.mean(), *[c.P1.mean() for c in col])], s.sp.get('again', 0)))
+        f = OUT/f'{s.name}_shawl.npz'; h = repr((len(P), [round(float(v), 2) for v in (*H, *top, size, s.X1.mean(), *[c.P1.mean() for c in col])], s.sp.get('again', 0), .012))
         if f.exists() and str(np.load(f)['h']) == h: Q = np.load(f)['Q'].astype(float)
         else: Q = fs.fall(P, F, [(B, i.reshape(-1, 4))]+[(c.P1, c.F) for c in col], pin); np.savez_compressed(f, Q=Q.astype(np.float32), h=h)
         c = Cloth(P, Q, F); c.put(s.m, mat, thick=.002); return c
     def rigid(s, X, bone='head'): X = A(X, float); return ((X.reshape(-1, 3)-s.p.H[bone])@s.Q[0][bone].T+s.Q[1][bone]).reshape(X.shape)
     def hat(s, g, band, tilt=0, drop=.0, fit=.006, z0=0., cx=0.):      # g: hat as modelled standing on a table, brim down; band: half length and half width of its crown
         a, w = band; fx, fy = (s.ha+fit)/a, (s.hb+fit)/w; zt = g.arrays()[0][..., 2].max(); fz = max((fx+fy)/2, (s.top+.012-(s.zh+.006-drop))/max(zt-.004, .01)) if zt < .09 else (fx+fy)/2; M = s.Q[0]['head']@roty(np.radians(tilt))@np.diag([fx, fy, fz]); o = s.rigid([[s.hx, 0, s.zh+.006-drop]])[0]; s.m.add(g, M, o-M@A([cx, 0, z0]))
-    def strands(s, test, n, length, flow, mat, droop=.3, w=.00034, seed=0, lift=.15):   # single hairs rooted in the skin: moustaches, beards, whiskers
+    def strands(s, test, n, length, flow, mat, droop=.3, w=.00018, seed=0, lift=.15):   # single hairs rooted in the skin: moustaches, beards, whiskers
         V, T, BF, FT, _ = folk.base(); F, reg = folk.skin_faces(); F = F[reg == 'head']; X = s.X; q = np.random.default_rng(seed); c = X[BF[F]].mean(1); d = s.density(c, test); Q = BF[F][d > 0][:, ::-1]; d = d[d > 0]; a = np.linalg.norm(np.cross(X[Q[:, 2]]-X[Q[:, 0]], X[Q[:, 3]]-X[Q[:, 1]]), axis=1)*d; i = q.choice(len(Q), n, p=a/a.sum()); u, v = q.random((2, n, 1)); P = X[Q[i]]; r = P[:, 0]*(1-u)*(1-v)+P[:, 1]*u*(1-v)+P[:, 2]*u*v+P[:, 3]*(1-u)*v; N = fs.quad_normals(X, BF[folk.base()[4] == 'body'][:, ::-1]); nn = norm(N[Q[i]].mean(1)); f = flow(r, nn); f = norm(f+q.normal(0, .16, f.shape)); L = length*q.uniform(.6, 1.1, (n, 1)); pts = [r-nn*.001]; dr = norm(f*(1-lift)+nn*lift); pos = r
         for j in range(5): pos = pos+dr*L/5; dr = norm(dr+f*.25+A([0, 0, -droop*.25])+q.normal(0, .07, f.shape)); pts.append(pos)
         K = s.rigid(A(pts)); K = K.transpose(1, 0, 2); t = norm(np.gradient(K, axis=1)); side = norm(np.cross(t, s.Q[0]['head']@A([.3, .2, .9]))); up = np.cross(t, side); R = w*q.uniform(.7, 1.2, (n, 1, 1))*np.linspace(1, .25, 6)[None, :, None]; C = [K+R*(np.cos(g)*side+np.sin(g)*up) for g in (0, 2.094, 4.189)]; D = [np.cos(g)*side+np.sin(g)*up for g in (0, 2.094, 4.189)]
@@ -220,8 +232,8 @@ class Person:
     def moustache(s, kind='full', col='brown', seed=0):
         mo = s.p.H['oris05'] if 'oris05' in s.p.H else s.p.H['jaw']; V, T, BF, FT, _ = folk.base(); u = T[FT].mean(1); F, reg = folk.skin_faces(); H = s.X[np.unique(BF[F[reg == 'head']])]; fx = H[abs(H[:, 1]) < .012*s.k]; f0 = fx[(fx[:, 2] < s.zh-.03)]; nose = f0[f0[:, 0].argmax()]; lip = s.p.H['oris01'][2] if 'oris01' in s.p.H else nose[2]-.03; s.nose = nose; s.lipz = min(lip, nose[2]-.018); k = s.k; zl, zn = s.lipz+.006, nose[2]-.007
         test = lambda p: 1. if zl < p[2] < zn+.002 and abs(p[1]) < .026*k and p[0] > nose[0]-.040*k else 0.
-        L = dict(full=(560, .012, .5), thin=(420, .007, .3), long=(800, .017, .3), waxed=(560, .016, -.25))[kind]; flow = lambda r, n: norm(np.stack([-.25+0*r[:, 0], np.sign(r[:, 1]+1e-5)*(1.0+0*r[:, 0]), -.55+.0*r[:, 0]-(L[2]-.5)*.4], 1)); s.strands(test, L[0], L[1], flow, 'whisker_'+col, L[2], seed=seed)
-    def beard(s, col='grey', n=5200, length=.030, seed=1):
+        L = dict(full=(1700, .012, .5), thin=(1100, .007, .3), long=(2200, .017, .3), waxed=(1600, .016, -.25))[kind]; flow = lambda r, n: norm(n*.55*(1-np.clip(abs(r[:, 1:2])/.010, 0, 1))+np.stack([-.25*np.clip(abs(r[:, 1])/.010, 0, 1), np.clip(r[:, 1]/.007, -1, 1), -.55+.0*r[:, 0]-(L[2]-.5)*.4], 1)); s.strands(test, L[0], L[1], flow, 'whisker_'+col, L[2], seed=seed)
+    def beard(s, col='grey', n=11000, length=.026, seed=1):
         s.moustache('full', col, seed); no = s.nose; z = s.lipz; k = s.k; jaw = s.p.H['jaw'][0]
         def test(p):
             y = abs(p[1])/k; side = p[2] < z+.005+.055*k*np.clip((y-.030)/.035, 0, 1); lip = y < .024 and z-.012*k < p[2]

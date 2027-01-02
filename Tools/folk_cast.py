@@ -4,7 +4,7 @@ from folk import Pose, hang, pocket, front, behind, thigh, SIT, A, norm
 from meshlib import Mesh, rotz, rotx, roty
 PI = np.pi
 def dress(s):
-    globals()['d_'+s.sp['wear']](s); s.head(); h = s.sp.get('hat'); s.hair(bool(h) and h != 'shawl'); globals()['h_'+h](s) if h else 0; f = s.sp.get('beard'); bc = s.sp.get('beardcol', s.sp.get('haircol', 'brown')); sd = s.sp.get('seed', 0)
+    globals()['d_'+s.sp['wear']](s); s.head(); h = s.sp.get('hat'); s.hair(bool(h) and h not in ('shawl', 'maid')); globals()['h_'+h](s) if h else 0; f = s.sp.get('beard'); bc = s.sp.get('beardcol', s.sp.get('haircol', 'brown')); sd = s.sp.get('seed', 0)
     if f: s.beard(bc, seed=sd) if f == 'full' else s.moustache(f, bc, sd)
     if s.sp.get('prop'): globals()['p_'+s.sp['prop']](s)
 # ---- what they wear
@@ -40,7 +40,7 @@ def skirt_hem(s): return -.20 if s.pose.sit else .045
 def d_gown(s):                                                         # long coat of a lady, close at the waist, to the ankle; broad collar
     mat = s.sp.get('col', 'velvet_green'); s.shoes('shoes03'); c = s.coat(skirt_hem(s), .55, ease=.010, sleeve=.011, waist=(s.p.H['spine03'][2]+.01, .005, .5), bend=2, key='gown'); c.put(s.m, mat); tr = s.sp.get('trim', 'wool_black'); z = s.neck[2]-.16*s.k; s.front(c, z, shirt=s.sp.get('blouse', 'linen'), lapel=tr, width=.062, collar_h=.02); s.collar(s.sp.get('blouse', 'linen'), .05, 'stand'); s.line(c, [(.02, y) for y in np.linspace(z, s.hemz+(.02 if not s.pose.sit else .3), 40)], mat, .002, .0); [s.button(c, -.022, z-.03-i*.075, .010, 'black') for i in range(9 if not s.pose.sit else 4)]; vest(s, c); s.c = c
 def d_dress(s):                                                        # evening or day dress: high waist with a sash, lace at the throat
-    mat = s.sp.get('col', 'velvet_blue'); s.shoes('shoes03'); w = s.p.H['spine02'][2]-.03; c = s.coat(skirt_hem(s), .70, ease=.007, sleeve=.008, waist=(w, .006, .8), bend=1, key='dress'); c.put(s.m, mat); z = s.neck[2]-.15*s.k; zs = np.linspace(s.neck[2]-.005, z, 12); V = .075*s.k*(1-np.linspace(0, 1, 12)**2)+.002; s.patch(c, np.stack([-V, zs], 1), np.stack([V, zs], 1), s.sp.get('blouse', 'linen'), .0025, 11); s.collar(s.sp.get('blouse', 'linen'), .045, 'stand'); s.belt(c, s.sp.get('trim', 'velvet_red'), w, .075, .004)
+    mat = s.sp.get('col', 'velvet_blue'); s.shoes('shoes03'); w = s.p.H['spine02'][2]-.03; c = s.coat(skirt_hem(s), .70, ease=.007, sleeve=.008, waist=(w, .006, .8), bend=1, key='dress'); c.put(s.m, mat); z = s.neck[2]-.15*s.k; zs = np.linspace(s.neck[2]-.005, z, 12); V = .075*s.k*(1-np.linspace(0, 1, 12)**2)+.002; s.patch(c, np.stack([-V, zs], 1), np.stack([V, zs], 1), s.sp.get('blouse', 'linen'), .0025, 11); s.belt(c, s.sp.get('trim', 'velvet_red'), w, .075, .004)
     if s.sp.get('pearls'): a = np.linspace(-1, 1, 41); s.beads(c, [(.070*np.sin(x*1.45), s.neck[2]-.015-.20*(1-x*x)) for x in a])
     s.cuffs(c, s.sp.get('blouse', 'linen')); vest(s, c); s.c = c
 def d_maid(s):                                                         # stewardess: black dress, white apron, collar and cuffs
@@ -69,7 +69,7 @@ def h_sailor(s):                                                       # round b
     for a in (-.35, .25): q = [(-.02-.010*u, .081+.006*np.sin(u*3), .014-.055*u) for u in np.linspace(0, 1, 8)]; m.grid([[(x+e*np.cos(a)-.02*u_*a, y, z) for e in (-.007, .007)] for u_, (x, y, z) in zip(np.linspace(0, 1, 8), q)], 'black'); m.grid([[(x+e*np.cos(a)-.02*u_*a, y, z) for e in (-.007, .007)] for u_, (x, y, z) in zip(np.linspace(0, 1, 8), q)], 'black', flip=True)
     s.hat(m, (.0975, .0795), -4, drop=.000)
 def h_maid(s):                                                         # small starched cap with a frill
-    m = Mesh(); a = np.linspace(0, 2*PI, 97); m.grid([[(r*1.05*np.cos(t), r*.95*np.sin(t), z+(w*np.sin(18*t))) for t in a] for r, z, w in ((.082, -.004, .003), (.076, .006, .003), (.062, .012, .001), (.060, .030, 0), (.045, .046, 0), (.0, .052, 0))], 'linen', closed=True); top = s.rigid([[s.hx-.012, 0, s.top+.002]])[0]; s.m.add(m, s.Q[0]['head']@roty(-.20), top)
+    m = Mesh(); a = np.linspace(0, 2*PI, 97); m.grid([[(r*1.05*np.cos(t), r*.95*np.sin(t), z+(w*np.sin(18*t))) for t in a] for r, z, w in ((.082, -.004, .003), (.076, .006, .003), (.062, .012, .001), (.060, .030, 0), (.045, .046, 0), (.0, .052, 0))], 'linen', closed=True); top = s.rigid([[s.hx-.016, 0, s.top-.022]])[0]; s.m.add(m, s.Q[0]['head']@roty(-.20), top)
 def h_chef(s):
     m = Mesh(); a = np.linspace(0, 2*PI, 73); m.grid([[(r*1.13*(1+f*np.cos(12*t))*np.cos(t), r*.92*(1+f*np.cos(12*t))*np.sin(t), z) for t in a] for r, z, f in ((.0865, 0, 0), (.0880, .06, 0), (.0885, .085, .01), (.108, .105, .05), (.122, .135, .05), (.112, .165, .05), (.07, .182, .04), (0, .186, 0))], 'linen', closed=True); s.hat(m, (.0975, .0795), -3)
 def h_tam(s):                                                          # child's knitted beret with a bobble
