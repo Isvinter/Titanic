@@ -37,6 +37,15 @@ void ATitanicSea::BeginPlay()
 	if (float Sun = 0; FParse::Value(FCommandLine::Get(), TEXT("sun="), Sun)) { Stars->SetRelativeRotation(FRotator(-32, Sun, 0)); Stars->SetIntensity(6); Stars->SetLightColor(FLinearColor(1, .95f, .88f)); SkyLight->SetIntensity(400); }      // inspection light for pictures of the outside, heading in degrees
 	Tick(0);
 }
+// The eye: unhurried while one stays in a place, but a step through a door, a lamp switched or a plunge under water is taken in within half a second.
+void ATitanicSea::AdaptEye(const FVector& View, bool bWet, float Dt)
+{
+	static const bool bSlow = FParse::Param(FCommandLine::Get(), TEXT("oldeye"));      // for comparison: as it was before
+	const int32 R = Sim->FindRoom(View, EyeRoom); const bool bOut = !Sim->Rooms.IsValidIndex(R) || Sim->Rooms[R].bOut; const int32 State = bWet ? 2 : bOut ? 1 : 0;
+	if (State != EyeState || (R != EyeRoom && !bOut) || FVector::DistSquared(View, EyeAt) > 400. * 400 || FMath::Abs(Sim->Power - EyePower) > .25f) { Haste = State != EyeState ? 1.f : FMath::Max(Haste, .6f); EyePower = Sim->Power; }
+	EyeState = State; EyeRoom = R; EyeAt = View; Haste = FMath::Max(0.f, Haste - Dt / 1.6f); if (bSlow) return; const float K = FMath::Min(1.f, Haste * 2.f);
+	FPostProcessSettings& S = Post->Settings; S.AutoExposureSpeedUp = FMath::Lerp(3.5f, 16.f, K); S.AutoExposureSpeedDown = FMath::Lerp(3.f, 16.f, K);
+}
 double ATitanicSea::Course(double T) { return 266 - 22.5 * FMath::SmoothStep(-27., 12., T) + 116.5 * FMath::SmoothStep(40., 430., T); }
 void ATitanicSea::Tick(float Dt)
 {
@@ -59,7 +68,7 @@ void ATitanicSea::Tick(float Dt)
 		const FTransform O = Sim->PartTransform(Sim->RefPart ^ 1).Inverse(); const FMatrix M = O.ToMatrixNoScale(); SeaMat->SetScalarParameterValue(TEXT("Broken"), Sim->IsBroken() ? 1.f : 0.f); SeaMat->SetScalarParameterValue(TEXT("Ref"), Sim->RefPart ? -1.f : 1.f);
 		for (int32 i = 0; i < 3; ++i) SeaMat->SetVectorParameterValue(*FString::Printf(TEXT("Other%d"), i), FLinearColor(M.M[0][i], M.M[1][i], M.M[2][i], M.M[3][i]));
 	}
-	const bool bU = Sim->DepthAt(View) > 0;
+	const bool bU = Sim->DepthAt(View) > 0; AdaptEye(View, bU, Dt);
 	if (bU != bUnder)
 	{
 		bUnder = bU; FPostProcessSettings& S = Post->Settings; S.bOverride_SceneColorTint = S.bOverride_VignetteIntensity = S.bOverride_ColorSaturation = true; S.SceneColorTint = bU ? FLinearColor(.45f, .85f, .85f) : FLinearColor::White; S.VignetteIntensity = bU ? 1.1f : .35f;
