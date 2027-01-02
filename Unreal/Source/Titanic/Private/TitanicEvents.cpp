@@ -48,11 +48,16 @@ void ATitanicEvents::Steps(ATitanicCharacter* P)
 void ATitanicEvents::Ice()
 {
 	// "Tons of ice" came down on the forward well deck, starboard side.
-	UStaticMesh* M = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")); UMaterialInterface* Mt = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Mat/MI_ice.MI_ice")); if (!M) return; const double Z = 1980 + Sim->Sheer(84) * 100;
-	for (int32 i = 0; i < 46; ++i)
+	auto Mesh = [](const TCHAR* K, int32 i) { return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Game/Gen/SM_%s%d.SM_%s%d"), K, i, K, i)); }; auto Deck = [this](double X) { return 1980 + Sim->Sheer(X / 100) * 100; };
+	for (int32 i = 0; i < 54; ++i)
 	{
-		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetMaterial(0, Mt); const FVector S(FMath::FRandRange(.06, .42), FMath::FRandRange(.06, .34), FMath::FRandRange(.05, .28));
-		C->SetWorldTransform(FTransform(FMath::VRand().Rotation(), FVector(FMath::FRandRange(7800., 9000.), FMath::FRandRange(700., 1230.), Z + 350 + FMath::FRand() * 500), S)); C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent(); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetMassOverrideInKg(NAME_None, S.X * S.Y * S.Z * 900, true); C->SetPhysicsLinearVelocity(FVector(-150, -120, 0) + FMath::VRand() * 60);
+		static const float R[] = { .30f, .22f, .15f, .38f }; const int32 k = i % 9 == 0 ? 4 : 1 + i % 3; UStaticMesh* M = Mesh(TEXT("ice_lump"), k); if (!M) return; const double S = FMath::FRandRange(.45, 1.25), X = FMath::FRandRange(7800., 9000.);
+		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetWorldTransform(FTransform(FMath::VRand().Rotation(), FVector(X, FMath::FRandRange(700., 1230.), Deck(X) + 350 + FMath::FRand() * 500), FVector(S)));
+		C->SetCollisionProfileName(TEXT("PhysicsActor")); C->RegisterComponent(); C->SetSimulatePhysics(true); C->BodyInstance.SetGravityGroupIndex(1); C->SetMassOverrideInKg(NAME_None, FMath::Max(.4, 2400 * FMath::Cube(R[k - 1] * S)), true); C->SetPhysicsLinearVelocity(FVector(-150, -120, 0) + FMath::VRand() * 60);
+	}
+	for (int32 i = 0; i < 9; ++i) if (UStaticMesh* M = Mesh(TEXT("ice_grit"), 1 + i % 2))      // slush and splinters between them
+	{
+		const double X = 7880 + i * 125; UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this); C->SetMobility(EComponentMobility::Movable); C->SetStaticMesh(M); C->SetWorldTransform(FTransform(FRotator(0, i * 77, 0), FVector(X, FMath::FRandRange(800., 1130.), Deck(X) + .5))); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->RegisterComponent();
 	}
 }
 void ATitanicEvents::Rocket(float Dt)

@@ -466,15 +466,15 @@ def outside(lamps):
     return boats, X
 def deck_gear(cz):
     """Small gear of the open decks: lifebuoys on the rails, lockers, mushroom ventilators, fairleads, coils, deck games. Keeps clear of doors, steps and everything that already stands there."""
-    DK = [r for r in D['rooms'] if r['deck'] in ('BOAT', 'A', 'B') and r['type'] in ('deck', 'promenade2')]; busy = collections.defaultdict(list); q = np.random.default_rng(12)
+    DK = [r for r in D['rooms'] if r['deck'] in ('BOAT', 'A', 'B') and r['type'] in ('deck', 'promenade2')]; busy = collections.defaultdict(list)
     for n, v in AT.items():
         for a in v:
-            for d in ('BOAT', 'A', 'B'):
+            for d in ('BOAT', 'A', 'B', 'C'):
                 if -.4 < a[2]-cz(d, a[0]) < 1.6: w = LIB[n][3]; c, s_ = abs(np.cos(np.radians(a[3]))), abs(np.sin(np.radians(a[3]))); hx, hy = (w[0]*c+w[1]*s_)/2, (w[0]*s_+w[1]*c)/2; busy[d].append((a[0]-hx, a[1]-hy, a[0]+hx, a[1]+hy))
     for t in D['stairs']:
-        for d in {t['lo'], t['hi']} & {'BOAT', 'A', 'B'}: busy[d].append((t['x0']-1.6, t['y0']-.6, t['x1']+1.6, t['y1']+.6))
+        for d in {t['lo'], t['hi']} & {'BOAT', 'A', 'B', 'C'}: busy[d].append((t['x0']-1.6, t['y0']-.6, t['x1']+1.6, t['y1']+.6))
     for e in D['doors']:
-        if e['deck'] in ('BOAT', 'A', 'B'): o = e['w']/2+.5; busy[e['deck']].append((e['x']-1.2, e['y']-o, e['x']+1.2, e['y']+o) if e['axis'] == 'x' else (e['x']-o, e['y']-1.2, e['x']+o, e['y']+1.2))
+        if e['deck'] in ('BOAT', 'A', 'B', 'C'): o = e['w']/2+.5; busy[e['deck']].append((e['x']-1.2, e['y']-o, e['x']+1.2, e['y']+o) if e['axis'] == 'x' else (e['x']-o, e['y']-1.2, e['x']+o, e['y']+1.2))
     def gear(n, d, x, y, yaw=0, pad=.15, dz=0, room=True):
         w = LIB[n][3]; k = round(yaw/90) % 2; hx, hy = (w[1]/2, w[0]/2) if k else (w[0]/2, w[1]/2); b = (x-hx, y-hy, x+hx, y+hy)
         if room and not any(r['deck'] == d and r['x0']+.1 <= b[0] and b[2] <= r['x1']-.1 and r['y0']+.05 <= b[1] and b[3] <= r['y1']-.05 for r in DK): return False
@@ -505,6 +505,7 @@ def deck_gear(cz):
     for f in (150, 300, 480): [any(gear('quoits', 'A', ft(f)+dx, sg*12.4, 0) for dx in (0, 1, 2, -1, -2)) for sg in (-1, 1)]
     for f in (655, 668, 680):                                          # second class sat out here, aft on the boat deck
         for sg in (-1, 1): [gear('bench', 'BOAT', ft(f), sg*y, 90, .5) for y in (4.6, 8.2)]
+    trimmings.decks(cz, edge, gear, busy, BOATS); trimmings.roofs(cz, ROOMS)
 OF = dict(smoking_room='smoke', smoke2='smoke', smoke3='smoke', officers_smoke='smoke', library2='library', general3='general', reading_room='reading', gymnasium='gym', squash_court='squash', squash_gallery='squash', swimming_bath='pool', turkish_bath='turkish', turkish_cooling='turkish', turkish_shampoo='turkish', cafe_parisien='cafe', restaurant_reception='restaurant', post_office='post', mail_room='mail', galley='galley', galley3='galley', crew_galley='galley', pantry='pantry', pantry2='pantry', engineers_mess='mess', crew_mess='mess', engineer='engineers', reciprocating_engine_room='engine', turbine_room='engine', electric_engine_room='electric', steering_gear='steering', cold_store='cold', officer='officers', maids_saloon='maids', wheelhouse='bridge', scotland_road='scotland', engine_stores='store', promenade2='promenade', bath='bath', chart_room='chart')
 STAIR = {'grand_stair', 'aft_grand_stair', 'hall2', 'hall3', 'spiral_hall', 'open_space3'}
 def door_signs(R):
@@ -627,13 +628,13 @@ def one_room(k):
     r, dd, sd, lad, ends = JOBS[k]; AT.clear(); s = Room(r, dd, sd, lad, ends)
     if s.L <= .8 or s.W <= .8: return {}, 0
     r.get('kennel') and s.wall('kennel', 'PSAF', 'any')
-    furnish(s); extras(s); belongings(s)
+    furnish(s); extras(s); belongings(s); trimmings.switches(s); trimmings.trim(s)
     if r['type'] in STAIR and r['h'] > 2 and r['deck'] in signs.SIGNS: s.hang('sg_'+r['deck'], 'AFPS', 1.85); s.hang('sg_'+r['deck'], 'FASP', 1.85); r['deck'] != 'BOAT' and s.hang('sg_to_boats', 'AFSP', 1.70)
     g = s.ensure_paths(s.tg)+(s.ensure_paths(s.tg, 12, heavy=True) if r['sty'] == 's' and sum(LIB[e[0]][1] >= 8 for e in s.log) < 90 else 0) if s.tg and not r['type'].startswith(('boiler', 'recip', 'turb')) else 0
     if r['type'] in ('crew_mess', 'engineers_mess', 'dining3', 'open_space3'): T = [e[1] for e in s.log if e[0] == 'table_long']; [s.drop(e) for e in list(s.log) if e[0] == 'bench_long' and not any(np.hypot(e[1][0]-t[0], e[1][1]-t[1]) < 1. for t in T)]      # benches whose table had to go
     settle(); return {n: v for n, v in AT.items() if v}, g
 def build(R, S, L, ends={}):
-    global JOBS
+    global JOBS, ROOMS; ROOMS = R
     dd = collections.defaultdict(list); sd = collections.defaultdict(list)
     SD = {d['id']: d for d in S['doors']}
     for i, e in enumerate(D['doors']): e.update({k: SD[i][k] for k in ('face', 'slide') if k in SD.get(i, {})}); dd[e['a']].append(e); dd[e['b']].append(e)
@@ -653,7 +654,7 @@ def build(R, S, L, ends={}):
     for t in D['stairs']:                                              # gates in the forward face of the lift shafts
         if t['kind'] == 'lift':
             z = Z[t['lo']]+float(G_sheer(t['x1'])); [put('lift_gate', t['x1']-.004, (t['y0']+t['y1'])/2+d, z, 0) for d in (-1.80, 0, 1.80)]; [put('sg_lifts', (t['x0']+t['x1'])/2, y+e*.03, z+1.90, 90*e % 360) for y, e in ((t['y0'], -1), (t['y1'], 1))]
-    door_signs(R); print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
+    door_signs(R); trimmings.doors(R); trimmings.LAD = S['ladders']; trimmings.voids(R, L); print('removed for free passage:', sum(GONE.values()), {k: v for k, v in GONE.most_common(8) if v}); boats, extra = outside(L)
     settle(); scuttles(R)
     from bisect import bisect
     for e in D['stairs']:                                              # no lustres in the wells of the grand staircases, they would hang before the paintings and low over the landings: brackets beside the canvas instead
@@ -676,3 +677,4 @@ def build(R, S, L, ends={}):
         for t in [a for a in AT['boiler' if i > 1 else 'boiler1'] if r['x0'] < a[0] < r['x1']]:
             for sg in ((-1, 1) if i > 1 else (1,)): extra.append([r3(t[0]+sg*(3.75 if i > 1 else 2.3)), t[1], r3(t[2]+1.5), 260, 6, 1])
     return P, extra, boats
+import trimmings                                                       # needs the names above
