@@ -18,5 +18,5 @@ public:
 private:
 	UPROPERTY() TObjectPtr<USceneComponent> Frame; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sea; UPROPERTY() TObjectPtr<UStaticMeshComponent> Sky; UPROPERTY() TObjectPtr<UStaticMeshComponent> Berg; UPROPERTY() TObjectPtr<UStaticMeshComponent> Firmament;
 	UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> SeaMat; UPROPERTY() TObjectPtr<USkyLightComponent> SkyLight; UPROPERTY() TObjectPtr<UDirectionalLightComponent> Stars; UPROPERTY() TObjectPtr<UShipSim> Sim; bool bUnder = false;
-	UPROPERTY() class UExponentialHeightFogComponent* Fog; int32 EyeState = -1, EyeRoom = -1; FVector EyeAt = FVector::ZeroVector; float EyePower = 1, Haste = 1; void AdaptEye(const FVector& View, bool bWet, float Dt);
+	UPROPERTY() class UExponentialHeightFogComponent* Fog; int32 EyeState = -1, EyeRoom = -1; FVector EyeAt = FVector::ZeroVector; float EyePower = 1, Haste = 1, Open = 0; void AdaptEye(const FVector& View, bool bWet, float Dt);
 };

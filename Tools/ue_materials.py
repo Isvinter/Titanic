@@ -2,14 +2,14 @@
 import unreal, pathlib, glob, os, sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EAL, MEL, AT = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.AssetToolsHelpers.get_asset_tools(); X = unreal
-def tex(path, name, srgb, normal=False, mask=False):
+def tex(path, name, srgb, normal=False, mask=False, hdr=False):
     dst = f'/Game/Tex/{name}'
     f = ROOT/f'Unreal/Content/Tex/{name}.uasset'; stale = f.exists() and pathlib.Path(path).exists() and pathlib.Path(path).stat().st_mtime > f.stat().st_mtime
     if stale or not EAL.does_asset_exist(dst):
         t = X.AssetImportTask(); t.filename = str(path); t.destination_path = '/Game/Tex'; t.destination_name = name; t.automated = True; t.replace_existing = True; t.save = False; AT.import_asset_tasks([t])
     a = EAL.load_asset(dst)
     if a is None: X.log_error(f'TEX MISSING {path}'); return None
-    a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', X.TextureCompressionSettings.TC_NORMALMAP if normal else X.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP if mask else X.TextureCompressionSettings.TC_DEFAULT if srgb else X.TextureCompressionSettings.TC_MASKS); 
+    a.set_editor_property('srgb', srgb); a.set_editor_property('compression_settings', X.TextureCompressionSettings.TC_NORMALMAP if normal else X.TextureCompressionSettings.TC_VECTOR_DISPLACEMENTMAP if mask else X.TextureCompressionSettings.TC_HDR if hdr else X.TextureCompressionSettings.TC_DEFAULT if srgb else X.TextureCompressionSettings.TC_MASKS); 
     if mask: a.set_editor_property('mip_gen_settings', X.TextureMipGenSettings.TMGS_NO_MIPMAPS); a.set_editor_property('address_x', X.TextureAddress.TA_CLAMP); a.set_editor_property('address_y', X.TextureAddress.TA_CLAMP); a.set_editor_property('filter', X.TextureFilter.TF_NEAREST)
     EAL.save_loaded_asset(a, True); return a
 def ambient(n):
@@ -37,8 +37,10 @@ class B:                                                               # small g
         if uv: MEL.connect_material_expressions(uv[0], uv[1], k, 'UVs')
         return k
     def texo(s, t): return s.e('TextureObject', texture=t)
-    def custom(s, code, out, **ins):
-        n = s.e('Custom', code=code, output_type=out); L = []
+    def custom(s, code, out, more=(), **ins):                       # more: further outputs (name, type)
+        n = s.e('Custom', code=code, output_type=out); L = []; M = []
+        for a, t in more: o = X.CustomOutput(); o.set_editor_property('output_name', a); o.set_editor_property('output_type', t); M.append(o)
+        if M: n.set_editor_property('additional_outputs', M)
         for i in ins: c = X.CustomInput(); c.set_editor_property('input_name', i); L.append(c)
         n.set_editor_property('inputs', L)
         for i, v in ins.items():

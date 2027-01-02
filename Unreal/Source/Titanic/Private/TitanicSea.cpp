@@ -15,9 +15,9 @@ ATitanicSea::ATitanicSea()
 {
 	PrimaryActorTick.bCanEverTick = true; RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root")); Frame = CreateDefaultSubobject<USceneComponent>(TEXT("Frame")); Frame->SetupAttachment(RootComponent);
 	auto Mk = [this](const TCHAR* N) { UStaticMeshComponent* C = CreateDefaultSubobject<UStaticMeshComponent>(N); C->SetupAttachment(Frame); C->SetCollisionEnabled(ECollisionEnabled::NoCollision); C->SetCastShadow(false); C->SetMobility(EComponentMobility::Movable); return C; };
-	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg")); Firmament = Mk(TEXT("Firmament")); Firmament->SetTranslucentSortPriority(-1000);      // behind smoke and steam
-	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.02f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable);
-	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(2.2f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
+	Sea = Mk(TEXT("Sea")); Sky = Mk(TEXT("Sky")); Berg = Mk(TEXT("Berg")); Firmament = Mk(TEXT("Firmament")); Sea->SetLightingChannels(false, true, false); Firmament->SetTranslucentSortPriority(-1000);      // behind smoke and steam
+	Stars = CreateDefaultSubobject<UDirectionalLightComponent>(TEXT("Starlight")); Stars->SetupAttachment(Frame); Stars->SetRelativeRotation(FRotator(-62, 40, 0)); Stars->SetIntensity(.02f); Stars->SetLightColor(FLinearColor(.72f, .82f, 1)); Stars->SetMobility(EComponentMobility::Movable); Stars->SetLightingChannels(true, true, false);      // channel 1: what shines on the sea
+	SkyLight = CreateDefaultSubobject<USkyLightComponent>(TEXT("SkyLight")); SkyLight->SetupAttachment(Frame); SkyLight->SetMobility(EComponentMobility::Movable); SkyLight->SourceType = SLS_CapturedScene; SkyLight->bRealTimeCapture = true; SkyLight->SetIntensity(3.0f); SkyLight->bLowerHemisphereIsBlack = false; SkyLight->LowerHemisphereColor = FLinearColor(.0006f, .0008f, .001f);
 	// Sea water by night: lamps fade out within some fifteen metres.
 	Fog = CreateDefaultSubobject<UExponentialHeightFogComponent>(TEXT("Murk")); Fog->SetupAttachment(RootComponent); Fog->FogDensity = 1.6f; Fog->FogHeightFalloff = .001f; Fog->SetFogInscatteringColor(FLinearColor(.002f, .009f, .010f)); Fog->FogMaxOpacity = 1; Fog->SkyAtmosphereAmbientContributionColorScale = FLinearColor::Black; Fog->SetVisibility(false);
 	Post = CreateDefaultSubobject<UPostProcessComponent>(TEXT("Post")); Post->SetupAttachment(RootComponent); Post->bUnbound = true;
@@ -45,6 +45,8 @@ void ATitanicSea::AdaptEye(const FVector& View, bool bWet, float Dt)
 	if (State != EyeState || (R != EyeRoom && !bOut) || FVector::DistSquared(View, EyeAt) > 400. * 400 || FMath::Abs(Sim->Power - EyePower) > .25f) { Haste = State != EyeState ? 1.f : FMath::Max(Haste, .6f); EyePower = Sim->Power; }
 	EyeState = State; EyeRoom = R; EyeAt = View; Haste = FMath::Max(0.f, Haste - Dt / 1.6f); if (bSlow) return; const float K = FMath::Min(1.f, Haste * 2.f);
 	FPostProcessSettings& S = Post->Settings; S.AutoExposureSpeedUp = FMath::Lerp(3.5f, 16.f, K); S.AutoExposureSpeedDown = FMath::Lerp(3.f, 16.f, K);
+	// out of doors the night stays night, and its shadows turn blue against the lamps
+	Open = FMath::FInterpTo(Open, bOut && !bWet ? 1.f : 0.f, Dt, 6.f); S.bOverride_ColorGainShadows = S.bOverride_ColorSaturation = S.bOverride_FilmToe = true; S.AutoExposureMinBrightness = FMath::Lerp(-3.5f, -3.6f, Open); S.ColorGainShadows = FMath::Lerp(FVector4(1, 1, 1, 1), FVector4(.94, .99, 1.08, 1), Open); S.ColorSaturation = FVector4(1, 1, 1, 1 + .08 * Open); S.FilmToe = .55f;
 }
 double ATitanicSea::Course(double T) { return 266 - 22.5 * FMath::SmoothStep(-27., 12., T) + 116.5 * FMath::SmoothStep(40., 430., T); }
 void ATitanicSea::Tick(float Dt)
@@ -64,14 +66,14 @@ void ATitanicSea::Tick(float Dt)
 	if (SeaMat)
 	{
 		const FQuat W = Firmament->GetComponentQuat(); SeaMat->SetVectorParameterValue(TEXT("StarX"), FLinearColor(W.GetAxisX())); SeaMat->SetVectorParameterValue(TEXT("StarY"), FLinearColor(W.GetAxisY())); SeaMat->SetVectorParameterValue(TEXT("StarZ"), FLinearColor(W.GetAxisZ())); SeaMat->SetVectorParameterValue(TEXT("StarU"), FLinearColor(GetActorQuat().GetUpVector()));
-		SeaMat->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(Run, 2400.))); SeaMat->SetVectorParameterValue(TEXT("Origin"), FLinearColor(Sim->SeaOrigin()));
+		SeaMat->SetScalarParameterValue(TEXT("Run"), float(FMath::Fmod(Run, 23000.))); const FVector At = Sea->GetRelativeLocation() / 100; const double Sw = FMath::DegreesToRadians(Swing); SeaMat->SetVectorParameterValue(TEXT("At"), FLinearColor(At.X, At.Y, FMath::Cos(Sw), FMath::Sin(Sw))); SeaMat->SetScalarParameterValue(TEXT("Way"), T < 0 || !Sim->bHit ? 1.f : float(FMath::Exp(-T / Tau)));
 		const FTransform O = Sim->PartTransform(Sim->RefPart ^ 1).Inverse(); const FMatrix M = O.ToMatrixNoScale(); SeaMat->SetScalarParameterValue(TEXT("Broken"), Sim->IsBroken() ? 1.f : 0.f); SeaMat->SetScalarParameterValue(TEXT("Ref"), Sim->RefPart ? -1.f : 1.f);
 		for (int32 i = 0; i < 3; ++i) SeaMat->SetVectorParameterValue(*FString::Printf(TEXT("Other%d"), i), FLinearColor(M.M[0][i], M.M[1][i], M.M[2][i], M.M[3][i]));
 	}
 	const bool bU = Sim->DepthAt(View) > 0; AdaptEye(View, bU, Dt);
 	if (bU != bUnder)
 	{
-		bUnder = bU; FPostProcessSettings& S = Post->Settings; S.bOverride_SceneColorTint = S.bOverride_VignetteIntensity = S.bOverride_ColorSaturation = true; S.SceneColorTint = bU ? FLinearColor(.45f, .85f, .85f) : FLinearColor::White; S.VignetteIntensity = bU ? 1.1f : .35f;
+		bUnder = bU; FPostProcessSettings& S = Post->Settings; S.bOverride_SceneColorTint = S.bOverride_VignetteIntensity = true; S.SceneColorTint = bU ? FLinearColor(.45f, .85f, .85f) : FLinearColor::White; S.VignetteIntensity = bU ? 1.1f : .35f;
 		Fog->SetVisibility(bU);
 	}
 }
